@@ -74,6 +74,7 @@ public class SecurityConfig {
 		}).authorizeHttpRequests(auth -> auth.requestMatchers(PUBLIC_AUTH_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_DOCS_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
+				.requestMatchers("/error").permitAll()
 				.requestMatchers(HttpMethod.GET, ADMIN_READ_ENDPOINTS).hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, ADMIN_WRITE_ENDPOINTS).hasRole("ADMIN")
 				.requestMatchers(HttpMethod.PATCH, ADMIN_WRITE_ENDPOINTS).hasRole("ADMIN").anyRequest()
