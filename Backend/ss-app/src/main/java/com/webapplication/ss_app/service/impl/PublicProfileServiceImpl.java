@@ -42,11 +42,13 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 		int safePage = Math.max(page, 0);
 		int safeSize = Math.min(Math.max(size, 1), 24);
 		String searchPattern = "%" + (search == null ? "" : search.trim().toLowerCase()) + "%";
-		String cityFilter = city == null || city.isBlank() ? null : city.trim();
+		String cityFilter = city == null ? "" : city.trim();
+		Long serviceFilter = serviceId == null ? -1L : serviceId;
+		Long modalityFilter = modalityId == null ? -1L : modalityId;
 
 		Page<Long> idsPage = profileRepository.findPublicProfileIds(ProfileStatus.ACTIVE,
-				VerificationStatus.VERIFIED, AccountStatus.ACTIVE, searchPattern, cityFilter, gender, serviceId,
-				modalityId, PageRequest.of(safePage, safeSize));
+				VerificationStatus.VERIFIED, AccountStatus.ACTIVE, searchPattern, cityFilter, gender, serviceFilter,
+				modalityFilter, PageRequest.of(safePage, safeSize));
 
 		List<Long> ids = idsPage.getContent();
 		List<PublicProfileSummaryDto> content = List.of();

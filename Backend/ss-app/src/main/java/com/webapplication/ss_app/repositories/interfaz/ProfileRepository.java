@@ -137,10 +137,10 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			  AND a.status = :accountStatus
 			  AND u.isEnabled = true
 			  AND LOWER(p.profileName) LIKE :searchPattern
-			  AND (:city IS NULL OR LOWER(p.city) = LOWER(:city))
+			  AND (:city = '' OR LOWER(p.city) = LOWER(:city))
 			  AND (:gender IS NULL OR p.gender = :gender)
-			  AND (:serviceId IS NULL OR EXISTS (SELECT s.id FROM p.services s WHERE s.id = :serviceId))
-			  AND (:modalityId IS NULL OR EXISTS (SELECT m.id FROM p.modalities m WHERE m.id = :modalityId))
+			  AND (:serviceId = -1 OR EXISTS (SELECT s.id FROM p.services s WHERE s.id = :serviceId))
+			  AND (:modalityId = -1 OR EXISTS (SELECT m.id FROM p.modalities m WHERE m.id = :modalityId))
 			ORDER BY p.updatedAt DESC
 			""", countQuery = """
 			SELECT COUNT(p)
@@ -152,10 +152,10 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			  AND a.status = :accountStatus
 			  AND u.isEnabled = true
 			  AND LOWER(p.profileName) LIKE :searchPattern
-			  AND (:city IS NULL OR LOWER(p.city) = LOWER(:city))
+			  AND (:city = '' OR LOWER(p.city) = LOWER(:city))
 			  AND (:gender IS NULL OR p.gender = :gender)
-			  AND (:serviceId IS NULL OR EXISTS (SELECT s.id FROM p.services s WHERE s.id = :serviceId))
-			  AND (:modalityId IS NULL OR EXISTS (SELECT m.id FROM p.modalities m WHERE m.id = :modalityId))
+			  AND (:serviceId = -1 OR EXISTS (SELECT s.id FROM p.services s WHERE s.id = :serviceId))
+			  AND (:modalityId = -1 OR EXISTS (SELECT m.id FROM p.modalities m WHERE m.id = :modalityId))
 			""")
 	Page<Long> findPublicProfileIds(@Param("activeStatus") ProfileStatus activeStatus,
 			@Param("verifiedStatus") VerificationStatus verifiedStatus,
