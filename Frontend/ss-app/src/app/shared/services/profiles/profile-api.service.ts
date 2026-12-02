@@ -3,6 +3,15 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from 'environments/environment';
 
+export interface ProfileApiPhoto {
+  id: number;
+  url: string;
+  isCover: boolean;
+  sortOrder: number;
+  moderationStatus: string;
+  visibility: string;
+}
+
 export interface ProfileApiResponse {
   id: number;
   profileName: string;
@@ -37,6 +46,7 @@ export interface ProfileApiResponse {
   bustCm: number | null;
   waistCm: number | null;
   hipsCm: number | null;
+  photos: ProfileApiPhoto[];
 }
 
 export interface ProfileUpdatePayload {
@@ -94,4 +104,17 @@ export class ProfileApiService {
     return this.http.patch<ProfileApiResponse>(`${this.apiUrl}/me/status`, { status });
   }
 
+  addPhoto(file: File): Observable<ProfileApiResponse> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<ProfileApiResponse>(`${this.apiUrl}/me/photos`, body);
+  }
+
+  removePhoto(photoId: string): Observable<ProfileApiResponse> {
+    return this.http.delete<ProfileApiResponse>(`${this.apiUrl}/me/photos/${photoId}`);
+  }
+
+  setCover(photoId: string): Observable<ProfileApiResponse> {
+    return this.http.patch<ProfileApiResponse>(`${this.apiUrl}/me/photos/${photoId}/cover`, {});
+  }
 }

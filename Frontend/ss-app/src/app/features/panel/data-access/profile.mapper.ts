@@ -1,4 +1,5 @@
 import { AuthUser } from '@core/auth/auth.models';
+import { environment } from 'environments/environment';
 import { ProfileApiResponse } from '@shared/services/profiles/profile-api.service';
 import {
   Account,
@@ -55,6 +56,7 @@ export class AccountMapper {
       phoneCountryCode: dto.phoneCountryCode ?? '',
       phoneNumber: dto.phoneNumber ?? '',
       channelIds: dto.channelIds ?? [],
+      modalityIds: dto.modalityIds ?? [],
       website: dto.website ?? '',
       serviceIds: dto.serviceIds ?? [],
       departureIds: dto.departureIds ?? [],
@@ -64,7 +66,12 @@ export class AccountMapper {
       scheduleFrom: this.toTime(dto.scheduleFrom),
       scheduleTo: this.toTime(dto.scheduleTo),
 
-      photos: [],
+      photos: (dto.photos ?? []).map((photo) => ({
+        id: String(photo.id),
+        url: this.toPhotoUrl(photo.url),
+        isCover: photo.isCover,
+        sortOrder: photo.sortOrder,
+      })),
 
       status: dto.status as ProfileStatus,
       verificationStatus: dto.verificationStatus as VerificationStatus,
@@ -77,5 +84,13 @@ export class AccountMapper {
    */
   private static toTime(value: string | null): string {
     return value ? value.slice(0, 5) : '00:00';
+  }
+
+  private static toPhotoUrl(url: string): string {
+    if (!url || url.startsWith('http://') || url.startsWith('https://')) {
+      return url;
+    }
+    const baseUrl = environment.apiUrl.replace(/\/api\/$/, '');
+    return `${baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
   }
 }

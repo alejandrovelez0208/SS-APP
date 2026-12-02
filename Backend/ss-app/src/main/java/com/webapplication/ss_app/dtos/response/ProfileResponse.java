@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Set;
 
 import com.webapplication.ss_app.dtos.enums.Gender;
@@ -55,4 +56,5 @@ public class ProfileResponse implements Serializable {
 	private Integer bustCm;
 	private Integer waistCm;
 	private Integer hipsCm;
+	private List<ProfilePhotoResponse> photos;
 }

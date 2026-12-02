@@ -1,4 +1,11 @@
-<!-- Logic verification must be implemented -->
+
+**02-12-2026**: Admin profiles view implemented with list, detail, filters and server-side pagination.
+**02-12-2026**: Profile status actions connected to the API; loading, error, 404 and stale-request handling added.
+**02-12-2026**: Email verification and reset password routes implemented.
+**02-12-2026**: Production environment configuration added for the frontend.
+**02-12-2026**: Profile modalities, measurement validation and save-error feedback added.
+**02-12-2026**: Profile photo upload, removal and cover selection implemented.
+**02-12-2026**: Admin profile DTOs and view models separated; shared status model, helper actions and tests added.
 **24-nov*2026**: Endpoints, controllers and services is being implemented.
 **11-18*2026**: Endpoints and contracts is implemented.
 **11-12*2026**: Logic status enabled is being implemented.
