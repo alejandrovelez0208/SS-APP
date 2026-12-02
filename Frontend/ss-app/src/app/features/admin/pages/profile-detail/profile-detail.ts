@@ -53,6 +53,8 @@ export class AdminProfileDetail {
   readonly profile = this.state.detail;
   readonly loading = this.state.detailLoading;
   readonly error = this.state.detailError;
+  readonly statusHistory = this.state.statusHistory;
+  readonly statusHistoryLoading = this.state.statusHistoryLoading;
   readonly canReactivate = canReactivateProfile;
 
   readonly draftReady = computed(() => {
@@ -101,6 +103,7 @@ export class AdminProfileDetail {
       const id = this.profileId();
       if (id) {
         this.state.loadDetail(id);
+        this.state.loadStatusHistory(id);
       }
     });
 

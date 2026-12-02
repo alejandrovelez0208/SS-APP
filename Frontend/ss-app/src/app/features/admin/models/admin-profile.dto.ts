@@ -80,3 +80,32 @@ export interface AdminProfilePageDto {
   size: number;
   overview: AdminProfileOverviewDto;
 }
+
+export interface AdminProfileStatusAuditDto {
+  id: number;
+  changedBy: string;
+  previousStatus: ProfileState;
+  newStatus: ProfileState;
+  reason: string | null;
+  changedAt: string;
+}
+
+export interface AdminPhotoModerationDto {
+  id: number;
+  profileId: number;
+  profileName: string;
+  url: string;
+  moderationStatus: ModerationState;
+  rejectionReason: string | null;
+  createdAt: string;
+}
+
+export interface AdminProfileBulkFailureDto {
+  id: number;
+  reason: string;
+}
+
+export interface AdminProfileBulkResultDto {
+  succeeded: number[];
+  failed: AdminProfileBulkFailureDto[];
+}

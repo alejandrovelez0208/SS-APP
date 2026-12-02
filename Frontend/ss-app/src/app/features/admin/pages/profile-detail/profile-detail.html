@@ -174,6 +174,24 @@
     }
   </section>
 
+  <section class="detail-card full-card">
+    <h2>Status history</h2>
+
+    @if (statusHistoryLoading()) {
+      <p class="muted">Loading status history…</p>
+    } @else if (statusHistory().length > 0) {
+      <div class="tag-list">
+        @for (entry of statusHistory(); track entry.id) {
+          <span class="tag" [title]="entry.reason || ''">
+            {{ entry.changedAt | date: 'short' }} · {{ entry.previousStatus }} → {{ entry.newStatus }} · {{ entry.changedBy }}
+          </span>
+        }
+      </div>
+    } @else {
+      <p class="muted">No status changes recorded yet.</p>
+    }
+  </section>
+
   <section class="detail-card status-card">
     <div>
       <h2>Status</h2>

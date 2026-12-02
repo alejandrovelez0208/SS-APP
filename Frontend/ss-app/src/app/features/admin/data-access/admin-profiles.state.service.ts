@@ -1,16 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, map, tap } from 'rxjs';
+import { AdminProfileBulkResultDto } from '../models/admin-profile.dto';
 import {
   AdminProfileDetail,
   AdminProfileOverview,
   AdminProfileQuery,
+  AdminProfileStatusAudit,
   AdminProfileSummary,
   ProfileState,
 } from '../models/admin-profile.model';
 import { AdminProfilesApiService } from './admin-profiles-api.service';
 import {
   toAdminProfileDetail,
+  toAdminProfileStatusAudit,
   toAdminProfileSummary,
 } from './admin-profile.mapper';
 
@@ -37,12 +40,15 @@ export class AdminProfilesStateService {
   private readonly detailState = signal<AdminProfileDetail | null>(null);
   private readonly detailLoadingState = signal(false);
   private readonly detailErrorState = signal<string | null>(null);
+  private readonly statusHistoryState = signal<AdminProfileStatusAudit[]>([]);
+  private readonly statusHistoryLoadingState = signal(false);
 
   private loaded = false;
   private lastQueryKey = '';
   private currentQuery: AdminProfileQuery | null = null;
   private listRequestId = 0;
   private detailRequestId = 0;
+  private statusHistoryRequestId = 0;
 
   readonly profiles = this.profilesState.asReadonly();
   readonly total = this.totalState.asReadonly();
@@ -52,6 +58,8 @@ export class AdminProfilesStateService {
   readonly detail = this.detailState.asReadonly();
   readonly detailLoading = this.detailLoadingState.asReadonly();
   readonly detailError = this.detailErrorState.asReadonly();
+  readonly statusHistory = this.statusHistoryState.asReadonly();
+  readonly statusHistoryLoading = this.statusHistoryLoadingState.asReadonly();
 
   load(query: AdminProfileQuery, force = false): void {
     const key = this.queryKey(query);
@@ -140,6 +148,34 @@ export class AdminProfilesStateService {
     });
   }
 
+  loadStatusHistory(id: string): void {
+    const requestId = ++this.statusHistoryRequestId;
+
+    this.statusHistoryLoadingState.set(true);
+    this.statusHistoryState.set([]);
+
+    this.api.getStatusHistory(id).subscribe({
+      next: (dtos) => {
+        if (requestId !== this.statusHistoryRequestId) {
+          return;
+        }
+        this.statusHistoryState.set(dtos.map(toAdminProfileStatusAudit));
+      },
+      error: (error: unknown) => {
+        if (requestId !== this.statusHistoryRequestId) {
+          return;
+        }
+        console.error('Error loading profile status history', error);
+        this.statusHistoryState.set([]);
+      },
+      complete: () => {
+        if (requestId === this.statusHistoryRequestId) {
+          this.statusHistoryLoadingState.set(false);
+        }
+      },
+    });
+  }
+
   changeStatus(id: string, status: ProfileState): Observable<AdminProfileSummary> {
     return this.api.updateStatus(id, status).pipe(
       map(toAdminProfileSummary),
@@ -188,15 +224,38 @@ export class AdminProfilesStateService {
           }
           return { ...detail, ...updated };
         });
+
+        if (this.detail()?.id === updated.id) {
+          this.loadStatusHistory(updated.id);
+        }
       }),
     );
   }
 
   clearDetail(): void {
     this.detailRequestId++;
+    this.statusHistoryRequestId++;
     this.detailState.set(null);
     this.detailErrorState.set(null);
     this.detailLoadingState.set(false);
+    this.statusHistoryState.set([]);
+    this.statusHistoryLoadingState.set(false);
+  }
+
+  bulkChangeStatus(
+    ids: string[],
+    status: ProfileState,
+    reason?: string,
+  ): Observable<AdminProfileBulkResultDto> {
+    return this.api.bulkUpdateStatus(ids, status, reason).pipe(
+      tap(() => this.refresh()),
+    );
+  }
+
+  refresh(): void {
+    if (this.currentQuery) {
+      this.load(this.currentQuery, true);
+    }
   }
 
   private queryKey(query: AdminProfileQuery): string {

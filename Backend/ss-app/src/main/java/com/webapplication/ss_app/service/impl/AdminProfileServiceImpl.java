@@ -20,16 +20,19 @@ import com.webapplication.ss_app.dtos.response.AdminProfileDetailDto;
 import com.webapplication.ss_app.dtos.response.AdminProfileOverviewDto;
 import com.webapplication.ss_app.dtos.response.AdminProfilePageDto;
 import com.webapplication.ss_app.dtos.response.AdminProfilePhotoDto;
+import com.webapplication.ss_app.dtos.response.AdminProfileStatusAuditDto;
 import com.webapplication.ss_app.dtos.response.AdminProfileSummaryDto;
 import com.webapplication.ss_app.entity.Account;
 import com.webapplication.ss_app.entity.Catalog;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.ProfilePhoto;
+import com.webapplication.ss_app.entity.ProfileStatusAudit;
 import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.exception.InvalidProfileStatusException;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfileStatusAuditRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository.ProfileCollectionCounts;
 import com.webapplication.ss_app.service.interfaz.AdminProfileService;
 
@@ -40,6 +43,8 @@ import lombok.RequiredArgsConstructor;
 public class AdminProfileServiceImpl implements AdminProfileService {
 
 	private final ProfileRepository profileRepository;
+
+	private final ProfileStatusAuditRepository statusAuditRepository;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -168,7 +173,7 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 
 	@Override
 	@Transactional
-	public AdminProfileSummaryDto updateStatus(Long id, ProfileStatus status) {
+	public AdminProfileSummaryDto updateStatus(Long id, ProfileStatus status, String reason, String changedBy) {
 		if (status != ProfileStatus.ACTIVE && status != ProfileStatus.PAUSED && status != ProfileStatus.INACTIVE) {
 			throw new InvalidProfileStatusException("Only ACTIVE, PAUSED or INACTIVE are allowed");
 		}
@@ -176,7 +181,9 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 		Profile profile = profileRepository.findByIdWithAccountAndPhotos(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Profile not found: " + id));
 
-		if (profile.getStatus() == status) {
+		ProfileStatus previousStatus = profile.getStatus();
+
+		if (previousStatus == status) {
 			return toSummary(profile, countsFor(id));
 		}
 
@@ -185,7 +192,42 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 		profile.setStatus(status);
 		profileRepository.save(profile);
 
+		statusAuditRepository.save(ProfileStatusAudit.builder()
+				.profile(profile)
+				.changedBy(changedBy)
+				.previousStatus(previousStatus)
+				.newStatus(status)
+				.reason(isBlank(reason) ? null : reason.trim())
+				.build());
+
 		return toSummary(profile, countsFor(id));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<AdminProfileStatusAuditDto> getStatusHistory(Long id) {
+		if (!profileRepository.existsById(id)) {
+			throw new ResourceNotFoundException("Profile not found: " + id);
+		}
+
+		return statusAuditRepository.findByProfile_IdOrderByChangedAtDesc(id).stream()
+				.map(this::toStatusAuditDto)
+				.toList();
+	}
+
+	private AdminProfileStatusAuditDto toStatusAuditDto(ProfileStatusAudit audit) {
+		return AdminProfileStatusAuditDto.builder()
+				.id(audit.getId())
+				.changedBy(audit.getChangedBy())
+				.previousStatus(audit.getPreviousStatus())
+				.newStatus(audit.getNewStatus())
+				.reason(audit.getReason())
+				.changedAt(audit.getChangedAt())
+				.build();
+	}
+
+	private boolean isBlank(String value) {
+		return value == null || value.isBlank();
 	}
 
 	private ProfileCollectionCounts countsFor(Long id) {

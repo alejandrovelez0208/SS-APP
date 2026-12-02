@@ -1,0 +1,65 @@
+.photo-moderation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+.photo-moderation-card {
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.photo-moderation-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.photo-moderation-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+}
+
+.photo-profile-link {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.photo-profile-link:hover {
+  color: var(--gold);
+}
+
+.muted {
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.photo-moderation-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.approve-button {
+  --mat-button-filled-container-color: #10b981;
+  --mat-button-filled-label-text-color: #fff;
+
+  flex: 1;
+  background: #10b981;
+  color: #fff;
+}
+
+.reject-button {
+  --mat-button-outlined-label-text-color: #ff6b76;
+  --mat-button-outlined-outline-color: rgba(229, 9, 20, 0.65);
+
+  flex: 1;
+  color: #ff6b76;
+}

@@ -1,5 +1,7 @@
 package com.webapplication.ss_app.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,6 +26,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
+@Tag(name = "Auth", description = "Registro, login, verificaci?n y recuperaci?n de contrase?a")
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

@@ -1,9 +1,58 @@
+# SS-App Backend
+
+Spring Boot API for SS-App: authentication, profiles, catalogs, images, moderation and administration.
+
+## Latest changes (02-12-2026)
+
+- Admin profiles: paginated listing with filters and overview metrics, detail, status transitions, status audit history and bulk status updates.
+- Photo moderation endpoints: list pending photos, approve or reject with reason.
+- Public endpoints under `/api/public/profiles` for listing and detail, restricted to active and verified profiles.
+- Flyway migrations: `V1` baseline schema and `V2` profile status audit; Hibernate now uses `ddl-auto=validate`.
+- Springdoc OpenAPI and Swagger UI integrated, disabled by default and enabled through configuration.
+- Configuration moved to environment variables; `.env` is loaded automatically when present and tests use H2 with the same migrations.
+- Email delivery fixed: valid sender address, SMTP auto-detection, log fallback when SMTP is not configured, and `502` instead of a misleading `403` on delivery failures.
+- Email verification remains enforced at login; verification tokens are cleared after use.
+
+### Email configuration
+
+Create `Backend/ss-app/.env` from `.env.example`:
+
+```env
+MAIL_ENABLED=true
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your-email@gmail.com
+MAIL_PASSWORD=your-gmail-app-password
+MAIL_FROM=your-email@gmail.com
+```
+
+For Gmail use an **App Password**, not the normal account password. If `MAIL_USERNAME` is empty, emails are written to the backend log (including the verification link) so local flows still work.
+
+### Verification
+
+- `.\mvnw.cmd clean test` → passing
+- Application started against PostgreSQL with Flyway at version `V2`.
+- Email flow verified locally: `signup → verification link in log → verify-email → login`.
+
+### Useful commands
+
+```bash
+.\mvnw.cmd spring-boot:run
+.\mvnw.cmd test
+```
+
+## Changelog
 
 **02-12-2026**: Admin profile pagination endpoint and overview metrics implemented.
 **02-12-2026**: Admin profile detail, status transitions and `complete` flag implemented.
 **02-12-2026**: Profile photo upload, removal and cover endpoints implemented; `ProfileResponse` now includes photos.
 **02-12-2026**: Email verification enforced at login and verification token cleared after use.
 **02-12-2026**: CORS and frontend URL moved to environment variables.
+**02-12-2026**: Profile status audit trail and endpoints for history, bulk status and photo moderation added.
+**02-12-2026**: Public profile listing and detail endpoints added under `/api/public/profiles`.
+**02-12-2026**: Flyway migrations added (baseline + profile status audit); Hibernate now validates the schema and tests share the production structure.
+**02-12-2026**: Springdoc OpenAPI and Swagger UI integrated, enabled only through configuration.
+**02-12-2026**: Email delivery fixed: valid sender address, `.env` loading, SMTP auto-detection and log fallback when SMTP is not configured.
 **14-nov-2026**:Profile pagination is implemented
 **14-11-2026**: Admin profiles API contract.
 **09-11-2026**: Changed are being implemented

@@ -1,11 +1,16 @@
+import { resolveApiUrl } from '@shared/utils/api-url';
 import {
+  AdminPhotoModerationDto,
   AdminProfileDetailDto,
   AdminProfilePhotoDto,
+  AdminProfileStatusAuditDto,
   AdminProfileSummaryDto,
 } from '../models/admin-profile.dto';
 import {
+  AdminPhotoModeration,
   AdminProfileDetail,
   AdminProfilePhoto,
+  AdminProfileStatusAudit,
   AdminProfileSummary,
   ApiGender,
   ApiOrientation,
@@ -64,6 +69,33 @@ export function toAdminProfilePhoto(dto: AdminProfilePhotoDto): AdminProfilePhot
     id: String(dto.id),
     url: dto.url,
     moderationStatus: dto.moderationStatus,
+  };
+}
+
+export function toAdminProfileStatusAudit(
+  dto: AdminProfileStatusAuditDto,
+): AdminProfileStatusAudit {
+  return {
+    id: String(dto.id),
+    changedBy: dto.changedBy,
+    previousStatus: dto.previousStatus,
+    newStatus: dto.newStatus,
+    reason: dto.reason,
+    changedAt: dto.changedAt,
+  };
+}
+
+export function toAdminPhotoModeration(
+  dto: AdminPhotoModerationDto,
+): AdminPhotoModeration {
+  return {
+    id: String(dto.id),
+    profileId: String(dto.profileId),
+    profileName: dto.profileName,
+    url: resolveApiUrl(dto.url),
+    moderationStatus: dto.moderationStatus,
+    rejectionReason: dto.rejectionReason,
+    createdAt: dto.createdAt,
   };
 }
 

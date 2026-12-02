@@ -13,6 +13,10 @@ import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 export class Landing {
   constructor(private readonly router: Router) {}
 
+  browse(): void {
+    this.router.navigate(['/profiles']);
+  }
+
   login(): void {
     this.router.navigate(['/login']);
   }

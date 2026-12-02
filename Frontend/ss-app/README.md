@@ -1,3 +1,35 @@
+# SS-App Frontend
+
+Angular client for SS-App: authentication, user panel, admin panel and public profile catalog.
+
+## Latest changes (02-12-2026)
+
+- Admin profiles: list, detail, filters, server-side pagination, status actions and status history.
+- Photo moderation page (`/admin/photos`) and bulk profile actions with per-profile results.
+- Public catalog (`/profiles`) and public profile detail (`/profiles/:id`) with search, city and gender filters.
+- Email verification, forgot-password and reset-password routes.
+- Production environment configuration with file replacements.
+- DTOs and view models split into dedicated files; shared status model and mapper/state tests.
+- Playwright E2E suite for auth, public catalog, admin moderation and accessibility.
+- Accessibility and responsive fixes: skip link, global focus-visible, reduced motion, keyboard-operable signup cards and 360px layout.
+
+### Verification
+
+- `npx tsc -p tsconfig.app.json --noEmit`
+- `npm run build`
+- `npx ng test --watch=false` → 52 tests / 35 files
+- `npm run e2e` → 11 tests
+
+### Useful commands
+
+```bash
+npm install
+npm start          # http://localhost:4200
+npm test
+npm run e2e
+```
+
+## Changelog
 
 **02-12-2026**: Admin profiles view implemented with list, detail, filters and server-side pagination.
 **02-12-2026**: Profile status actions connected to the API; loading, error, 404 and stale-request handling added.
@@ -6,6 +38,10 @@
 **02-12-2026**: Profile modalities, measurement validation and save-error feedback added.
 **02-12-2026**: Profile photo upload, removal and cover selection implemented.
 **02-12-2026**: Admin profile DTOs and view models separated; shared status model, helper actions and tests added.
+**02-12-2026**: Admin status history, photo moderation and bulk profile actions added.
+**02-12-2026**: Public profile listing and detail pages added, with search, city and gender filters.
+**02-12-2026**: Playwright end-to-end suite added for auth, public catalog, admin moderation and accessibility at 360px.
+**02-12-2026**: Global focus-visible styles, skip link, reduced-motion support and keyboard-operable signup cards added.
 **24-nov*2026**: Endpoints, controllers and services is being implemented.
 **11-18*2026**: Endpoints and contracts is implemented.
 **11-12*2026**: Logic status enabled is being implemented.

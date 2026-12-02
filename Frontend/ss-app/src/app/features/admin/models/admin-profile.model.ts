@@ -75,6 +75,25 @@ export interface AdminProfileOverview {
   draft: number;
 }
 
+export interface AdminProfileStatusAudit {
+  id: string;
+  changedBy: string;
+  previousStatus: ProfileState;
+  newStatus: ProfileState;
+  reason: string | null;
+  changedAt: string;
+}
+
+export interface AdminPhotoModeration {
+  id: string;
+  profileId: string;
+  profileName: string;
+  url: string;
+  moderationStatus: ModerationState;
+  rejectionReason: string | null;
+  createdAt: string;
+}
+
 export function canReactivateProfile(
   profile: Pick<AdminProfileSummary, 'status' | 'verificationStatus' | 'complete'>,
 ): boolean {

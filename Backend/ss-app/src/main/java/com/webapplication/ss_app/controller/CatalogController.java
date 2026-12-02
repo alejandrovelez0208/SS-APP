@@ -1,5 +1,7 @@
 package com.webapplication.ss_app.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -26,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@Tag(name = "Cat?logos", description = "Cat?logos compartidos (servicios, modalidades, canales, etc.)")
 @RestController
 @RequestMapping("/api/catalogs")
 @RequiredArgsConstructor
