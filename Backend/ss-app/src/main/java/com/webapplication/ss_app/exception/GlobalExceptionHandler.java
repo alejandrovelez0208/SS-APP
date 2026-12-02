@@ -38,6 +38,13 @@ public class GlobalExceptionHandler {
 		return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage());
 	}
 
+	@ExceptionHandler(EmailDeliveryException.class)
+	public ResponseEntity<Map<String, Object>> handleEmailDelivery(EmailDeliveryException ex) {
+		log.error("EmailDeliveryException: {}", ex.getMessage(), ex);
+		return buildResponse(HttpStatus.BAD_GATEWAY,
+				"Could not send the email. Please try again later or contact support.");
+	}
+
 	@ExceptionHandler(ResourceNotFoundException.class)
 	public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {
 		log.warn("ResourceNotFoundException: {}", ex.getMessage());

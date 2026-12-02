@@ -29,6 +29,13 @@ export const adminRoutes: Routes = [
           import('./pages/profile-detail/profile-detail').then((m) => m.AdminProfileDetail),
       },
       {
+        path: 'photos',
+        loadComponent: () =>
+          import('./pages/photo-moderation/photo-moderation').then(
+            (m) => m.AdminPhotoModerationPage,
+          ),
+      },
+      {
         path: 'user-control',
         loadComponent: () => import('./pages/user-control/user-control').then((m) => m.UserControl),
       },

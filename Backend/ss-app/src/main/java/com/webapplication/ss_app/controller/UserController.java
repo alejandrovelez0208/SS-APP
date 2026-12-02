@@ -1,5 +1,8 @@
 package com.webapplication.ss_app.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -18,6 +21,8 @@ import com.webapplication.ss_app.service.interfaz.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Usuarios", description = "Gesti?n administrativa de usuarios")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor

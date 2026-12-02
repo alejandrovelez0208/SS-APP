@@ -1,8 +1,13 @@
 package com.webapplication.ss_app.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,15 +19,23 @@ import org.springframework.web.bind.annotation.RestController;
 import com.webapplication.ss_app.dtos.enums.AccountType;
 import com.webapplication.ss_app.dtos.enums.ProfileStatus;
 import com.webapplication.ss_app.dtos.enums.VerificationStatus;
-import com.webapplication.ss_app.dtos.request.ProfileStatusRequest;
+import com.webapplication.ss_app.dtos.request.AdminProfileBulkStatusRequest;
+import com.webapplication.ss_app.dtos.request.AdminProfileStatusUpdateRequest;
 import com.webapplication.ss_app.dtos.response.AdminProfileDetailDto;
+import com.webapplication.ss_app.dtos.response.AdminProfileBulkResultDto;
 import com.webapplication.ss_app.dtos.response.AdminProfilePageDto;
+import com.webapplication.ss_app.dtos.response.AdminProfileStatusAuditDto;
 import com.webapplication.ss_app.dtos.response.AdminProfileSummaryDto;
+import com.webapplication.ss_app.exception.BusinessRuleException;
+import com.webapplication.ss_app.exception.InvalidProfileStatusException;
+import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.service.interfaz.AdminProfileService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Admin - Perfiles", description = "Listado, detalle, estado y auditor?a de perfiles")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/admin/profiles")
 @RequiredArgsConstructor
@@ -59,7 +72,32 @@ public class AdminProfileController {
 
 	@PatchMapping("/{id:\\d+}/status")
 	public ResponseEntity<AdminProfileSummaryDto> updateStatus(@PathVariable Long id,
-			@Valid @RequestBody ProfileStatusRequest request) {
-		return ResponseEntity.ok(adminProfileService.updateStatus(id, request.getStatus()));
+			@Valid @RequestBody AdminProfileStatusUpdateRequest request, Authentication authentication) {
+		return ResponseEntity.ok(adminProfileService.updateStatus(id, request.getStatus(), request.getReason(),
+				authentication.getName()));
+	}
+
+	@PatchMapping("/bulk-status")
+	public ResponseEntity<AdminProfileBulkResultDto> bulkUpdateStatus(
+			@Valid @RequestBody AdminProfileBulkStatusRequest request, Authentication authentication) {
+		AdminProfileBulkResultDto result = new AdminProfileBulkResultDto();
+
+		for (Long id : request.getIds()) {
+			try {
+				adminProfileService.updateStatus(id, request.getStatus(), request.getReason(),
+						authentication.getName());
+				result.getSucceeded().add(id);
+			} catch (BusinessRuleException | InvalidProfileStatusException | ResourceNotFoundException exception) {
+				result.getFailed().add(new AdminProfileBulkResultDto.AdminProfileBulkFailureDto(id,
+						exception.getMessage()));
+			}
+		}
+
+		return ResponseEntity.ok(result);
+	}
+
+	@GetMapping("/{id:\\d+}/status-history")
+	public ResponseEntity<List<AdminProfileStatusAuditDto>> getStatusHistory(@PathVariable Long id) {
+		return ResponseEntity.ok(adminProfileService.getStatusHistory(id));
 	}
 }

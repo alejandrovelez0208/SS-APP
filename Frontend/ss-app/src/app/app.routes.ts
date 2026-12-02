@@ -36,6 +36,20 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'profiles',
+    loadComponent: () =>
+      import('./features/public/pages/public-profiles/public-profiles').then(
+        (m) => m.PublicProfiles,
+      ),
+  },
+  {
+    path: 'profiles/:id',
+    loadComponent: () =>
+      import(
+        './features/public/pages/public-profile-detail/public-profile-detail'
+      ).then((m) => m.PublicProfileDetailPage),
+  },
+  {
     path: 'agency',
     pathMatch: 'full',
     redirectTo: 'panel/profiles',

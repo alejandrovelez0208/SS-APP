@@ -17,6 +17,7 @@ import { AdminProfilesStateService } from './admin-profiles.state.service';
 interface ApiMock {
   getPage: (query: AdminProfileQuery) => Observable<AdminProfilePageDto>;
   getById: (id: string) => Observable<AdminProfileDetailDto>;
+  getStatusHistory: (id: string) => Observable<never[]>;
   updateStatus: (id: string, status: ProfileState) => Observable<AdminProfileSummaryDto>;
 }
 
@@ -109,6 +110,7 @@ describe('AdminProfilesStateService', () => {
     api = {
       getPage: () => of(pageDto([])),
       getById: () => of(detailDto(1)),
+      getStatusHistory: () => of([]),
       updateStatus: (id, status) => of(summaryDto(Number(id), { status })),
     };
 

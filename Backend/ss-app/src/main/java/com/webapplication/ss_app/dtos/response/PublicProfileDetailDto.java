@@ -1,0 +1,44 @@
+package com.webapplication.ss_app.dtos.response;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalTime;
+import java.util.List;
+
+import com.webapplication.ss_app.dtos.enums.Orientation;
+
+import lombok.Builder;
+import lombok.Data;
+
+@Data
+@Builder
+public class PublicProfileDetailDto implements Serializable {
+
+	private static final long serialVersionUID = 1L;
+
+	private Long id;
+	private String profileName;
+	private String headline;
+	private String aboutShort;
+	private String aboutLong;
+	private Integer age;
+	private String city;
+	private String country;
+	private String hairColor;
+	private Integer heightCm;
+	private Integer weightKg;
+	private Orientation orientation;
+	private String phoneCountryCode;
+	private String phoneNumber;
+	private String website;
+	private BigDecimal basicRate;
+	private String currency;
+	private boolean availableAllDay;
+	private LocalTime scheduleFrom;
+	private LocalTime scheduleTo;
+	private List<String> services;
+	private List<String> departures;
+	private List<String> channels;
+	private List<String> modalities;
+	private List<PublicProfilePhotoDto> photos;
+}

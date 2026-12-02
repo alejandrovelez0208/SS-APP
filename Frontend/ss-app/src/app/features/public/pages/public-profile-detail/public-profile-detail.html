@@ -1,0 +1,85 @@
+<div class="public-page">
+  <header class="public-header">
+    <app-brand-logo />
+    <a mat-stroked-button class="text-button" routerLink="/profiles">Back to profiles</a>
+  </header>
+
+  <main class="public-content">
+    @if (loading()) {
+      <section class="public-empty">
+        <mat-icon>hourglass_empty</mat-icon>
+        <p>Loading profile…</p>
+      </section>
+    } @else if (error()) {
+      <section class="public-empty">
+        <mat-icon>error_outline</mat-icon>
+        <p>{{ error() }}</p>
+        <a mat-stroked-button class="text-button" routerLink="/profiles">Back to profiles</a>
+      </section>
+    } @else if (profile(); as profile) {
+      <header class="profile-hero">
+        <div>
+          <h1>{{ profile.profileName }}</h1>
+          @if (profile.headline) {
+            <p>{{ profile.headline }}</p>
+          }
+          <span class="public-location">
+            {{ profile.city }}{{ profile.country ? ', ' + profile.country : '' }}
+            @if (profile.age) {
+              · {{ profile.age }} years
+            }
+          </span>
+        </div>
+      </header>
+
+      <div class="profile-grid">
+        <section class="profile-card profile-photos">
+          @if (profile.photos.length > 0) {
+            @for (photo of profile.photos; track photo.id) {
+              <img [src]="photo.url" [alt]="profile.profileName" loading="lazy" />
+            }
+          } @else {
+            <div class="public-empty"><mat-icon>image</mat-icon><p>No photos yet.</p></div>
+          }
+        </section>
+
+        <section class="profile-card">
+          <h2>About</h2>
+          <p>{{ profile.aboutLong || profile.aboutShort || 'No description yet.' }}</p>
+
+          <dl class="public-fields">
+            <div><dt>Height</dt><dd>{{ profile.heightCm ? profile.heightCm + ' cm' : '—' }}</dd></div>
+            <div><dt>Weight</dt><dd>{{ profile.weightKg ? profile.weightKg + ' kg' : '—' }}</dd></div>
+            <div><dt>Hair</dt><dd>{{ profile.hairColor || '—' }}</dd></div>
+            <div><dt>Orientation</dt><dd>{{ profile.orientation || '—' }}</dd></div>
+            <div><dt>Rate</dt><dd>{{ profile.basicRate | currency: profile.currency : 'symbol-narrow' : '1.0-0' }}</dd></div>
+            <div><dt>Availability</dt><dd>{{ profile.availableAllDay ? 'All day' : (profile.scheduleFrom ? profile.scheduleFrom + ' – ' + profile.scheduleTo : '—') }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="profile-card">
+          <h2>Services</h2>
+          <div class="public-tags">
+            @for (service of profile.services; track service) { <span>{{ service }}</span> }
+          </div>
+
+          <h2>Modalities</h2>
+          <div class="public-tags">
+            @for (modality of profile.modalities; track modality) { <span>{{ modality }}</span> }
+          </div>
+        </section>
+
+        <section class="profile-card">
+          <h2>Contact</h2>
+          <p class="public-contact">{{ profile.phoneCountryCode }} {{ profile.phoneNumber }}</p>
+          @if (profile.website) {
+            <p><a [href]="profile.website" target="_blank" rel="noopener">{{ profile.website }}</a></p>
+          }
+          <div class="public-tags">
+            @for (channel of profile.channels; track channel) { <span>{{ channel }}</span> }
+          </div>
+        </section>
+      </div>
+    }
+  </main>
+</div>

@@ -1,5 +1,7 @@
 package com.webapplication.ss_app.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -17,6 +19,7 @@ import com.webapplication.ss_app.service.impl.R2Service;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 
+@Tag(name = "Im?genes", description = "Subida y consulta de im?genes")
 @RestController
 @RequestMapping("/api/images")
 public class ImageController {

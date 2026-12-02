@@ -50,11 +50,15 @@ public class SecurityConfig {
 			"/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/refresh", "/api/auth/logout" };
 
 	// ---- Públicos: consultas genéricas de lectura ----
-	private static final String[] PUBLIC_READ_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**", "/api/images/**" };
+	private static final String[] PUBLIC_READ_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**", "/api/images/**",
+			"/api/public/**" };
 
 	// ---- Solo ADMIN: escritura en datos compartidos ----
 	private static final String[] ADMIN_WRITE_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**",
 			"/api/images/upload", "/api/users/**", "/api/admin/**" };
+
+	// ---- Públicos: documentación OpenAPI (se deshabilita por configuración en producción) ----
+	private static final String[] PUBLIC_DOCS_ENDPOINTS = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html" };
 
 	// ---- Solo ADMIN: lecturas sensibles ----
 	private static final String[] ADMIN_READ_ENDPOINTS = { "/api/users", "/api/users/**", "/api/admin/**" };
@@ -68,6 +72,7 @@ public class SecurityConfig {
 	SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 		http.csrf(csrf -> csrf.disable()).cors(cors -> {
 		}).authorizeHttpRequests(auth -> auth.requestMatchers(PUBLIC_AUTH_ENDPOINTS).permitAll()
+				.requestMatchers(HttpMethod.GET, PUBLIC_DOCS_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, ADMIN_READ_ENDPOINTS).hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, ADMIN_WRITE_ENDPOINTS).hasRole("ADMIN")

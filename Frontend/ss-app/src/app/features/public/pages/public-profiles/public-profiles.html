@@ -1,0 +1,89 @@
+<div class="public-page">
+  <header class="public-header">
+    <app-brand-logo />
+    <a mat-stroked-button class="text-button" routerLink="/login">Sign in</a>
+  </header>
+
+  <main class="public-content">
+    <section class="public-hero">
+      <h1>Discover profiles</h1>
+      <p>Browse active, verified profiles. Use the filters to narrow your search.</p>
+    </section>
+
+    <section class="public-filters">
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Search</mat-label>
+        <input matInput [value]="search()" (input)="updateSearch($event)" placeholder="Name or headline" />
+        <mat-icon matPrefix>search</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="city-field">
+        <mat-label>City</mat-label>
+        <input matInput [value]="city()" (input)="updateCity($event)" placeholder="Medellín" />
+        <mat-icon matPrefix>location_on</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="gender-field">
+        <mat-label>Gender</mat-label>
+        <mat-select [value]="gender()" (valueChange)="updateGender($event)">
+          @for (option of genderOptions; track option.label) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </section>
+
+    @if (loading()) {
+      <section class="public-empty">
+        <mat-icon>hourglass_empty</mat-icon>
+        <p>Loading profiles…</p>
+      </section>
+    } @else if (error()) {
+      <section class="public-empty">
+        <mat-icon>error_outline</mat-icon>
+        <p>{{ error() }}</p>
+        <button mat-stroked-button class="text-button" type="button" (click)="retry()">Retry</button>
+      </section>
+    } @else if (profiles().length > 0) {
+      <section class="public-grid" aria-label="Profiles">
+        @for (profile of profiles(); track profile.id) {
+          <a class="public-card" [routerLink]="['/profiles', profile.id]">
+            <div class="public-cover">
+              @if (profile.coverUrl) {
+                <img [src]="profile.coverUrl" [alt]="profile.profileName" loading="lazy" />
+              } @else {
+                <span class="public-avatar">{{ initial(profile.profileName) }}</span>
+              }
+            </div>
+            <div class="public-card-body">
+              <strong>{{ profile.profileName }}</strong>
+              @if (profile.headline) {
+                <span class="public-headline">{{ profile.headline }}</span>
+              }
+              <span class="public-location">
+                {{ profile.city }}{{ profile.country ? ', ' + profile.country : '' }}
+                @if (profile.age) {
+                  · {{ profile.age }}
+                }
+              </span>
+            </div>
+          </a>
+        }
+      </section>
+
+      <mat-paginator
+        class="public-paginator"
+        [length]="total()"
+        [pageSize]="pageSize"
+        [pageIndex]="pageIndex()"
+        [hidePageSize]="true"
+        (page)="updatePage($event)"
+      />
+    } @else {
+      <section class="public-empty">
+        <mat-icon>search_off</mat-icon>
+        <p>No profiles match your filters.</p>
+      </section>
+    }
+  </main>
+</div>

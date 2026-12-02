@@ -58,6 +58,39 @@
   margin-bottom: 20px;
 }
 
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid rgba(224, 194, 127, 0.35);
+  border-radius: 10px;
+  background: rgba(224, 194, 127, 0.08);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.select-col {
+  width: 40px;
+  padding-right: 4px !important;
+}
+
+.select-col input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary-light);
+  cursor: pointer;
+}
+
 .actions-col {
   width: 160px;
   text-align: right;

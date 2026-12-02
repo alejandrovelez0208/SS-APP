@@ -19,6 +19,10 @@
           <mat-icon>recent_actors</mat-icon>
           Profiles
         </a>
+        <a routerLink="/admin/photos" routerLinkActive="active" (click)="closeMenu(drawer)">
+          <mat-icon>photo_library</mat-icon>
+          Photo moderation
+        </a>
         <a routerLink="/admin/user-control" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>manage_accounts</mat-icon>
           User Control
