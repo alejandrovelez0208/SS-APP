@@ -155,14 +155,23 @@
         <mat-form-field appearance="outline" class="form-field">
           <mat-label>Bust (cm)</mat-label>
           <input matInput type="number" [formControl]="form.controls.bustCm" />
+          @if (form.controls.bustCm.hasError('min') || form.controls.bustCm.hasError('max')) {
+          <mat-error>Between 20 and 300 cm</mat-error>
+          }
         </mat-form-field>
         <mat-form-field appearance="outline" class="form-field">
           <mat-label>Waist (cm)</mat-label>
           <input matInput type="number" [formControl]="form.controls.waistCm" />
+          @if (form.controls.waistCm.hasError('min') || form.controls.waistCm.hasError('max')) {
+          <mat-error>Between 20 and 300 cm</mat-error>
+          }
         </mat-form-field>
         <mat-form-field appearance="outline" class="form-field">
           <mat-label>Hips (cm)</mat-label>
           <input matInput type="number" [formControl]="form.controls.hipsCm" />
+          @if (form.controls.hipsCm.hasError('min') || form.controls.hipsCm.hasError('max')) {
+          <mat-error>Between 20 and 300 cm</mat-error>
+          }
         </mat-form-field>
       </div>
     </div>
@@ -243,6 +252,25 @@
 
       @if (services().length === 0) {
       <p class="field-hint">No services available.</p>
+      }
+    </div>
+  </mat-tab>
+
+  <!-- MODALITIES -->
+  <mat-tab label="Modalities">
+    <div class="tab-body">
+      <p class="field-hint">How you offer your services.</p>
+      <div class="checkbox-grid">
+        @for (modality of modalities(); track modality.id) {
+        <mat-checkbox [checked]="isModalitySelected(modality.id)"
+          (change)="selectModality(modality.id, $event.checked)">
+          {{ modality.label }}
+        </mat-checkbox>
+        }
+      </div>
+
+      @if (modalities().length === 0) {
+      <p class="field-hint">No modalities available.</p>
       }
     </div>
   </mat-tab>

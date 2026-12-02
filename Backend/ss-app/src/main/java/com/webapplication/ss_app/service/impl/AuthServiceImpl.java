@@ -19,6 +19,7 @@ import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.AccountDeactivatedException;
 import com.webapplication.ss_app.exception.BadCredentialsException;
 import com.webapplication.ss_app.exception.EmailAlreadyExistsException;
+import com.webapplication.ss_app.exception.EmailNotVerifiedException;
 import com.webapplication.ss_app.exception.InvalidCredentialsException;
 import com.webapplication.ss_app.exception.InvalidTokenException;
 import com.webapplication.ss_app.repositories.interfaz.AccountRepository;
@@ -102,11 +103,10 @@ public class AuthServiceImpl implements AuthService {
 					"Your account has been deactivated. Please contanct support for assistance");
 		}
 
-		//TODO:This need to move
-//		if (!user.isEmailVerified()) {
-//			throw new EmailNotVerifiedException(
-//					"This verify your email address before loggin in. Check your inbox for the verification link");
-//		}
+		if (!user.isEmailVerified()) {
+			throw new EmailNotVerifiedException(
+					"Please verify your email address before logging in. Check your inbox for the verification link");
+		}
 
 		user.setLastLoginAt(Instant.now());
 		userRepository.save(user);
@@ -137,7 +137,7 @@ public class AuthServiceImpl implements AuthService {
 			throw new InvalidTokenException("Verification link has expired. Please request a new one");
 		}
 		user.setEmailVerified(true);
-		user.setVerificationToken(token);
+		user.setVerificationToken(null);
 		user.setVerificationTokenExpiry(null);
 
 		userRepository.save(user);

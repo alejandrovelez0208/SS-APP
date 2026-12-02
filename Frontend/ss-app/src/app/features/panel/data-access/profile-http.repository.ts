@@ -35,16 +35,19 @@ export class ProfileHttpRepository extends ProfileRepository {
     return AccountMapper.toProfile(dto);
   }
 
-  override addPhoto(_id: string, _url: string): Promise<Profile> {
-    throw new Error('Profile photo endpoints are not available yet.');
+  override async addPhoto(_id: string, file: File): Promise<Profile> {
+    const dto = await firstValueFrom(this.profileApi.addPhoto(file));
+    return AccountMapper.toProfile(dto);
   }
 
-  override removePhoto(_id: string, _photoId: string): Promise<Profile> {
-    throw new Error('Profile photo endpoints are not available yet.');
+  override async removePhoto(_id: string, photoId: string): Promise<Profile> {
+    const dto = await firstValueFrom(this.profileApi.removePhoto(photoId));
+    return AccountMapper.toProfile(dto);
   }
 
-  override setCover(_id: string, _photoId: string): Promise<Profile> {
-    throw new Error('Profile photo endpoints are not available yet.');
+  override async setCover(_id: string, photoId: string): Promise<Profile> {
+    const dto = await firstValueFrom(this.profileApi.setCover(photoId));
+    return AccountMapper.toProfile(dto);
   }
 
   private toPayload(patch: Partial<Profile>): ProfileUpdatePayload {
@@ -69,6 +72,7 @@ export class ProfileHttpRepository extends ProfileRepository {
     if ('serviceIds' in patch) payload.serviceIds = patch.serviceIds;
     if ('departureIds' in patch) payload.departureIds = patch.departureIds;
     if ('channelIds' in patch) payload.channelIds = patch.channelIds;
+    if ('modalityIds' in patch) payload.modalityIds = patch.modalityIds;
     if ('headline' in patch) payload.headline = patch.headline;
     if ('aboutShort' in patch) payload.aboutShort = patch.aboutShort;
     if ('aboutLong' in patch) payload.aboutLong = patch.aboutLong;

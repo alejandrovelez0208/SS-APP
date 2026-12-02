@@ -32,7 +32,9 @@ export class AuthApiService {
   }
 
   verifyEmail(token: string): Observable<unknown> {
-    return this.http.get(`${this.apiUrl}/verify-email/${token}`);
+    return this.http.get(`${this.apiUrl}/verify-email`, {
+      params: { token },
+    });
   }
 
   resendVerificationEmail(email: string): Observable<unknown> {
@@ -44,6 +46,6 @@ export class AuthApiService {
   }
 
   resetPassword(token: string, newPassword: string): Observable<unknown> {
-    return this.http.post(`${this.apiUrl}/reset-password/${token}`, { newPassword });
+    return this.http.post(`${this.apiUrl}/reset-password`, { token, newPassword });
   }
 }
