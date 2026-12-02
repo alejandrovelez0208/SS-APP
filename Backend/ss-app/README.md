@@ -53,6 +53,7 @@ For Gmail use an **App Password**, not the normal account password. If `MAIL_USE
 **02-12-2026**: Flyway migrations added (baseline + profile status audit); Hibernate now validates the schema and tests share the production structure.
 **02-12-2026**: Springdoc OpenAPI and Swagger UI integrated, enabled only through configuration.
 **02-12-2026**: Email delivery fixed: valid sender address, `.env` loading, SMTP auto-detection and log fallback when SMTP is not configured.
+**02-12-2026**: Public profile filters fixed on PostgreSQL (`lower(bytea)` error) and `/error` allowed so failures return their real status.
 **14-nov-2026**:Profile pagination is implemented
 **14-11-2026**: Admin profiles API contract.
 **09-11-2026**: Changed are being implemented
