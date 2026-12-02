@@ -1,0 +1,62 @@
+<header class="page-header">
+  <div>
+    <h1>Photo moderation</h1>
+    <p class="page-description">
+      Review pending profile photos before they become visible.
+    </p>
+  </div>
+</header>
+
+@if (loading()) {
+<section class="data-panel empty-state">
+  <mat-icon>hourglass_empty</mat-icon>
+  <p>Loading pending photos…</p>
+</section>
+} @else if (error()) {
+<section class="data-panel empty-state">
+  <mat-icon>error_outline</mat-icon>
+  <p>{{ error() }}</p>
+  <button mat-stroked-button class="text-button" type="button" (click)="load()">Retry</button>
+</section>
+} @else if (photos().length > 0) {
+<section class="photo-moderation-grid" aria-label="Pending photos">
+  @for (photo of photos(); track photo.id) {
+  <article class="photo-moderation-card">
+    <img [src]="photo.url" [alt]="'Pending photo of ' + photo.profileName" />
+    <div class="photo-moderation-body">
+      <a [routerLink]="['/admin/profiles', photo.profileId]" class="photo-profile-link">
+        {{ photo.profileName }}
+      </a>
+      <span class="muted">{{ photo.createdAt | date: 'short' }}</span>
+      <div class="photo-moderation-actions">
+        <button
+          mat-flat-button
+          class="approve-button"
+          type="button"
+          [disabled]="isBusy(photo)"
+          (click)="approve(photo)"
+        >
+          <mat-icon>check</mat-icon>
+          Approve
+        </button>
+        <button
+          mat-stroked-button
+          class="reject-button"
+          type="button"
+          [disabled]="isBusy(photo)"
+          (click)="reject(photo)"
+        >
+          <mat-icon>close</mat-icon>
+          Reject
+        </button>
+      </div>
+    </div>
+  </article>
+  }
+</section>
+} @else {
+<section class="data-panel empty-state">
+  <mat-icon>verified</mat-icon>
+  <p>No pending photos.</p>
+</section>
+}

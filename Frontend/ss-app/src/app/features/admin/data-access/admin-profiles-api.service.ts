@@ -4,7 +4,9 @@ import { environment } from 'environments/environment';
 import { Observable } from 'rxjs';
 import {
   AdminProfileDetailDto,
+  AdminProfileBulkResultDto,
   AdminProfilePageDto,
+  AdminProfileStatusAuditDto,
   AdminProfileSummaryDto,
 } from '../models/admin-profile.dto';
 import {
@@ -49,7 +51,25 @@ export class AdminProfilesApiService {
     return this.http.get<AdminProfileDetailDto>(`${this.apiUrl}/${id}`);
   }
 
+  getStatusHistory(id: string): Observable<AdminProfileStatusAuditDto[]> {
+    return this.http.get<AdminProfileStatusAuditDto[]>(
+      `${this.apiUrl}/${id}/status-history`,
+    );
+  }
+
   updateStatus(id: string, status: ProfileState): Observable<AdminProfileSummaryDto> {
     return this.http.patch<AdminProfileSummaryDto>(`${this.apiUrl}/${id}/status`, { status });
+  }
+
+  bulkUpdateStatus(
+    ids: string[],
+    status: ProfileState,
+    reason?: string,
+  ): Observable<AdminProfileBulkResultDto> {
+    return this.http.patch<AdminProfileBulkResultDto>(`${this.apiUrl}/bulk-status`, {
+      ids: ids.map((id) => Number(id)),
+      status,
+      reason,
+    });
   }
 }

@@ -10,7 +10,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.webapplication.ss_app.dtos.enums.AccountStatus;
 import com.webapplication.ss_app.dtos.enums.AccountType;
+import com.webapplication.ss_app.dtos.enums.Gender;
 import com.webapplication.ss_app.dtos.enums.ProfileStatus;
 import com.webapplication.ss_app.dtos.enums.VerificationStatus;
 import com.webapplication.ss_app.entity.Catalog;
@@ -124,6 +126,43 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 
 	@Query("SELECT p.status, COUNT(p) FROM Profile p GROUP BY p.status")
 	List<Object[]> countProfilesByStatus();
+
+	@Query(value = """
+			SELECT p.id
+			FROM Profile p
+			JOIN p.account a
+			JOIN a.owner u
+			WHERE p.status = :activeStatus
+			  AND p.verificationStatus = :verifiedStatus
+			  AND a.status = :accountStatus
+			  AND u.isEnabled = true
+			  AND LOWER(p.profileName) LIKE :searchPattern
+			  AND (:city IS NULL OR LOWER(p.city) = LOWER(:city))
+			  AND (:gender IS NULL OR p.gender = :gender)
+			  AND (:serviceId IS NULL OR EXISTS (SELECT s.id FROM p.services s WHERE s.id = :serviceId))
+			  AND (:modalityId IS NULL OR EXISTS (SELECT m.id FROM p.modalities m WHERE m.id = :modalityId))
+			ORDER BY p.updatedAt DESC
+			""", countQuery = """
+			SELECT COUNT(p)
+			FROM Profile p
+			JOIN p.account a
+			JOIN a.owner u
+			WHERE p.status = :activeStatus
+			  AND p.verificationStatus = :verifiedStatus
+			  AND a.status = :accountStatus
+			  AND u.isEnabled = true
+			  AND LOWER(p.profileName) LIKE :searchPattern
+			  AND (:city IS NULL OR LOWER(p.city) = LOWER(:city))
+			  AND (:gender IS NULL OR p.gender = :gender)
+			  AND (:serviceId IS NULL OR EXISTS (SELECT s.id FROM p.services s WHERE s.id = :serviceId))
+			  AND (:modalityId IS NULL OR EXISTS (SELECT m.id FROM p.modalities m WHERE m.id = :modalityId))
+			""")
+	Page<Long> findPublicProfileIds(@Param("activeStatus") ProfileStatus activeStatus,
+			@Param("verifiedStatus") VerificationStatus verifiedStatus,
+			@Param("accountStatus") AccountStatus accountStatus,
+			@Param("searchPattern") String searchPattern, @Param("city") String city,
+			@Param("gender") Gender gender, @Param("serviceId") Long serviceId,
+			@Param("modalityId") Long modalityId, Pageable pageable);
 
 	/**
 	 * Cuenta servicios y canales por perfil en una sola consulta.

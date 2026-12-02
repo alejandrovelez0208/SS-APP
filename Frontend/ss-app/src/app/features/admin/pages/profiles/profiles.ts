@@ -2,6 +2,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   effect,
   inject,
   signal,
@@ -63,6 +64,7 @@ export class AdminProfiles implements OnInit {
   readonly status = signal<StatusFilter>('ALL');
   readonly accountType = signal<TypeFilter>('ALL');
   readonly pageIndex = signal(0);
+  readonly selectedIds = signal<Set<string>>(new Set());
 
   readonly statusOptions: readonly StatusFilter[] = [
     'ALL',
@@ -79,6 +81,12 @@ export class AdminProfiles implements OnInit {
   readonly error = this.state.error;
   readonly overview = this.state.overview;
   readonly canReactivate = canReactivateProfile;
+  readonly selectedCount = computed(() => this.selectedIds().size);
+  readonly allPageSelected = computed(
+    () =>
+      this.profiles().length > 0 &&
+      this.profiles().every((profile) => this.selectedIds().has(profile.id)),
+  );
 
   constructor() {
     this.searchInput$
@@ -136,6 +144,62 @@ export class AdminProfiles implements OnInit {
     this.pageIndex.set(0);
     this.searchInput$.next('');
     this.loadPage();
+  }
+
+  isSelected(id: string): boolean {
+    return this.selectedIds().has(id);
+  }
+
+  toggleSelection(id: string, checked: boolean): void {
+    this.selectedIds.update((ids) => {
+      const next = new Set(ids);
+      if (checked) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      return next;
+    });
+  }
+
+  togglePageSelection(event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.selectedIds.set(
+      checked ? new Set(this.profiles().map((profile) => profile.id)) : new Set(),
+    );
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  bulkPause(): void {
+    this.applyBulkStatus('PAUSED');
+  }
+
+  bulkActivate(): void {
+    this.applyBulkStatus('ACTIVE');
+  }
+
+  bulkDeactivate(): void {
+    const count = this.selectedCount();
+    if (!count) {
+      return;
+    }
+
+    this.dialogService
+      .openConfirmation(
+        `Deactivate ${count} profile${count === 1 ? '' : 's'}?`,
+        'The selected profiles will be hidden from the public site. The accounts will stay active.',
+        'Deactivate',
+        'Cancel',
+        'danger',
+      )
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.applyBulkStatus('INACTIVE');
+        }
+      });
   }
 
   retry(): void {
@@ -234,6 +298,7 @@ export class AdminProfiles implements OnInit {
   }
 
   private loadPage(force = false): void {
+    this.selectedIds.set(new Set());
     this.state.load(
       {
         search: this.search(),
@@ -244,5 +309,32 @@ export class AdminProfiles implements OnInit {
       },
       force,
     );
+  }
+
+  private applyBulkStatus(status: ProfileState): void {
+    const ids = Array.from(this.selectedIds());
+    if (!ids.length) {
+      return;
+    }
+
+    this.state.bulkChangeStatus(ids, status).subscribe({
+      next: (result) => {
+        if (result.succeeded.length > 0) {
+          this.notification.success(
+            `${result.succeeded.length} profile${result.succeeded.length === 1 ? '' : 's'} updated.`,
+          );
+        }
+        if (result.failed.length > 0) {
+          this.notification.error(
+            `${result.failed.length} profile${result.failed.length === 1 ? '' : 's'} could not be updated.`,
+          );
+        }
+        this.clearSelection();
+      },
+      error: (error: unknown) => {
+        console.error('Error updating profiles in bulk', error);
+        this.notification.error('Could not update the selected profiles.');
+      },
+    });
   }
 }

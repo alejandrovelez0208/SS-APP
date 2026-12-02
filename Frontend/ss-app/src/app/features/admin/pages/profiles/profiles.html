@@ -72,6 +72,26 @@
   }
 </mat-chip-listbox>
 
+@if (selectedCount() > 0) {
+<div class="bulk-bar">
+  <span>{{ selectedCount() }} selected</span>
+  <div class="bulk-actions">
+    <button mat-stroked-button class="text-button" type="button" (click)="bulkPause()">
+      Pause
+    </button>
+    <button mat-stroked-button class="text-button" type="button" (click)="bulkActivate()">
+      Activate
+    </button>
+    <button mat-stroked-button class="action-button" type="button" (click)="bulkDeactivate()">
+      Deactivate
+    </button>
+    <button mat-stroked-button class="text-button" type="button" (click)="clearSelection()">
+      Clear
+    </button>
+  </div>
+</div>
+}
+
 @if (loading()) {
 <section class="data-panel empty-state">
   <mat-icon>hourglass_empty</mat-icon>
@@ -88,6 +108,14 @@
   <table class="account-table profile-table">
     <thead>
       <tr>
+        <th class="select-col">
+          <input
+            type="checkbox"
+            [checked]="allPageSelected()"
+            (change)="togglePageSelection($event)"
+            aria-label="Select all profiles on this page"
+          />
+        </th>
         <th>Profile</th>
         <th>Account</th>
         <th>Status</th>
@@ -99,6 +127,14 @@
     <tbody>
       @for (profile of profiles(); track profile.id) {
       <tr>
+        <td class="select-col">
+          <input
+            type="checkbox"
+            [checked]="isSelected(profile.id)"
+            (change)="toggleSelection(profile.id, $any($event.target).checked)"
+            [attr.aria-label]="'Select ' + profile.profileName"
+          />
+        </td>
         <td>
           <a class="profile-cell" [routerLink]="['/admin/profiles', profile.id]">
             <span class="profile-avatar">{{ initial(profile.profileName) }}</span>
@@ -178,6 +214,12 @@
     @for (profile of profiles(); track profile.id) {
     <article class="account-card profile-card">
       <div class="card-top">
+        <input
+          type="checkbox"
+          [checked]="isSelected(profile.id)"
+          (change)="toggleSelection(profile.id, $any($event.target).checked)"
+          [attr.aria-label]="'Select ' + profile.profileName"
+        />
         <span class="profile-avatar">{{ initial(profile.profileName) }}</span>
         <div class="profile-identity">
           <strong>{{ profile.profileName }}</strong>

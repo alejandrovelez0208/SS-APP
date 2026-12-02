@@ -1,7 +1,7 @@
 /* Main container - White background, full viewport height */
 .landing-container {
-  background: #FFFF;
-  color: #fff;
+  background: var(--background);
+  color: var(--text);
   min-height: 100dvh;
   width: 100vw;
   position: relative;
@@ -15,6 +15,7 @@
   background: black;
   display: flex;
   align-items: center;
+  gap: 10px;
 
   /* Spacer - Pushes sign-in button to the right */
   .spacer {
@@ -28,5 +29,22 @@
     border-radius: 6px;
     padding: 12px 22px;
     transition: .3s;
+  }
+}
+
+@media (max-width: 420px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 18px;
+  }
+
+  .topbar .spacer {
+    display: none;
+  }
+
+  .topbar .signin-btn {
+    flex: 1 1 auto;
+    padding: 10px 14px;
   }
 }
