@@ -92,12 +92,12 @@ export class ProfileStateService {
     this.replaceProfile(updated);
   }
 
-  async addPhoto(url: string): Promise<void> {
+  async addPhoto(file: File): Promise<void> {
     const profile = this.selectedProfile();
     if (!profile) {
       return;
     }
-    const updated = await this.repository.addPhoto(profile.id, url);
+    const updated = await this.repository.addPhoto(profile.id, file);
     this.replaceProfile(updated);
   }
 

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe, SlicePipe } from '@angular/common';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -64,6 +65,7 @@ export class ProfileDetail {
   readonly services = this.catalogOptions.services;
   readonly channels = this.catalogOptions.channels;
   readonly departures = this.catalogOptions.departures;
+  readonly modalities = this.catalogOptions.modalities;
   readonly cities = this.catalogOptions.cities;
   readonly genders = GENDER_OPTIONS;
   readonly orientations = ORIENTATION_OPTIONS;
@@ -97,9 +99,18 @@ export class ProfileDetail {
     headline: new FormControl('', { nonNullable: true }),
     aboutShort: new FormControl('', { nonNullable: true }),
     aboutLong: new FormControl('', { nonNullable: true }),
-    bustCm: new FormControl<number | null>(null),
-    waistCm: new FormControl<number | null>(null),
-    hipsCm: new FormControl<number | null>(null),
+    bustCm: new FormControl<number | null>(null, [
+      Validators.min(20),
+      Validators.max(300),
+    ]),
+    waistCm: new FormControl<number | null>(null, [
+      Validators.min(20),
+      Validators.max(300),
+    ]),
+    hipsCm: new FormControl<number | null>(null, [
+      Validators.min(20),
+      Validators.max(300),
+    ]),
     phoneCountryCode: new FormControl('+57', { nonNullable: true }),
     phoneNumber: new FormControl('', { nonNullable: true }),
     website: new FormControl('', { nonNullable: true }),
@@ -161,6 +172,17 @@ export class ProfileDetail {
     return this.profile()?.channelIds.includes(id) ?? false;
   }
 
+  selectModality(id: number, checked: boolean): void {
+    const current = this.profile()?.modalityIds ?? [];
+    this.patchModalities(
+      checked ? [...current, id] : current.filter((value) => value !== id),
+    );
+  }
+
+  isModalitySelected(id: number): boolean {
+    return this.profile()?.modalityIds.includes(id) ?? false;
+  }
+
   selectDeparture(id: number, checked: boolean): void {
     const current = this.profile()?.departureIds ?? [];
     this.patchDepartures(
@@ -192,6 +214,21 @@ export class ProfileDetail {
       return;
     }
 
+    const measurementControls = [
+      this.form.controls.bustCm,
+      this.form.controls.waistCm,
+      this.form.controls.hipsCm,
+    ];
+    if (
+      measurementControls.some(
+        (control) => control.hasError('min') || control.hasError('max'),
+      )
+    ) {
+      measurementControls.forEach((control) => control.markAsTouched());
+      this.notification.error('Measurements must be between 20 and 300 cm.');
+      return;
+    }
+
     this.saving.set(true);
     try {
       await this.state.updateProfile({
@@ -220,8 +257,12 @@ export class ProfileDetail {
         serviceIds: profile.serviceIds,
         channelIds: profile.channelIds,
         departureIds: profile.departureIds,
+        modalityIds: profile.modalityIds,
       });
       this.notification.success('Profile saved.');
+    } catch (error) {
+      console.error('Error saving profile', error);
+      this.notification.error(this.resolveSaveError(error));
     } finally {
       this.saving.set(false);
     }
@@ -254,22 +295,25 @@ export class ProfileDetail {
       return;
     }
     for (const file of Array.from(files)) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          void this.state.addPhoto(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+      void this.state.addPhoto(file).catch((error) => {
+        console.error('Error uploading photo', error);
+        this.notification.error('Could not upload the photo. Please try again.');
+      });
     }
   }
 
   removePhoto(photoId: string): void {
-    void this.state.removePhoto(photoId);
+    void this.state.removePhoto(photoId).catch((error) => {
+      console.error('Error removing photo', error);
+      this.notification.error('Could not remove the photo. Please try again.');
+    });
   }
 
   setCover(photoId: string): void {
-    void this.state.setCover(photoId);
+    void this.state.setCover(photoId).catch((error) => {
+      console.error('Error setting cover photo', error);
+      this.notification.error('Could not set the cover photo. Please try again.');
+    });
   }
 
   private writeForm(profile: Profile): void {
@@ -313,5 +357,22 @@ export class ProfileDetail {
 
   private patchDepartures(departureIds: number[]): void {
     void this.state.updateProfile({ departureIds });
+  }
+
+  private patchModalities(modalityIds: number[]): void {
+    void this.state.updateProfile({ modalityIds });
+  }
+
+  private resolveSaveError(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const body = error.error;
+      if (typeof body === 'string' && body.trim()) {
+        return body;
+      }
+      if (body && typeof body === 'object' && 'error' in body) {
+        return String((body as { error: unknown }).error);
+      }
+    }
+    return 'Could not save the profile. Please try again.';
   }
 }

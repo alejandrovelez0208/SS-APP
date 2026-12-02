@@ -56,6 +56,7 @@ export interface Profile {
   phoneCountryCode: string;
   phoneNumber: string;
   channelIds: number[];
+  modalityIds: number[];
   website: string;
   serviceIds: number[];
   departureIds: number[];
