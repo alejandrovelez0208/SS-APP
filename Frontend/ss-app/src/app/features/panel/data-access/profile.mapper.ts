@@ -1,5 +1,5 @@
 import { AuthUser } from '@core/auth/auth.models';
-import { environment } from 'environments/environment';
+import { resolveApiUrl } from '@shared/utils/api-url';
 import { ProfileApiResponse } from '@shared/services/profiles/profile-api.service';
 import {
   Account,
@@ -68,7 +68,7 @@ export class AccountMapper {
 
       photos: (dto.photos ?? []).map((photo) => ({
         id: String(photo.id),
-        url: this.toPhotoUrl(photo.url),
+        url: resolveApiUrl(photo.url),
         isCover: photo.isCover,
         sortOrder: photo.sortOrder,
       })),
@@ -84,13 +84,5 @@ export class AccountMapper {
    */
   private static toTime(value: string | null): string {
     return value ? value.slice(0, 5) : '00:00';
-  }
-
-  private static toPhotoUrl(url: string): string {
-    if (!url || url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
-    }
-    const baseUrl = environment.apiUrl.replace(/\/api\/$/, '');
-    return `${baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
   }
 }

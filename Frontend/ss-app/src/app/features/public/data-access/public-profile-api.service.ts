@@ -1,0 +1,57 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { environment } from 'environments/environment';
+import { Observable, map } from 'rxjs';
+import {
+  PublicProfileDetail,
+  PublicProfileDetailDto,
+  PublicProfileFilters,
+  PublicProfilePageDto,
+  PublicProfileSummary,
+} from '../models/public-profile.model';
+import {
+  toPublicProfileDetail,
+  toPublicProfilePage,
+} from './public-profile.mapper';
+
+export interface PublicProfilePage {
+  content: PublicProfileSummary[];
+  totalElements: number;
+  totalPages: number;
+  page: number;
+  size: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class PublicProfileApiService {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiUrl}public/profiles`;
+
+  search(
+    filters: PublicProfileFilters,
+    page: number,
+    size: number,
+  ): Observable<PublicProfilePage> {
+    let params = new HttpParams().set('page', page).set('size', size);
+
+    if (filters.search.trim()) {
+      params = params.set('search', filters.search.trim());
+    }
+    if (filters.city.trim()) {
+      params = params.set('city', filters.city.trim());
+    }
+    if (filters.gender) {
+      params = params.set('gender', filters.gender);
+    }
+
+    return this.http
+      .get<PublicProfilePageDto>(this.apiUrl, { params })
+      .pipe(map(toPublicProfilePage));
+  }
+
+  getById(id: string): Observable<PublicProfileDetail> {
+    return this.http
+      .get<PublicProfileDetailDto>(`${this.apiUrl}/${id}`)
+      .pipe(map(toPublicProfileDetail));
+  }
+}

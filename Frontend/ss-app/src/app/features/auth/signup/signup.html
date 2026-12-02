@@ -12,7 +12,13 @@
               class="profile-card"
               [class]="option.class"
               [class.selected]="selectedType === option.value"
+              role="button"
+              tabindex="0"
+              [attr.aria-pressed]="selectedType === option.value"
+              [attr.aria-label]="option.title + '. ' + option.description"
               (click)="selectType(option.value)"
+              (keydown.enter)="selectType(option.value)"
+              (keydown.space)="selectType(option.value); $event.preventDefault()"
             >
               <div class="card-content">
                 <div>

@@ -1,5 +1,7 @@
 package com.webapplication.ss_app.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -22,6 +24,7 @@ import com.webapplication.ss_app.service.interfaz.ProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+@Tag(name = "Perfiles", description = "Perfiles del usuario autenticado")
 @RestController
 @RequestMapping("/api/profiles")
 @RequiredArgsConstructor
