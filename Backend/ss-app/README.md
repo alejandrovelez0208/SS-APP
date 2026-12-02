@@ -1,4 +1,9 @@
 
+**02-12-2026**: Admin profile pagination endpoint and overview metrics implemented.
+**02-12-2026**: Admin profile detail, status transitions and `complete` flag implemented.
+**02-12-2026**: Profile photo upload, removal and cover endpoints implemented; `ProfileResponse` now includes photos.
+**02-12-2026**: Email verification enforced at login and verification token cleared after use.
+**02-12-2026**: CORS and frontend URL moved to environment variables.
 **14-nov-2026**:Profile pagination is implemented
 **14-11-2026**: Admin profiles API contract.
 **09-11-2026**: Changed are being implemented

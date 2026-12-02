@@ -125,6 +125,22 @@
   }
 }
 
+/* Shared auth messages */
+.auth-message {
+  margin: 0 0 18px;
+  color: #b3b3b3;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.auth-message.success {
+  color: #55d9a9;
+}
+
+.auth-message.error {
+  color: #ff6b76;
+}
+
 /* Mobile spacing tweaks */
 @media (max-width: 600px) {
   .auth-card {

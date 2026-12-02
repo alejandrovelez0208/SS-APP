@@ -1,0 +1,17 @@
+<div class="auth-page">
+  <app-brand-logo class="logo" />
+
+  <mat-card class="auth-card" appearance="outlined">
+    <h1>Email verification</h1>
+
+    @if (state() === 'loading') {
+      <p class="auth-message">{{ message() }}</p>
+    } @else if (state() === 'success') {
+      <p class="auth-message success">{{ message() }}</p>
+      <a mat-flat-button class="sign-in-btn" routerLink="/login">Go to sign in</a>
+    } @else {
+      <p class="auth-message error">{{ message() }}</p>
+      <a mat-flat-button class="sign-in-btn" routerLink="/login">Back to sign in</a>
+    }
+  </mat-card>
+</div>

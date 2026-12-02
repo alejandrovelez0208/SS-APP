@@ -1,5 +1,6 @@
 package com.webapplication.ss_app.service.impl;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.HashSet;
@@ -9,13 +10,19 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.webapplication.ss_app.dtos.enums.CatalogType;
+import com.webapplication.ss_app.dtos.enums.MediaType;
+import com.webapplication.ss_app.dtos.enums.ModerationStatus;
+import com.webapplication.ss_app.dtos.enums.PhotoVisibility;
 import com.webapplication.ss_app.dtos.enums.ProfileStatus;
 import com.webapplication.ss_app.dtos.request.ProfileUpdateRequest;
+import com.webapplication.ss_app.dtos.response.ProfilePhotoResponse;
 import com.webapplication.ss_app.dtos.response.ProfileResponse;
 import com.webapplication.ss_app.entity.Catalog;
 import com.webapplication.ss_app.entity.Profile;
+import com.webapplication.ss_app.entity.ProfilePhoto;
 import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
@@ -35,6 +42,8 @@ public class ProfileServiceImpl implements ProfileService {
 	private final ProfileRepository profileRepository;
 
 	private final CatalogRepository catalogRepository;
+
+	private final R2Service r2Service;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -65,6 +74,87 @@ public class ProfileServiceImpl implements ProfileService {
 		profile.setStatus(user.isEmailVerified() ? ProfileStatus.ACTIVE : ProfileStatus.DRAFT);
 
 		return toResponse(profileRepository.save(profile));
+	}
+
+	@Override
+	@Transactional
+	public ProfileResponse addMyPhoto(String email, MultipartFile file) {
+		Profile profile = findProfile(email);
+
+		if (file == null || file.isEmpty()) {
+			throw new BusinessRuleException("Photo file is required");
+		}
+		if (profile.getPhotos().size() >= 10) {
+			throw new BusinessRuleException("A profile can have at most 10 photos");
+		}
+
+		String storageKey;
+		try {
+			storageKey = r2Service.uploadFile(file);
+		} catch (IOException exception) {
+			throw new BusinessRuleException("Could not upload the photo");
+		}
+
+		ProfilePhoto photo = new ProfilePhoto();
+		photo.setProfile(profile);
+		photo.setUrl("/api/images/" + storageKey);
+		photo.setStorageKey(storageKey);
+		photo.setMediaType(MediaType.IMAGE);
+		photo.setSortOrder(profile.getPhotos().size());
+		photo.setPrimaryPhoto(profile.getPhotos().isEmpty());
+		photo.setVisibility(PhotoVisibility.PUBLIC);
+		photo.setModerationStatus(ModerationStatus.PENDING);
+
+		profile.getPhotos().add(photo);
+		profileRepository.save(profile);
+
+		return toResponse(profile);
+	}
+
+	@Override
+	@Transactional
+	public ProfileResponse removeMyPhoto(String email, Long photoId) {
+		Profile profile = findProfile(email);
+		ProfilePhoto photo = findPhoto(profile, photoId);
+
+		profile.getPhotos().remove(photo);
+		normalizePhotos(profile);
+		profileRepository.save(profile);
+
+		return toResponse(profile);
+	}
+
+	@Override
+	@Transactional
+	public ProfileResponse setMyPhotoCover(String email, Long photoId) {
+		Profile profile = findProfile(email);
+		findPhoto(profile, photoId);
+
+		for (ProfilePhoto photo : profile.getPhotos()) {
+			photo.setPrimaryPhoto(photo.getId().equals(photoId));
+		}
+
+		profileRepository.save(profile);
+		return toResponse(profile);
+	}
+
+	private ProfilePhoto findPhoto(Profile profile, Long photoId) {
+		return profile.getPhotos().stream()
+				.filter(photo -> Objects.equals(photo.getId(), photoId))
+				.findFirst()
+				.orElseThrow(() -> new ResourceNotFoundException("Photo not found: " + photoId));
+	}
+
+	private void normalizePhotos(Profile profile) {
+		List<ProfilePhoto> photos = profile.getPhotos();
+
+		for (int index = 0; index < photos.size(); index++) {
+			photos.get(index).setSortOrder(index);
+		}
+
+		if (!photos.isEmpty() && photos.stream().noneMatch(ProfilePhoto::isPrimaryPhoto)) {
+			photos.get(0).setPrimaryPhoto(true);
+		}
 	}
 
 	private void applyScalarFields(Profile profile, ProfileUpdateRequest request) {
@@ -244,7 +334,16 @@ public class ProfileServiceImpl implements ProfileService {
 				.completedAt(profile.getCompletedAt()).updatedAt(profile.getUpdatedAt())
 				.complete(profile.getCompletedAt() != null).headline(profile.getHeadline())
 				.aboutShort(profile.getAboutShort()).aboutLong(profile.getAboutLong()).bustCm(profile.getBustCm())
-				.waistCm(profile.getWaistCm()).hipsCm(profile.getHipsCm()).build();
+				.waistCm(profile.getWaistCm()).hipsCm(profile.getHipsCm())
+				.photos(profile.getPhotos() == null ? List.of()
+						: profile.getPhotos().stream().map(this::toPhotoResponse).toList())
+				.build();
+	}
+
+	private ProfilePhotoResponse toPhotoResponse(ProfilePhoto photo) {
+		return ProfilePhotoResponse.builder().id(photo.getId()).url(photo.getUrl())
+				.cover(photo.isPrimaryPhoto()).sortOrder(photo.getSortOrder())
+				.moderationStatus(photo.getModerationStatus()).visibility(photo.getVisibility()).build();
 	}
 
 	private Set<Long> idsOf(Set<Catalog> catalogs) {

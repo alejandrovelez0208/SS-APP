@@ -37,7 +37,7 @@ public class EmailServiceImpl implements EmailService {
 			String verificationLink = frontendUrl + "/verify-email?token=" + token;
 
 			String emailBody = "Welcome to SweetScort!\n\n"
-					+ "Thank you for registering. Please verify you email address by clickling the link below:\n\n"
+					+ "Thank you for registering. Please verify your email address by clicking the link below:\n\n"
 					+ verificationLink + "\n\n" + "This link will expire in 24 hours.\n\n"
 					+ "If you didn't create this account, please ignore this email.\n\n" + "Best regards,\n"
 					+ "SweetScort Team";
@@ -58,7 +58,7 @@ public class EmailServiceImpl implements EmailService {
 			SimpleMailMessage message = new SimpleMailMessage();
 			message.setFrom(fromEmail);
 			message.setTo(toEmail);
-			message.setSubject("SweetScort - password Reset");
+			message.setSubject("SweetScort - Password Reset");
 
 			String resetLink = frontendUrl + "/reset-password?token=" + token;
 
