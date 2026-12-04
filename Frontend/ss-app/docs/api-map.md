@@ -24,6 +24,8 @@ en desarrollo (`SPRING_PROFILES_ACTIVE=dev`) está disponible en
 | Método | Ruta | Acceso | Descripción |
 | --- | --- | --- | --- |
 | GET | `/api/profiles/me` | Autenticado | Perfil propio. |
+| GET | `/api/profiles` | Autenticado | Lista los perfiles de la cuenta. |
+| POST | `/api/profiles` | Autenticado | Crea un perfil adicional para agencias. |
 | PUT | `/api/profiles/me` | Autenticado | Actualiza el perfil propio. |
 | POST | `/api/profiles/me/photos` | Autenticado | Sube una foto. |
 | PATCH | `/api/profiles/me/photos/{id}/cover` | Autenticado | Marca la foto de portada. |
@@ -46,8 +48,14 @@ en desarrollo (`SPRING_PROFILES_ACTIVE=dev`) está disponible en
 | GET | `/api/catalogs/page` | Público | Catálogos paginados con filtros `search`, `type` y `active`. |
 | GET | `/api/images/{key}` | Público | Imagen almacenada. |
 
-## Administración
+## Suscripciones
 
+| Método | Ruta | Acceso | Descripción |
+| --- | --- | --- | --- |
+| GET | `/api/subscriptions/plans` | Público | Catálogo de planes y precios. |
+| GET | `/api/subscriptions/me` | Autenticado | Plan, estado y límite de perfiles. |
+
+## Administración
 Todas las rutas requieren rol `ADMIN`.
 
 | Método | Ruta | Descripción |

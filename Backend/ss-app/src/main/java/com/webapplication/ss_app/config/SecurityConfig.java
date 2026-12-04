@@ -51,7 +51,7 @@ public class SecurityConfig {
 
 	// ---- Públicos: consultas genéricas de lectura ----
 	private static final String[] PUBLIC_READ_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**", "/api/images/**",
-			"/api/public/**", "/sitemap.xml" };
+			"/api/public/**", "/sitemap.xml", "/api/subscriptions/plans" };
 
 	// ---- Solo ADMIN: escritura en datos compartidos ----
 	private static final String[] ADMIN_WRITE_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**",

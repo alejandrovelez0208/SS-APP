@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,10 +11,12 @@ import { AuthSessionService } from '@core/auth/auth-session.service';
 import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { ProfileStateService } from '../../data-access/profile-state.service';
+import { Subscription, SubscriptionApiService } from '../../data-access/subscription-api.service';
 
 @Component({
   selector: 'app-panel-settings',
   imports: [
+    CurrencyPipe,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
@@ -30,6 +33,16 @@ export class Settings {
   private readonly notification = inject(NotificationService);
   private readonly authApi = inject(AuthApiService);
   private readonly auth = inject(AuthSessionService);
+  private readonly subscriptionApi = inject(SubscriptionApiService);
+
+  readonly subscription = signal<Subscription | null>(null);
+
+  constructor() {
+    this.subscriptionApi.getMySubscription().subscribe({
+      next: (subscription) => this.subscription.set(subscription),
+      error: (error: unknown) => console.error('Error loading subscription', error),
+    });
+  }
 
   readonly account = this.state.account;
   readonly isAgency = this.state.isAgency;

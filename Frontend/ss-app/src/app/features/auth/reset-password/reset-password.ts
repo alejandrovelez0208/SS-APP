@@ -45,7 +45,7 @@ export class ResetPassword {
   readonly token = this.route.snapshot.queryParamMap.get('token') ?? '';
 
   readonly form = this.fb.group({
-    newPassword: ['', [Validators.required, Validators.minLength(8)]],
+    newPassword: ['', [Validators.required]],
     confirmPassword: [
       '',
       [Validators.required, passwordMatchValidator('newPassword')],
