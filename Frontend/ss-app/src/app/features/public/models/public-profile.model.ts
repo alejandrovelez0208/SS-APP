@@ -13,6 +13,9 @@ export interface PublicProfileSummaryDto {
   city: string | null;
   country: string | null;
   coverUrl: string | null;
+  basicRate: number | null;
+  currency: string;
+  verified: boolean;
 }
 
 export interface PublicProfileDetailDto {
@@ -66,6 +69,10 @@ export interface PublicProfileSummary {
   city: string;
   country: string;
   coverUrl: string;
+  basicRate: number | null;
+  currency: string;
+  verified: boolean;
+  demo?: boolean;
 }
 
 export interface PublicProfileDetail extends Omit<PublicProfileSummary, 'coverUrl'> {

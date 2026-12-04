@@ -1,0 +1,16 @@
+import { expect, test } from '@playwright/test';
+import { json, mockApiFallback, publicProfilePage } from './fixtures/api';
+
+test('la raíz muestra la home detrás de la barrera de edad', async ({ page }) => {
+  await mockApiFallback(page);
+  await page.route('**/api/public/profiles?**', (route) => json(route, publicProfilePage));
+
+  await page.goto('/');
+
+  await expect(page.getByRole('dialog', { name: 'Adult content' })).toBeVisible();
+  await page.getByRole('button', { name: 'I am 18 or older' }).click();
+
+  await expect(page.getByRole('dialog', { name: 'Adult content' })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/profiles$/);
+  await expect(page.getByRole('heading', { name: 'Discover profiles near you' })).toBeVisible();
+});

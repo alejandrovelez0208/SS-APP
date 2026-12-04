@@ -1,6 +1,7 @@
 package com.webapplication.ss_app.dtos.response;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 import lombok.Builder;
 import lombok.Data;
@@ -18,4 +19,7 @@ public class PublicProfileSummaryDto implements Serializable {
 	private String city;
 	private String country;
 	private String coverUrl;
+	private BigDecimal basicRate;
+	private String currency;
+	private boolean verified;
 }
