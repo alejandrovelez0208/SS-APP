@@ -134,6 +134,9 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 				.city(profile.getCity())
 				.country(profile.getCountry())
 				.coverUrl(cover == null ? null : cover.getUrl())
+				.basicRate(profile.getBasicRate())
+				.currency(profile.getCurrency())
+				.verified(true)
 				.build();
 	}
 

@@ -1,31 +1,64 @@
-<div class="public-page">
-  <header class="public-header">
-    <app-brand-logo />
-    <a mat-stroked-button class="text-button" routerLink="/login">Sign in</a>
+<div class="discover-page">
+  <header class="discover-header">
+    <a class="brand" routerLink="/" aria-label="SweetScort home">
+      <app-brand-logo />
+    </a>
+
+    <mat-form-field appearance="outline" class="header-search">
+      <mat-label>Search profiles</mat-label>
+      <input
+        matInput
+        type="search"
+        aria-label="Search profiles"
+        placeholder="Name, headline or city"
+        [value]="search()"
+        (input)="updateSearch($event)"
+      />
+      <mat-icon matPrefix>search</mat-icon>
+    </mat-form-field>
+
+    <div class="header-actions">
+      <a mat-stroked-button class="text-button" routerLink="/signup">Publish profile</a>
+      <a mat-flat-button class="primary-button" routerLink="/login">Sign in</a>
+    </div>
   </header>
 
-  <main class="public-content">
-    <section class="public-hero">
-      <h1>Discover profiles</h1>
-      <p>Browse active, verified profiles. Use the filters to narrow your search.</p>
+  <main class="discover-content">
+    <section class="discover-hero">
+      <span class="eyebrow">Verified directory</span>
+      <h1>Discover profiles near you</h1>
+      <p>
+        Explore independent and agency profiles. Filter by city, service and modality
+        to find exactly what you are looking for.
+      </p>
+
+      <div class="hero-stats" aria-label="Directory summary">
+        <span><strong>{{ total() }}</strong> profiles</span>
+        <span><mat-icon>verified</mat-icon> Verified only</span>
+        <span><mat-icon>bolt</mat-icon> Updated daily</span>
+      </div>
     </section>
 
-    <section class="public-filters">
-      <mat-form-field appearance="outline" class="search-field">
-        <mat-label>Search</mat-label>
-        <input matInput [value]="search()" (input)="updateSearch($event)" placeholder="Name or headline" />
-        <mat-icon matPrefix>search</mat-icon>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="city-field">
+    <section class="filter-bar" aria-label="Profile filters">
+      <mat-form-field appearance="outline" class="filter-field">
         <mat-label>City</mat-label>
-        <input matInput [value]="city()" (input)="updateCity($event)" placeholder="Medellín" />
+        <input
+          matInput
+          aria-label="Filter by city"
+          placeholder="Medellín"
+          [value]="city()"
+          (input)="updateCity($event)"
+        />
         <mat-icon matPrefix>location_on</mat-icon>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="gender-field">
+      <mat-form-field appearance="outline" class="filter-field">
         <mat-label>Gender</mat-label>
-        <mat-select [value]="gender()" (valueChange)="updateGender($event)">
+        <mat-select
+          aria-label="Filter by gender"
+          [value]="gender()"
+          (valueChange)="updateGender($event)"
+        >
           @for (option of genderOptions; track option.label) {
             <mat-option [value]="option.value">{{ option.label }}</mat-option>
           }
@@ -34,7 +67,11 @@
 
       <mat-form-field appearance="outline" class="filter-field">
         <mat-label>Service</mat-label>
-        <mat-select [value]="serviceId()" (valueChange)="updateService($event)">
+        <mat-select
+          aria-label="Filter by service"
+          [value]="serviceId()"
+          (valueChange)="updateService($event)"
+        >
           <mat-option [value]="null">All services</mat-option>
           @for (service of services(); track service.id) {
             <mat-option [value]="service.id">{{ service.label }}</mat-option>
@@ -44,66 +81,152 @@
 
       <mat-form-field appearance="outline" class="filter-field">
         <mat-label>Modality</mat-label>
-        <mat-select [value]="modalityId()" (valueChange)="updateModality($event)">
+        <mat-select
+          aria-label="Filter by modality"
+          [value]="modalityId()"
+          (valueChange)="updateModality($event)"
+        >
           <mat-option [value]="null">All modalities</mat-option>
           @for (modality of modalities(); track modality.id) {
             <mat-option [value]="modality.id">{{ modality.label }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
+
+      <button mat-stroked-button class="clear-button" type="button" (click)="clearFilters()">
+        <mat-icon>filter_alt_off</mat-icon>
+        Clear
+      </button>
     </section>
 
     @if (loading()) {
-      <section class="public-empty">
-        <mat-icon>hourglass_empty</mat-icon>
-        <p>Loading profiles…</p>
+      <section class="profile-grid" aria-label="Loading profiles">
+        @for (item of [1, 2, 3, 4, 5, 6, 7, 8]; track item) {
+          <article class="profile-card skeleton-card" aria-hidden="true">
+            <div class="skeleton-media"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </article>
+        }
       </section>
     } @else if (error()) {
-      <section class="public-empty">
+      <section class="discover-empty">
         <mat-icon>error_outline</mat-icon>
+        <h2>Something went wrong</h2>
         <p>{{ error() }}</p>
-        <button mat-stroked-button class="text-button" type="button" (click)="retry()">Retry</button>
+        <button mat-flat-button class="primary-button" type="button" (click)="retry()">
+          Try again
+        </button>
       </section>
     } @else if (profiles().length > 0) {
-      <section class="public-grid" aria-label="Profiles">
+      <section class="profile-grid" aria-label="Profiles">
         @for (profile of profiles(); track profile.id) {
-          <a class="public-card" [routerLink]="['/profiles', profile.id]">
-            <div class="public-cover">
-              @if (profile.coverUrl) {
-                <img [src]="profile.coverUrl" [alt]="profile.profileName" loading="lazy" />
-              } @else {
-                <span class="public-avatar">{{ initial(profile.profileName) }}</span>
-              }
-            </div>
-            <div class="public-card-body">
-              <strong>{{ profile.profileName }}</strong>
-              @if (profile.headline) {
-                <span class="public-headline">{{ profile.headline }}</span>
-              }
-              <span class="public-location">
-                {{ profile.city }}{{ profile.country ? ', ' + profile.country : '' }}
-                @if (profile.age) {
-                  · {{ profile.age }}
+          <article class="profile-card">
+            <a
+              class="card-main"
+              [routerLink]="profile.demo ? null : ['/profiles', profile.id]"
+              [attr.aria-disabled]="profile.demo ? 'true' : null"
+            >
+              <div class="card-media">
+                @if (!isImageFailed(profile.id) && imageFor(profile)) {
+                  <img
+                    [src]="imageFor(profile)"
+                    [alt]="profile.profileName"
+                    loading="lazy"
+                    (error)="onImageError(profile)"
+                  />
+                } @else {
+                  <div class="card-placeholder">
+                    <span>{{ initial(profile.profileName) }}</span>
+                  </div>
                 }
-              </span>
-            </div>
-          </a>
+
+                @if (profile.verified) {
+                  <span class="verified-badge">
+                    <mat-icon>verified</mat-icon>
+                    Verified
+                  </span>
+                }
+              </div>
+
+              <div class="card-body">
+                <div class="card-title">
+                  <h2>{{ profile.profileName }}</h2>
+                  @if (profile.age) {
+                    <span class="age">{{ profile.age }}</span>
+                  }
+                </div>
+                @if (profile.headline) {
+                  <p class="headline">{{ profile.headline }}</p>
+                }
+                <div class="card-meta">
+                  <span class="location">
+                    <mat-icon>location_on</mat-icon>
+                    {{ profile.city }}{{ profile.country ? ', ' + profile.country : '' }}
+                  </span>
+                  @if (profile.basicRate != null) {
+                    <span class="price">
+                      From
+                      {{ profile.basicRate | currency: profile.currency : 'symbol-narrow' : '1.0-0' }}
+                    </span>
+                  }
+                </div>
+              </div>
+            </a>
+
+            <button
+              mat-icon-button
+              class="favorite-button"
+              [class.active]="isFavorite(profile.id)"
+              type="button"
+              [attr.aria-label]="
+                isFavorite(profile.id)
+                  ? 'Remove ' + profile.profileName + ' from favorites'
+                  : 'Add ' + profile.profileName + ' to favorites'
+              "
+              (click)="toggleFavorite($event, profile)"
+            >
+              <mat-icon>{{ isFavorite(profile.id) ? 'favorite' : 'favorite_border' }}</mat-icon>
+            </button>
+
+            <button
+              mat-icon-button
+              class="share-button"
+              type="button"
+              [attr.aria-label]="'Share ' + profile.profileName"
+              (click)="share($event, profile)"
+            >
+              <mat-icon>share</mat-icon>
+            </button>
+          </article>
         }
       </section>
 
-      <mat-paginator
-        class="public-paginator"
-        [length]="total()"
-        [pageSize]="pageSize"
-        [pageIndex]="pageIndex()"
-        [hidePageSize]="true"
-        (page)="updatePage($event)"
-      />
+      <div #sentinel class="sentinel" aria-hidden="true"></div>
+
+      @if (loadingMore()) {
+        <div class="loading-more">
+          <mat-icon>hourglass_empty</mat-icon>
+          Loading more profiles…
+        </div>
+      } @else if (!hasMore()) {
+        <p class="end-message">You have seen all available profiles.</p>
+      }
     } @else {
-      <section class="public-empty">
+      <section class="discover-empty">
         <mat-icon>search_off</mat-icon>
-        <p>No profiles match your filters.</p>
+        <h2>No profiles match your filters</h2>
+        <p>Try another city, service or modality.</p>
+        <button mat-stroked-button class="text-button" type="button" (click)="clearFilters()">
+          Clear filters
+        </button>
       </section>
     }
   </main>
+
+  @if (profiles().length > 6) {
+    <button mat-icon-button class="back-to-top" type="button" aria-label="Back to top" (click)="scrollTop()">
+      <mat-icon>keyboard_arrow_up</mat-icon>
+    </button>
+  }
 </div>

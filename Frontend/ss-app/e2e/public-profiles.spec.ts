@@ -1,12 +1,12 @@
-import { expect, test } from '@playwright/test';
+﻿import { expect, test } from './fixtures/test';
 import {
   json,
   mockApiFallback,
   publicProfilePage,
 } from './fixtures/api';
 
-test.describe('Catálogo público', () => {
-  test('lista los perfiles públicos y permite abrir el detalle', async ({ page }) => {
+test.describe('CatÃ¡logo pÃºblico', () => {
+  test('lista los perfiles pÃºblicos y permite abrir el detalle', async ({ page }) => {
     await mockApiFallback(page);
     await page.route('**/api/public/profiles?**', (route) => json(route, publicProfilePage));
     await page.route('**/api/public/profiles/1', (route) =>
@@ -17,7 +17,7 @@ test.describe('Catálogo público', () => {
         aboutShort: 'Short bio',
         aboutLong: 'Long bio for E2E.',
         age: 27,
-        city: 'Medellín',
+        city: 'MedellÃ­n',
         country: 'Colombia',
         hairColor: 'Brown',
         heightCm: 170,
@@ -51,3 +51,4 @@ test.describe('Catálogo público', () => {
     await expect(page.getByText('Long bio for E2E.')).toBeVisible();
   });
 });
+
