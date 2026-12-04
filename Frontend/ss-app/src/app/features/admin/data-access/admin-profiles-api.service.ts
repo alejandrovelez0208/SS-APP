@@ -49,6 +49,26 @@ export class AdminProfilesApiService {
     return this.http.get<AdminProfilePageDto>(`${this.apiUrl}/page`, { params });
   }
 
+  exportCsv(query: AdminProfileQuery): Observable<Blob> {
+    let params = new HttpParams();
+
+    const search = query.search.trim();
+    if (search) {
+      params = params.set('search', search);
+    }
+    if (query.accountType !== 'ALL') {
+      params = params.set('accountType', query.accountType);
+    }
+    if (query.status !== 'ALL') {
+      params = params.set('status', query.status);
+    }
+    if (query.verificationStatus && query.verificationStatus !== 'ALL') {
+      params = params.set('verificationStatus', query.verificationStatus);
+    }
+
+    return this.http.get(`${this.apiUrl}/export`, { params, responseType: 'blob' });
+  }
+
   getById(id: string): Observable<AdminProfileDetailDto> {
     return this.http.get<AdminProfileDetailDto>(`${this.apiUrl}/${id}`);
   }

@@ -164,6 +164,21 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			@Param("gender") Gender gender, @Param("serviceId") Long serviceId,
 			@Param("modalityId") Long modalityId, Pageable pageable);
 
+	@Query("""
+			SELECT p.id
+			FROM Profile p
+			JOIN p.account a
+			JOIN a.owner u
+			WHERE p.status = :activeStatus
+			  AND p.verificationStatus = :verifiedStatus
+			  AND a.status = :accountStatus
+			  AND u.isEnabled = true
+			ORDER BY p.updatedAt DESC
+			""")
+	List<Long> findPublicProfileIdsForSitemap(@Param("activeStatus") ProfileStatus activeStatus,
+			@Param("verifiedStatus") VerificationStatus verifiedStatus,
+			@Param("accountStatus") AccountStatus accountStatus);
+
 	/**
 	 * Cuenta servicios y canales por perfil en una sola consulta.
 	 * Se usa para calcular la completitud sin provocar N+1 ni inflar las

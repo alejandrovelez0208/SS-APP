@@ -5,6 +5,17 @@
       Review every independent and agency profile and control what the public can see.
     </p>
   </div>
+
+  <button
+    mat-stroked-button
+    class="text-button"
+    type="button"
+    [disabled]="exporting()"
+    (click)="exportCsv()"
+  >
+    <mat-icon>download</mat-icon>
+    {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+  </button>
 </header>
 
 <section class="profile-stats" aria-label="Profile summary">

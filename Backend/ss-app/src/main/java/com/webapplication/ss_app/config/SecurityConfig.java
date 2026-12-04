@@ -51,7 +51,7 @@ public class SecurityConfig {
 
 	// ---- Públicos: consultas genéricas de lectura ----
 	private static final String[] PUBLIC_READ_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**", "/api/images/**",
-			"/api/public/**" };
+			"/api/public/**", "/sitemap.xml" };
 
 	// ---- Solo ADMIN: escritura en datos compartidos ----
 	private static final String[] ADMIN_WRITE_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**",
@@ -62,6 +62,11 @@ public class SecurityConfig {
 
 	// ---- Solo ADMIN: lecturas sensibles ----
 	private static final String[] ADMIN_READ_ENDPOINTS = { "/api/users", "/api/users/**", "/api/admin/**" };
+
+	// ---- Observabilidad: health público, métricas solo ADMIN ----
+	private static final String[] PUBLIC_HEALTH_ENDPOINTS = { "/actuator/health" };
+
+	private static final String[] ADMIN_OBSERVABILITY_ENDPOINTS = { "/actuator/**" };
 
 	@Bean
 	PasswordEncoder passwordEncoder() {
@@ -74,7 +79,9 @@ public class SecurityConfig {
 		}).authorizeHttpRequests(auth -> auth.requestMatchers(PUBLIC_AUTH_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_DOCS_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
+				.requestMatchers(HttpMethod.GET, PUBLIC_HEALTH_ENDPOINTS).permitAll()
 				.requestMatchers("/error").permitAll()
+				.requestMatchers(HttpMethod.GET, ADMIN_OBSERVABILITY_ENDPOINTS).hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, ADMIN_READ_ENDPOINTS).hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, ADMIN_WRITE_ENDPOINTS).hasRole("ADMIN")
 				.requestMatchers(HttpMethod.PATCH, ADMIN_WRITE_ENDPOINTS).hasRole("ADMIN").anyRequest()

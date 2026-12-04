@@ -42,6 +42,9 @@ npm run e2e
 **03-12-2026**: Agency “New profile” action hidden behind a feature flag until multi-profile management is complete.
 **03-12-2026**: Password minimum raised to 8 characters and production API URL switched to same-origin `/api/`.
 **03-12-2026**: Frontend Dockerfile and nginx SPA/API proxy configuration added.
+**03-12-2026**: Admin profiles export CSV button added.
+**03-12-2026**: Public catalog and profile detail now set dynamic title and meta description.
+**03-12-2026**: JSON-LD structured data, robots.txt and 18+ landing gate added.
 **02-12-2026**: Admin profiles view implemented with list, detail, filters and server-side pagination.
 **02-12-2026**: Profile status actions connected to the API; loading, error, 404 and stale-request handling added.
 **02-12-2026**: Email verification and reset password routes implemented.
