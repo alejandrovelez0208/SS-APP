@@ -4,7 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { StepActions } from '@shared/components/step-actions/step-actions';
-import { ProfileType, PROFILE_TYPE_OPTIONS } from './constants/signup-fields';
+import {
+  MEMBER_SIGNUP_ENABLED,
+  PROFILE_TYPE_OPTIONS,
+  ProfileType,
+} from './constants/signup-fields';
 import { createCredentialsFormGroup } from './steps/credentials-step/credentials-form.factory';
 import { EscortStep } from './steps/escort-step/escort-step';
 import { MemberStep } from './steps/member-step/member-step';
@@ -16,7 +20,10 @@ import { MemberStep } from './steps/member-step/member-step';
   styleUrl: './signup.css',
 })
 export class Signup {
-  readonly profileOptions = PROFILE_TYPE_OPTIONS;
+  readonly profileOptions = PROFILE_TYPE_OPTIONS.filter(
+    (option) => option.value !== 'member' || MEMBER_SIGNUP_ENABLED,
+  );
+  readonly memberSignupEnabled = MEMBER_SIGNUP_ENABLED;
 
   signupForm: FormGroup;
   currentStep = 0;
@@ -77,6 +84,10 @@ export class Signup {
 
   selectType(type: ProfileType): void {
     this.selectedType = type;
+
+    if (type === 'independent' || type === 'agency') {
+      this.escortForm.get('accountType')?.setValue(type);
+    }
   }
 
   continue(): void {

@@ -17,9 +17,12 @@ import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { PublicProfileApiService } from '../../data-access/public-profile-api.service';
 import {
+  CatalogOption,
   PublicProfileGender,
   PublicProfileSummary,
 } from '../../models/public-profile.model';
+import { CatalogApiService } from '@shared/services/catalogs/catalog-api.service';
+import { CatalogType } from '@shared/models/catalog.model';
 
 @Component({
   selector: 'app-public-profiles',
@@ -38,6 +41,7 @@ import {
 })
 export class PublicProfiles implements OnInit {
   private readonly api = inject(PublicProfileApiService);
+  private readonly catalogApi = inject(CatalogApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly filtersInput$ = new Subject<void>();
 
@@ -45,6 +49,10 @@ export class PublicProfiles implements OnInit {
   readonly search = signal('');
   readonly city = signal('');
   readonly gender = signal<PublicProfileGender | null>(null);
+  readonly serviceId = signal<number | null>(null);
+  readonly modalityId = signal<number | null>(null);
+  readonly services = signal<CatalogOption[]>([]);
+  readonly modalities = signal<CatalogOption[]>([]);
   readonly pageIndex = signal(0);
   readonly profiles = signal<PublicProfileSummary[]>([]);
   readonly total = signal(0);
@@ -73,6 +81,19 @@ export class PublicProfiles implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadCatalogOptions();
+    this.loadPage();
+  }
+
+  updateService(value: number | null): void {
+    this.serviceId.set(value);
+    this.pageIndex.set(0);
+    this.loadPage();
+  }
+
+  updateModality(value: number | null): void {
+    this.modalityId.set(value);
+    this.pageIndex.set(0);
     this.loadPage();
   }
 
@@ -105,13 +126,31 @@ export class PublicProfiles implements OnInit {
     return name.charAt(0).toUpperCase();
   }
 
+  private loadCatalogOptions(): void {
+    this.catalogApi.searchByType(CatalogType.SERVICE).subscribe({
+      next: (items) => this.services.set(items.map((item) => ({ id: item.id, label: item.name }))),
+      error: (error: unknown) => console.error('Error loading service options', error),
+    });
+
+    this.catalogApi.searchByType(CatalogType.MODALITY).subscribe({
+      next: (items) => this.modalities.set(items.map((item) => ({ id: item.id, label: item.name }))),
+      error: (error: unknown) => console.error('Error loading modality options', error),
+    });
+  }
+
   private loadPage(): void {
     this.loading.set(true);
     this.error.set(null);
 
     this.api
       .search(
-        { search: this.search(), city: this.city(), gender: this.gender() },
+        {
+          search: this.search(),
+          city: this.city(),
+          gender: this.gender(),
+          serviceId: this.serviceId(),
+          modalityId: this.modalityId(),
+        },
         this.pageIndex(),
         this.pageSize,
       )

@@ -39,10 +39,21 @@
   </mat-form-field>
 </div>
 
-@if (filteredCatalogs().length > 0) {
+@if (loading()) {
+<section class="data-panel empty-state">
+  <mat-icon>hourglass_empty</mat-icon>
+  <p>Loading catalog items…</p>
+</section>
+} @else if (error()) {
+<section class="data-panel empty-state">
+  <mat-icon>error_outline</mat-icon>
+  <p>{{ error() }}</p>
+  <button mat-stroked-button class="text-button" type="button" (click)="retry()">Retry</button>
+</section>
+} @else if (catalogs().length > 0) {
 <section class="data-panel catalog-panel" aria-label="Catalog list">
   <div class="catalog-table-scroll">
-    <table mat-table class="account-table catalog-table" [dataSource]="visibleCatalogs()" [fixedLayout]="true">
+    <table mat-table class="account-table catalog-table" [dataSource]="catalogs()" [fixedLayout]="true">
       <colgroup>
         <col style="width: 36%" />
         <col style="width: 22%" />
@@ -93,7 +104,7 @@
   </div>
 </section>
 
-<mat-paginator class="account-paginator" [length]="filteredCatalogs().length" [pageSize]="pageSize"
+<mat-paginator class="account-paginator" [length]="total()" [pageSize]="pageSize"
   [pageIndex]="pageIndex()" [hidePageSize]="true" (page)="updatePage($event)" />
 } @else {
 <section class="data-panel empty-state">

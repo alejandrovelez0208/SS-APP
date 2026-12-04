@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
+import { Subject, debounceTime } from 'rxjs';
 import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { AccountStatusChip } from '../../components/account-status-chip/account-status-chip';
@@ -40,10 +42,12 @@ import { AdminAccountsStateService } from '../../data-access/admin-accounts.stat
     './user-control.css',
   ],
 })
-export class UserControl {
+export class UserControl implements OnInit {
   private readonly accountsService = inject(AdminAccountsStateService);
   private readonly dialogService = inject(DialogService);
   private readonly notificationService = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchInput$ = new Subject<void>();
 
   readonly pageSize = 5;
   readonly displayedColumns = ['email', 'role', 'lastLogin', 'status', 'action'];
@@ -56,37 +60,42 @@ export class UserControl {
   readonly canChangeStatus = canChangeAccountStatus;
   readonly loading = this.accountsService.loading;
   readonly error = this.accountsService.error;
+  readonly accounts = this.accountsService.accounts;
+  readonly total = this.accountsService.total;
 
-  readonly accounts = computed(() =>
-    this.accountsService.searchAccounts({
-      search: this.search(),
-      status: this.status(),
-      role: this.role(),
-    }),
-  );
+  constructor() {
+    this.searchInput$
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pageIndex.set(0);
+        this.loadPage();
+      });
+  }
 
-  readonly visibleAccounts = computed(() => {
-    const start = this.pageIndex() * this.pageSize;
-    return this.accounts().slice(start, start + this.pageSize);
-  });
+  ngOnInit(): void {
+    this.loadPage();
+  }
 
   updateSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);
-    this.pageIndex.set(0);
+    this.searchInput$.next();
   }
 
   updateStatus(status: AccountStatus | 'ALL'): void {
     this.status.set(status);
     this.pageIndex.set(0);
+    this.loadPage();
   }
 
   updateRole(role: AccountRole | 'ALL'): void {
     this.role.set(role);
     this.pageIndex.set(0);
+    this.loadPage();
   }
 
   updatePage(event: PageEvent): void {
     this.pageIndex.set(event.pageIndex);
+    this.loadPage();
   }
 
   clearFilters(): void {
@@ -94,6 +103,7 @@ export class UserControl {
     this.status.set('ALL');
     this.role.set('ALL');
     this.pageIndex.set(0);
+    this.loadPage();
   }
 
   changeStatus(account: DirectoryRow): void {
@@ -120,7 +130,17 @@ export class UserControl {
   }
 
   retry(): void {
-    this.accountsService.load(true);
+    this.loadPage();
+  }
+
+  private loadPage(): void {
+    this.accountsService.loadPage({
+      search: this.search(),
+      status: this.status(),
+      role: this.role(),
+      page: this.pageIndex(),
+      size: this.pageSize,
+    });
   }
 
   private updateAccountStatus(account: DirectoryRow, status: AccountStatus): void {

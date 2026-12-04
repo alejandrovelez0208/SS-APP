@@ -3,6 +3,8 @@ package com.webapplication.ss_app.service.impl;
 import java.util.List;
 import java.util.Locale;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -62,6 +64,22 @@ public class CatalogServiceImpl implements CatalogService {
 	@Override
 	@Transactional(readOnly = true)
 	public List<CatalogResponse> getAllCatalogs(CatalogType type, Boolean active) {
+		Specification<Catalog> specification = buildSpecification(type, active, null);
+		return catalogRepository.findAll(specification, DEFAULT_SORT).stream().map(this::toResponse).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Page<CatalogResponse> getCatalogsPage(CatalogType type, Boolean active, String search, int page,
+			int size) {
+		int safePage = Math.max(page, 0);
+		int safeSize = Math.min(Math.max(size, 1), 100);
+		Specification<Catalog> specification = buildSpecification(type, active, search);
+		return catalogRepository.findAll(specification, PageRequest.of(safePage, safeSize, DEFAULT_SORT))
+				.map(this::toResponse);
+	}
+
+	private Specification<Catalog> buildSpecification(CatalogType type, Boolean active, String search) {
 		Specification<Catalog> specification = (root, query, criteriaBuilder) -> criteriaBuilder.conjunction();
 
 		if (type != null) {
@@ -72,8 +90,13 @@ public class CatalogServiceImpl implements CatalogService {
 			specification = specification
 					.and((root, query, criteriaBuilder) -> criteriaBuilder.equal(root.get("active"), active));
 		}
+		if (search != null && !search.isBlank()) {
+			String pattern = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
+			specification = specification.and((root, query, criteriaBuilder) -> criteriaBuilder
+					.like(criteriaBuilder.lower(root.get("name")), pattern));
+		}
 
-		return catalogRepository.findAll(specification, DEFAULT_SORT).stream().map(this::toResponse).toList();
+		return specification;
 	}
 
 	private CatalogResponse toResponse(Catalog catalog) {

@@ -84,6 +84,15 @@ export interface AdminProfileStatusAudit {
   changedAt: string;
 }
 
+export interface AdminProfileVerificationAudit {
+  id: string;
+  changedBy: string;
+  previousStatus: ProfileVerification;
+  newStatus: ProfileVerification;
+  reason: string | null;
+  changedAt: string;
+}
+
 export interface AdminPhotoModeration {
   id: string;
   profileId: string;

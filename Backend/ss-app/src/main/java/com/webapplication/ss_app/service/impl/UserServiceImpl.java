@@ -1,10 +1,15 @@
 package com.webapplication.ss_app.service.impl;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +21,7 @@ import com.webapplication.ss_app.dtos.UserDto;
 import com.webapplication.ss_app.dtos.enums.Role;
 import com.webapplication.ss_app.dtos.request.UserRequest;
 import com.webapplication.ss_app.dtos.response.MessageResponse;
+import com.webapplication.ss_app.dtos.response.UserOverviewDto;
 import com.webapplication.ss_app.entity.Account;
 import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.BusinessRuleException;
@@ -27,6 +33,8 @@ import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 import com.webapplication.ss_app.service.interfaz.EmailService;
 import com.webapplication.ss_app.service.interfaz.UserService;
 
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -83,6 +91,41 @@ public class UserServiceImpl implements UserService {
 		}
 
 		return userList.stream().map(this::toDto).toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Page<UserDto> getUsersPage(String search, Boolean enabled, Role role, int page, int size) {
+		int safePage = Math.max(page, 0);
+		int safeSize = Math.min(Math.max(size, 1), 100);
+		String searchPattern = "%" + (search == null ? "" : search.trim().toLowerCase(Locale.ROOT)) + "%";
+
+		Specification<User> specification = (root, query, criteriaBuilder) -> {
+			Join<User, Account> account = root.join("account");
+			List<Predicate> predicates = new ArrayList<>();
+			predicates.add(criteriaBuilder.or(
+					criteriaBuilder.like(criteriaBuilder.lower(account.get("userName")), searchPattern),
+					criteriaBuilder.like(criteriaBuilder.lower(root.get("email")), searchPattern)));
+
+			if (enabled != null) {
+				predicates.add(criteriaBuilder.equal(root.get("isEnabled"), enabled));
+			}
+			if (role != null) {
+				predicates.add(criteriaBuilder.equal(root.get("role"), role));
+			}
+
+			return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
+		};
+
+		return userRepository.findAll(specification, PageRequest.of(safePage, safeSize)).map(this::toDto);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public UserOverviewDto getUsersOverview() {
+		long total = userRepository.count();
+		long active = userRepository.countByEnabled(true);
+		return new UserOverviewDto(total, active, Math.max(0, total - active));
 	}
 
 	@Override

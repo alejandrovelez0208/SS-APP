@@ -31,6 +31,26 @@
           }
         </mat-select>
       </mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Service</mat-label>
+        <mat-select [value]="serviceId()" (valueChange)="updateService($event)">
+          <mat-option [value]="null">All services</mat-option>
+          @for (service of services(); track service.id) {
+            <mat-option [value]="service.id">{{ service.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Modality</mat-label>
+        <mat-select [value]="modalityId()" (valueChange)="updateModality($event)">
+          <mat-option [value]="null">All modalities</mat-option>
+          @for (modality of modalities(); track modality.id) {
+            <mat-option [value]="modality.id">{{ modality.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
     </section>
 
     @if (loading()) {

@@ -6,7 +6,7 @@
     </p>
   </div>
 
-  @if (isAgency()) {
+  @if (isAgency() && multiProfileEnabled) {
   <button mat-flat-button class="btn-primary" type="button" [disabled]="!canAddProfile()">
     <mat-icon>add</mat-icon>
     New profile

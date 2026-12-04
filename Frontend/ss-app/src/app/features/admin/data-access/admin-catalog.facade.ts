@@ -1,7 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { resolveCatalogType } from '../constants/catalog-type-options';
-import { Catalog, CatalogFormValue, MessageResponse } from '@shared/models/catalog.model';
+import {
+  Catalog,
+  CatalogFormValue,
+  CatalogPageQuery,
+  MessageResponse,
+} from '@shared/models/catalog.model';
+import { PageResponse } from '@shared/models/page.model';
 import { CatalogApiService } from '@shared/services/catalogs/catalog-api.service';
 
 /**
@@ -15,6 +21,10 @@ export class AdminCatalogFacade {
 
   getAll(): Observable<Catalog[]> {
     return this.catalogApi.getAll();
+  }
+
+  getPage(query: CatalogPageQuery): Observable<PageResponse<Catalog>> {
+    return this.catalogApi.getPage(query);
   }
 
   create(formValue: CatalogFormValue): Observable<Catalog> {
