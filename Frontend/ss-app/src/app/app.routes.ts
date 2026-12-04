@@ -4,6 +4,11 @@ import { adminGuard } from './features/admin/admin-guard';
 export const routes: Routes = [
   {
     path: '',
+    pathMatch: 'full',
+    redirectTo: 'profiles',
+  },
+  {
+    path: 'welcome',
     loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
   },
   {

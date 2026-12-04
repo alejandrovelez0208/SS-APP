@@ -20,6 +20,9 @@ export function toPublicProfileSummary(
     city: dto.city ?? '',
     country: dto.country ?? '',
     coverUrl: resolveApiUrl(dto.coverUrl),
+    basicRate: dto.basicRate,
+    currency: dto.currency ?? 'COP',
+    verified: dto.verified,
   };
 }
 
@@ -44,6 +47,7 @@ export function toPublicProfileDetail(
     website: dto.website ?? '',
     basicRate: dto.basicRate,
     currency: dto.currency,
+    verified: true,
     availableAllDay: dto.availableAllDay,
     scheduleFrom: toTime(dto.scheduleFrom),
     scheduleTo: toTime(dto.scheduleTo),

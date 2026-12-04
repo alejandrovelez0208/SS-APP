@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+﻿import { expect, test } from './fixtures/test';
 import {
   adminProfileDetail,
   adminProfileSummary,
@@ -16,7 +16,7 @@ const overview = {
   draft: 0,
 };
 
-test.describe('Administración de perfiles', () => {
+test.describe('AdministraciÃ³n de perfiles', () => {
   test.beforeEach(async ({ page }) => {
     await mockApiFallback(page);
     await seedSession(page, adminUser);
@@ -59,7 +59,7 @@ test.describe('Administración de perfiles', () => {
     await expect(page.getByText('Profile paused.')).toBeVisible();
   });
 
-  test('permite seleccionar perfiles y ejecutar una acción masiva', async ({ page }) => {
+  test('permite seleccionar perfiles y ejecutar una acciÃ³n masiva', async ({ page }) => {
     await page.route('**/api/admin/profiles/bulk-status', (route) =>
       json(route, { succeeded: [1], failed: [] }),
     );
@@ -74,3 +74,4 @@ test.describe('Administración de perfiles', () => {
     await expect(page.getByText('1 profile updated.')).toBeVisible();
   });
 });
+

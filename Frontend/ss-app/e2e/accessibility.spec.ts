@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+﻿import { expect, test } from './fixtures/test';
 import { json, mockApiFallback, publicProfilePage } from './fixtures/api';
 
 test.describe('Accesibilidad y responsive', () => {
@@ -29,7 +29,7 @@ test.describe('Accesibilidad y responsive', () => {
     await expect(page.getByLabel('UserName')).toBeVisible();
   });
 
-  test('no hay controles sin nombre accesible en el catálogo público', async ({
+  test('no hay controles sin nombre accesible en el catÃ¡logo pÃºblico', async ({
     page,
   }) => {
     await mockApiFallback(page);
@@ -66,7 +66,7 @@ test.describe('Accesibilidad y responsive', () => {
     expect(unnamed).toEqual([]);
   });
 
-  test('el catálogo público no desborda a 360px', async ({ page }) => {
+  test('el catÃ¡logo pÃºblico no desborda a 360px', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await mockApiFallback(page);
     await page.route('**/api/public/profiles?**', (route) => json(route, publicProfilePage));
@@ -79,3 +79,4 @@ test.describe('Accesibilidad y responsive', () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 });
+
