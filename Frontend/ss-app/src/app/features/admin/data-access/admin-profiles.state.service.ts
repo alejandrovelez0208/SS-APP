@@ -319,6 +319,10 @@ export class AdminProfilesStateService {
     }
   }
 
+  exportCsv(query: AdminProfileQuery): Observable<Blob> {
+    return this.api.exportCsv(query);
+  }
+
   private queryKey(query: AdminProfileQuery): string {
     return [
       query.search.trim().toLowerCase(),

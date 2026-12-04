@@ -65,6 +65,7 @@ export class AdminProfiles implements OnInit {
   readonly accountType = signal<TypeFilter>('ALL');
   readonly pageIndex = signal(0);
   readonly selectedIds = signal<Set<string>>(new Set());
+  readonly exporting = signal(false);
 
   readonly statusOptions: readonly StatusFilter[] = [
     'ALL',
@@ -137,8 +138,41 @@ export class AdminProfiles implements OnInit {
     this.loadPage();
   }
 
-  clearFilters(): void {
-    this.search.set('');
+  exportCsv(): void {
+    if (this.exporting()) {
+      return;
+    }
+
+    this.exporting.set(true);
+    this.state
+      .exportCsv({
+        search: this.search(),
+        status: this.status(),
+        accountType: this.accountType(),
+        page: 0,
+        size: this.pageSize,
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'profiles.csv';
+          link.click();
+          URL.revokeObjectURL(url);
+          this.exporting.set(false);
+          this.notification.success('Profiles exported.');
+        },
+        error: (error: unknown) => {
+          console.error('Error exporting profiles', error);
+          this.exporting.set(false);
+          this.notification.error('Could not export profiles.');
+        },
+      });
+  }
+
+  clearFilters(): void {    this.search.set('');
     this.status.set('ALL');
     this.accountType.set('ALL');
     this.pageIndex.set(0);

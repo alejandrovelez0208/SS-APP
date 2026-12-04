@@ -1,9 +1,10 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Meta, Title } from '@angular/platform-browser';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { PublicProfileApiService } from '../../data-access/public-profile-api.service';
 import { PublicProfileDetail } from '../../models/public-profile.model';
@@ -18,10 +19,25 @@ export class PublicProfileDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(PublicProfileApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
 
   readonly profile = signal<PublicProfileDetail | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+
+  constructor() {
+    effect(() => {
+      const profile = this.profile();
+      if (profile) {
+        this.updateJsonLd(profile);
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      document.getElementById('profile-jsonld')?.remove();
+    });
+  }
 
   ngOnInit(): void {
     this.route.paramMap
@@ -43,14 +59,56 @@ export class PublicProfileDetailPage implements OnInit {
     }
   }
 
-  private load(id: string): void {
-    this.loading.set(true);
+  private updateJsonLd(profile: PublicProfileDetail): void {
+    const data = {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: profile.profileName,
+      description: profile.aboutShort || profile.headline || undefined,
+      image: profile.photos.map((photo) => photo.url),
+      url: `${window.location.origin}/profiles/${profile.id}`,
+      address: profile.city
+        ? {
+            '@type': 'PostalAddress',
+            addressLocality: profile.city,
+            addressCountry: profile.country || undefined,
+          }
+        : undefined,
+      offers:
+        profile.basicRate != null
+          ? {
+              '@type': 'Offer',
+              price: profile.basicRate,
+              priceCurrency: profile.currency,
+            }
+          : undefined,
+    };
+
+    let script = document.getElementById('profile-jsonld') as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement('script');
+      script.id = 'profile-jsonld';
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify(data);
+  }
+
+  private load(id: string): void {    this.loading.set(true);
     this.error.set(null);
     this.profile.set(null);
 
     this.api.getById(id).subscribe({
       next: (profile) => {
         this.profile.set(profile);
+        this.title.setTitle(`${profile.profileName} | SweetScort`);
+        this.meta.updateTag({
+          name: 'description',
+          content:
+            profile.aboutShort ||
+            profile.headline ||
+            `View ${profile.profileName}'s profile on SweetScort.`,
+        });
         this.loading.set(false);
       },
       error: (error: unknown) => {

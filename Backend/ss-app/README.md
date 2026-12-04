@@ -36,6 +36,13 @@ For Gmail use an **App Password**, not the normal account password. If `MAIL_USE
 - Application started against PostgreSQL with Flyway at version `V2`.
 - Email flow verified locally: `signup → verification link in log → verify-email → login`.
 
+### Data retention
+
+- Refresh tokens: revoked/expired tokens are purged daily.
+- Profile status and verification audits: purged after `AUDIT_RETENTION_DAYS` (default 365).
+- Account deletion: removes tokens, member preferences, audits, profiles and account data immediately.
+- Adjust `AUDIT_RETENTION_DAYS` and the account deletion policy per environment/legal requirements.
+
 ### Useful commands
 
 ```bash
@@ -54,6 +61,11 @@ For Gmail use an **App Password**, not the normal account password. If `MAIL_USE
 **03-12-2026**: Refresh token reuse detection and scheduled cleanup added.
 **03-12-2026**: Image uploads validated by MIME type and 5 MB limit.
 **03-12-2026**: PostgreSQL Testcontainers integration test and Dockerfile added.
+**03-12-2026**: Actuator health/metrics, request correlation IDs and scheduled audit retention added.
+**03-12-2026**: Image dimension validation and storage cleanup on photo removal added.
+**03-12-2026**: CSV export endpoint for admin profiles added.
+**03-12-2026**: Public sitemap and scheduled orphan-image cleanup added.
+**03-12-2026**: Image dimension validation and R2 cleanup on photo removal added.
 **03-12-2026**: Auth, profile, catalog and admin profile tests added; admin endpoints covered with MockMvc and role checks.
 **02-12-2026**: Admin profile pagination endpoint and overview metrics implemented.
 **02-12-2026**: Admin profile detail, status transitions and `complete` flag implemented.
