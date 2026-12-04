@@ -15,4 +15,8 @@ public interface SubscriptionService {
 	int maxProfilesFor(Account account);
 
 	SubscriptionDto getForAccount(Account account);
+
+	SubscriptionDto assignPlan(Long accountId, com.webapplication.ss_app.dtos.enums.PlanCode planCode,
+			com.webapplication.ss_app.dtos.enums.SubscriptionStatus status,
+			java.time.Instant endsAt);
 }

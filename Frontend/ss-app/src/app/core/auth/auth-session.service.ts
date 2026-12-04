@@ -80,6 +80,14 @@ export class AuthSessionService {
     return this.getCurrentUser()?.role === 'ADMIN';
   }
 
+  isModerator(): boolean {
+    return this.getCurrentUser()?.role === 'MODERATOR';
+  }
+
+  isStaff(): boolean {
+    return this.isAdmin() || this.isModerator();
+  }
+
   redirectBasedOnRole(): void {
     if (this.getCurrentUser()?.accountType === 'MEMBER') {
       this.router.navigate(['/profiles']);

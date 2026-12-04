@@ -36,6 +36,10 @@ export const adminRoutes: Routes = [
           ),
       },
       {
+        path: 'reports',
+        loadComponent: () => import('./pages/reports/reports').then((m) => m.AdminReports),
+      },
+      {
         path: 'user-control',
         loadComponent: () => import('./pages/user-control/user-control').then((m) => m.UserControl),
       },

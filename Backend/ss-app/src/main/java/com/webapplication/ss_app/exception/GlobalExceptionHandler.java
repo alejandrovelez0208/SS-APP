@@ -5,10 +5,14 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
@@ -49,6 +53,38 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<Map<String, Object>> handleTooManyAttempts(TooManyAttemptsException ex) {
 		log.warn("TooManyAttemptsException: {}", ex.getMessage());
 		return buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+	}
+
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
+		String message = ex.getBindingResult().getFieldErrors().stream()
+				.findFirst()
+				.map(error -> error.getField() + ": " + error.getDefaultMessage())
+				.orElse("Invalid request");
+		log.warn("Validation error: {}", message);
+		return buildResponse(HttpStatus.BAD_REQUEST, message);
+	}
+
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<Map<String, Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+		return buildResponse(HttpStatus.BAD_REQUEST, "Invalid value for " + ex.getName());
+	}
+
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
+		return buildResponse(HttpStatus.BAD_REQUEST, "Invalid request body");
+	}
+
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
+		log.warn("DataIntegrityViolationException: {}", ex.getMessage());
+		return buildResponse(HttpStatus.CONFLICT, "The operation conflicts with existing data");
+	}
+
+	@ExceptionHandler(Exception.class)
+	public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
+		log.error("Unexpected error", ex);
+		return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error");
 	}
 
 	@ExceptionHandler(ResourceNotFoundException.class)

@@ -15,7 +15,7 @@ describe('adminGuard', () => {
         { provide: Router, useValue: router },
         {
           provide: AuthSessionService,
-          useValue: { isLoggedIn: () => isLoggedIn, isAdmin: () => isAdmin },
+          useValue: { isLoggedIn: () => isLoggedIn, isAdmin: () => isAdmin, isStaff: () => isAdmin },
         },
       ],
     });
