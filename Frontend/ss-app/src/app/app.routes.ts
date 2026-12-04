@@ -12,6 +12,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
   },
   {
+    path: 'terms',
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
+    data: { title: 'Terms of Service', body: 'Terms of Service content pending legal review.' },
+  },
+  {
+    path: 'privacy',
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
+    data: { title: 'Privacy Policy', body: 'Privacy Policy content pending legal review.' },
+  },
+  {
     path: 'signup',
     loadComponent: () => import('./features/auth/signup/signup').then((m) => m.Signup),
   },

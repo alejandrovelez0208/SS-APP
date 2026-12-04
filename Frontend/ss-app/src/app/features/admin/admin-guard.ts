@@ -10,5 +10,5 @@ export const adminGuard: CanActivateFn = () => {
     return router.createUrlTree(['/login']);
   }
 
-  return authService.isAdmin() ? true : router.createUrlTree(['/access-restricted']);
+  return authService.isStaff() ? true : router.createUrlTree(['/access-restricted']);
 };

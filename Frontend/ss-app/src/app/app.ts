@@ -3,10 +3,11 @@ import { RouterOutlet } from '@angular/router';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { IdleTimeoutService } from '@core/auth/idle-timeout.service';
 import { AgeGate } from './shared/components/age-gate/age-gate';
+import { TermsConsent } from './shared/components/terms-consent/terms-consent';
 
 @Component({
   selector: 'app-root',
-  imports: [AgeGate, RouterOutlet],
+  imports: [AgeGate, RouterOutlet, TermsConsent],
   templateUrl: './app.html',
 })
 export class App {
