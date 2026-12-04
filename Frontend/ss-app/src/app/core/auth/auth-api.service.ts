@@ -31,6 +31,10 @@ export class AuthApiService {
     return this.http.post(`${this.apiUrl}/logout`, { refreshToken });
   }
 
+  deleteAccount(): Observable<unknown> {
+    return this.http.delete(`${this.apiUrl}/account`);
+  }
+
   verifyEmail(token: string): Observable<unknown> {
     return this.http.get(`${this.apiUrl}/verify-email`, {
       params: { token },

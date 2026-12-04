@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ProfileStatusChip } from '../../components/profile-status-chip/profile-status-chip';
 import { computeCompletion } from '../../constants/completion-weights';
 import { ProfileStateService } from '../../data-access/profile-state.service';
+import { AGENCY_MULTI_PROFILE_ENABLED } from '../../constants/feature-flags';
 import { Profile, ProfileStatus } from '../../models/profile.model';
 
 interface ProfileRow {
@@ -23,6 +24,7 @@ export class Profiles {
   private readonly state = inject(ProfileStateService);
 
   readonly isAgency = this.state.isAgency;
+  readonly multiProfileEnabled = AGENCY_MULTI_PROFILE_ENABLED;
   readonly canAddProfile = this.state.canAddProfile;
   readonly maxProfiles = computed(() => this.state.account()?.maxProfiles ?? 1);
 

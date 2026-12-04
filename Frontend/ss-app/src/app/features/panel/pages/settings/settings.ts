@@ -5,6 +5,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { AuthApiService } from '@core/auth/auth-api.service';
+import { AuthSessionService } from '@core/auth/auth-session.service';
 import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { ProfileStateService } from '../../data-access/profile-state.service';
@@ -26,6 +28,8 @@ export class Settings {
   private readonly state = inject(ProfileStateService);
   private readonly dialog = inject(DialogService);
   private readonly notification = inject(NotificationService);
+  private readonly authApi = inject(AuthApiService);
+  private readonly auth = inject(AuthSessionService);
 
   readonly account = this.state.account;
   readonly isAgency = this.state.isAgency;
@@ -37,22 +41,33 @@ export class Settings {
   });
 
   saveAccount(): void {
-    this.notification.success('Account settings saved (mock).');
+    localStorage.setItem('ss.notificationPreferences', JSON.stringify(this.notifications.getRawValue()));
+    this.notification.success('Account settings saved.');
   }
 
   deleteAccount(): void {
     this.dialog
       .openConfirmation(
         'Delete account?',
-        'This is a demo. In the real panel this action is irreversible.',
+        'This action permanently deletes your account, profile and photos. It cannot be undone.',
         'Delete',
         'Cancel',
         'danger',
       )
       .subscribe((confirmed) => {
-        if (confirmed) {
-          this.notification.success('Delete flow is not wired in the mock.');
+        if (!confirmed) {
+          return;
         }
+        this.authApi.deleteAccount().subscribe({
+          next: () => {
+            this.notification.success('Account deleted.');
+            this.auth.logout();
+          },
+          error: (error: unknown) => {
+            console.error('Error deleting account', error);
+            this.notification.error('Could not delete the account. Please try again.');
+          },
+        });
       });
   }
 }

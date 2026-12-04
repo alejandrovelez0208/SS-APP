@@ -10,5 +10,9 @@ export const panelGuard: CanActivateFn = () => {
   const auth = inject(AuthSessionService);
   const router = inject(Router);
 
+  if (auth.getCurrentUser()?.accountType === 'MEMBER') {
+    return router.createUrlTree(['/profiles']);
+  }
+
   return auth.isLoggedIn() ? true : router.createUrlTree(['/login']);
 };

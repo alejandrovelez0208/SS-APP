@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { AdminDirectoryApiService } from './admin-directory-api-service';
 import { AdminAccountsStateService } from './admin-accounts.state.service';
-import { DirectoryUserDto } from '../models/admin-account.model';
+import { AccountPageQuery, DirectoryUserDto } from '../models/admin-account.model';
 
 const USERS: DirectoryUserDto[] = [
   {
@@ -43,11 +43,27 @@ const USERS: DirectoryUserDto[] = [
   },
 ];
 
+const QUERY: AccountPageQuery = {
+  search: '',
+  status: 'ALL',
+  role: 'ALL',
+  page: 0,
+  size: 5,
+};
+
 describe('AdminAccountsStateService', () => {
   let service: AdminAccountsStateService;
 
   const apiMock = {
-    getAllUsers: () => of(USERS),
+    getUsersPage: () =>
+      of({
+        content: USERS,
+        totalElements: USERS.length,
+        totalPages: 1,
+        number: 0,
+        size: 5,
+      }),
+    getOverview: () => of({ total: 3, active: 2, inactive: 1 }),
     getUserById: (id: string) => of({ ...USERS[1], id: Number(id), profiles: [] }),
     updateStatus: (id: string, enabled: boolean) => {
       const user = USERS.find((item) => String(item.id) === id);
@@ -66,32 +82,27 @@ describe('AdminAccountsStateService', () => {
       ],
     });
     service = TestBed.inject(AdminAccountsStateService);
-    service.load();
+    service.loadOverview();
+    service.loadPage(QUERY);
   });
 
-  it('loads and maps the directory users', () => {
+  it('loads and maps the directory page', () => {
     expect(service.accounts()).toHaveLength(3);
+    expect(service.total()).toBe(3);
     expect(service.accounts()[1].role).toBe('USERS');
     expect(service.accounts()[2].status).toBe('INACTIVE');
   });
 
-  it('filters accounts by search, status and role', () => {
-    const accounts = service.searchAccounts({
-      search: 'sofia',
-      status: 'ACTIVE',
-      role: 'USERS',
-    });
-
-    expect(accounts).toHaveLength(1);
-    expect(accounts[0].email).toBe('sofia@example.com');
+  it('loads the overview from the server', () => {
+    expect(service.overview()).toEqual({ total: 3, active: 2, inactive: 1 });
   });
 
   it('activates and deactivates a user account', () => {
     service.changeStatus('2', 'INACTIVE').subscribe();
-    expect(service.getAccount('2')?.status).toBe('INACTIVE');
+    expect(service.accounts().find((row) => row.id === '2')?.status).toBe('INACTIVE');
 
     service.changeStatus('2', 'ACTIVE').subscribe();
-    expect(service.getAccount('2')?.status).toBe('ACTIVE');
+    expect(service.accounts().find((row) => row.id === '2')?.status).toBe('ACTIVE');
   });
 
   it('does not allow changing an admin account status', () => {
@@ -99,7 +110,7 @@ describe('AdminAccountsStateService', () => {
     service.changeStatus('1', 'INACTIVE').subscribe({ error: (value) => (error = value) });
 
     expect(error).toBeInstanceOf(Error);
-    expect(service.getAccount('1')?.status).toBe('ACTIVE');
+    expect(service.accounts().find((row) => row.id === '1')?.status).toBe('ACTIVE');
   });
 
   it('updates the overview after a status change', () => {
@@ -108,5 +119,14 @@ describe('AdminAccountsStateService', () => {
     service.changeStatus('3', 'ACTIVE').subscribe();
 
     expect(service.overview().active).toBe(activeBefore + 1);
+  });
+
+  it('sets an error when the page request fails', () => {
+    apiMock.getUsersPage = () => throwError(() => new Error('boom'));
+
+    service.loadPage(QUERY);
+
+    expect(service.error()).toBe('Could not load users. Please try again.');
+    expect(service.loading()).toBe(false);
   });
 });

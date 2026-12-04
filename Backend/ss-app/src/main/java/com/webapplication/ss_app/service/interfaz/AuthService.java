@@ -30,4 +30,6 @@ public interface AuthService {
 	LoginResponse refresh(String refreshToken);
 
 	MessageResponse logout(String refreshToken);
+
+	MessageResponse deleteAccount(String email);
 }

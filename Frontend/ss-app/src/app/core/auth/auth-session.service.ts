@@ -81,6 +81,11 @@ export class AuthSessionService {
   }
 
   redirectBasedOnRole(): void {
+    if (this.getCurrentUser()?.accountType === 'MEMBER') {
+      this.router.navigate(['/profiles']);
+      return;
+    }
+
     if (this.isAdmin()) {
       this.router.navigate(['/admin']);
     } else {
@@ -108,6 +113,21 @@ export class AuthSessionService {
   /** Logout local forzado (inactividad, refresh inválido). */
   forceLogout(): void {
     this.logout();
+  }
+
+  /**
+   * Finaliza un signup correcto: invalida la sesión temporal usada para
+   * completar el perfil y envía al login para verificar el email.
+   */
+  finishSignup(): void {
+    const refreshToken = this.getRefreshToken();
+
+    if (refreshToken) {
+      this.authApi.logout(refreshToken).subscribe({ error: () => undefined });
+    }
+
+    this.clearSession();
+    this.router.navigate(['/login'], { queryParams: { verify: 'sent' } });
   }
 
   private clearSession(): void {

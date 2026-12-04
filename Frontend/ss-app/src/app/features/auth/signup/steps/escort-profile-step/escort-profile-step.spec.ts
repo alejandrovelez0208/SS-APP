@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { EMPTY } from 'rxjs';
 import { SignupCatalogStateService } from '@features/auth/signup/data-access/signup-catalog-state.service';
+import { AuthSessionService } from '@core/auth/auth-session.service';
 import { StaticDataService } from '@shared/data/static-data.service';
 import { EscortProfileStep } from './escort-profile-step';
 
@@ -58,6 +59,7 @@ describe('EscortProfileStep', () => {
             search: () => EMPTY,
           },
         },
+        { provide: AuthSessionService, useValue: { finishSignup: () => undefined } },
       ],
     }).compileComponents();
 

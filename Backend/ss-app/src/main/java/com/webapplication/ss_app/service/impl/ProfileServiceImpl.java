@@ -30,6 +30,7 @@ import com.webapplication.ss_app.repositories.interfaz.CatalogRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 import com.webapplication.ss_app.service.interfaz.ProfileService;
+import com.webapplication.ss_app.util.ImageRules;
 
 import lombok.RequiredArgsConstructor;
 
@@ -81,9 +82,7 @@ public class ProfileServiceImpl implements ProfileService {
 	public ProfileResponse addMyPhoto(String email, MultipartFile file) {
 		Profile profile = findProfile(email);
 
-		if (file == null || file.isEmpty()) {
-			throw new BusinessRuleException("Photo file is required");
-		}
+		ImageRules.validate(file);
 		if (profile.getPhotos().size() >= 10) {
 			throw new BusinessRuleException("A profile can have at most 10 photos");
 		}

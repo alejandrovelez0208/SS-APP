@@ -1,4 +1,4 @@
-export type ProfileType = 'escort' | 'member';
+export type ProfileType = 'independent' | 'agency' | 'member';
 
 export interface ProfileTypeOption {
   value: ProfileType;
@@ -8,13 +8,27 @@ export interface ProfileTypeOption {
   class: string;
 }
 
+/**
+ * Member queda implementado pero oculto hasta que exista una propuesta de
+ * valor real (favoritos, contacto, panel de miembro). Cambiar a true lo
+ * reactiva sin tocar el resto del flujo.
+ */
+export const MEMBER_SIGNUP_ENABLED = false;
+
 export const PROFILE_TYPE_OPTIONS: ProfileTypeOption[] = [
   {
-    value: 'escort',
-    title: 'Escort',
-    description: 'I am an escort looking for clients.',
+    value: 'independent',
+    title: 'Independent',
+    description: 'I want to publish my own profile.',
     img: '/woman.png',
     class: 'type-escort',
+  },
+  {
+    value: 'agency',
+    title: 'Agency',
+    description: 'I manage several profiles.',
+    img: '/woman.png',
+    class: 'type-member',
   },
   {
     value: 'member',

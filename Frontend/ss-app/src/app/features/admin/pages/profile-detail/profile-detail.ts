@@ -55,6 +55,8 @@ export class AdminProfileDetail {
   readonly error = this.state.detailError;
   readonly statusHistory = this.state.statusHistory;
   readonly statusHistoryLoading = this.state.statusHistoryLoading;
+  readonly verificationHistory = this.state.verificationHistory;
+  readonly verificationHistoryLoading = this.state.verificationHistoryLoading;
   readonly canReactivate = canReactivateProfile;
 
   readonly draftReady = computed(() => {
@@ -104,6 +106,7 @@ export class AdminProfileDetail {
       if (id) {
         this.state.loadDetail(id);
         this.state.loadStatusHistory(id);
+        this.state.loadVerificationHistory(id);
       }
     });
 
@@ -131,8 +134,52 @@ export class AdminProfileDetail {
     return '—';
   }
 
-  togglePause(): void {
+  approveVerification(): void {
     const profile = this.profile();
+    if (!profile || profile.verificationStatus === 'VERIFIED') {
+      return;
+    }
+
+    this.state.changeVerification(profile.id, 'VERIFIED').subscribe({
+      next: () => this.notification.success('Verification approved.'),
+      error: (error: unknown) => {
+        console.error('Error approving verification', error);
+        this.notification.error('Could not approve the verification.');
+      },
+    });
+  }
+
+  rejectVerification(): void {
+    const profile = this.profile();
+    if (!profile || profile.verificationStatus === 'REJECTED') {
+      return;
+    }
+
+    this.dialogService
+      .openConfirmation(
+        'Reject verification?',
+        `"${profile.profileName}" will be hidden from the public site until it is verified again.`,
+        'Reject',
+        'Cancel',
+        'danger',
+      )
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        this.state
+          .changeVerification(profile.id, 'REJECTED', 'Rejected by moderator')
+          .subscribe({
+            next: () => this.notification.success('Verification rejected.'),
+            error: (error: unknown) => {
+              console.error('Error rejecting verification', error);
+              this.notification.error('Could not reject the verification.');
+            },
+          });
+      });
+  }
+
+  togglePause(): void {    const profile = this.profile();
     if (!profile) {
       return;
     }

@@ -11,6 +11,7 @@ import java.util.HexFormat;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -56,7 +57,12 @@ public class RefreshTokenService {
 		RefreshToken current = refreshTokenRepository.findByTokenHash(hash(rawToken))
 				.orElseThrow(() -> new InvalidTokenException("Invalid refresh token"));
 
-		if (current.isRevoked() || current.getExpiresAt().isBefore(Instant.now())) {
+		if (current.isRevoked()) {
+			revokeAll(current.getUser());
+			throw new InvalidTokenException("Refresh token reuse detected");
+		}
+
+		if (current.getExpiresAt().isBefore(Instant.now())) {
 			throw new InvalidTokenException("Refresh token expired or revoked");
 		}
 
@@ -82,6 +88,13 @@ public class RefreshTokenService {
 		List<RefreshToken> tokens = refreshTokenRepository.findByUserAndRevokedFalse(user);
 		tokens.forEach(token -> token.setRevoked(true));
 		refreshTokenRepository.saveAll(tokens);
+	}
+
+	@Scheduled(cron = "0 0 3 * * *")
+	@Transactional
+	public void purgeExpiredTokens() {
+		refreshTokenRepository.deleteByExpiresAtBefore(Instant.now());
+		refreshTokenRepository.deleteByRevokedTrue();
 	}
 
 	private String generateRawToken() {

@@ -40,7 +40,7 @@ export class AdminShell implements OnInit {
 
   ngOnInit(): void {
     // Carga única compartida por Accounts y User Control.
-    this.accountsService.load();
+    this.accountsService.loadOverview();
   }
 
   closeMenu(drawer: MatDrawer): void {
