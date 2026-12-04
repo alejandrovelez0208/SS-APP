@@ -12,12 +12,13 @@ Angular client for SS-App: authentication, user panel, admin panel and public pr
 - DTOs and view models split into dedicated files; shared status model and mapper/state tests.
 - Playwright E2E suite for auth, public catalog, admin moderation and accessibility.
 - Accessibility and responsive fixes: skip link, global focus-visible, reduced motion, keyboard-operable signup cards and 360px layout.
+- Admin catalogs and accounts now use server-side pagination and filters.
 
 ### Verification
 
 - `npx tsc -p tsconfig.app.json --noEmit`
 - `npm run build`
-- `npx ng test --watch=false` → 52 tests / 35 files
+- `npx ng test --watch=false` → 53 tests / 35 files
 - `npm run e2e` → 11 tests
 
 ### Useful commands
@@ -31,6 +32,16 @@ npm run e2e
 
 ## Changelog
 
+**03-12-2026**: Admin catalogs and accounts switched to server-side pagination and filters.
+**03-12-2026**: Admin profile detail now approves or rejects verification and shows its history.
+**03-12-2026**: Public catalog adds service and modality filters.
+**03-12-2026**: Settings now deletes the account through the API and persists notification preferences.
+**03-12-2026**: Member signup completed: preferences, optional avatar, verification redirect and catalog landing.
+**03-12-2026**: Signup selector simplified to Independent/Agency; member flow kept behind a feature flag.
+**03-12-2026**: Escort signup now ends by clearing the temporary session and redirecting to login with an email verification notice.
+**03-12-2026**: Agency “New profile” action hidden behind a feature flag until multi-profile management is complete.
+**03-12-2026**: Password minimum raised to 8 characters and production API URL switched to same-origin `/api/`.
+**03-12-2026**: Frontend Dockerfile and nginx SPA/API proxy configuration added.
 **02-12-2026**: Admin profiles view implemented with list, detail, filters and server-side pagination.
 **02-12-2026**: Profile status actions connected to the API; loading, error, 404 and stale-request handling added.
 **02-12-2026**: Email verification and reset password routes implemented.

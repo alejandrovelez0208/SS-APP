@@ -1,8 +1,15 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { Catalog, CatalogType, CreateCatalogRequest, MessageResponse } from '@shared/models/catalog.model';
+import {
+  Catalog,
+  CatalogPageQuery,
+  CatalogType,
+  CreateCatalogRequest,
+  MessageResponse,
+} from '@shared/models/catalog.model';
+import { PageResponse } from '@shared/models/page.model';
 
 /**
  * Única puerta de entrada HTTP para catálogos.
@@ -20,6 +27,23 @@ export class CatalogApiService {
 
   getAll(): Observable<Catalog[]> {
     return this.http.get<Catalog[]>(this.apiUrl);
+  }
+
+  getPage(query: CatalogPageQuery): Observable<PageResponse<Catalog>> {
+    let params = new HttpParams().set('page', query.page).set('size', query.size);
+
+    const search = query.search.trim();
+    if (search) {
+      params = params.set('search', search);
+    }
+    if (query.type !== 'ALL') {
+      params = params.set('type', query.type);
+    }
+    if (query.active !== 'ALL') {
+      params = params.set('active', query.active === 'ACTIVE');
+    }
+
+    return this.http.get<PageResponse<Catalog>>(`${this.apiUrl}/page`, { params });
   }
 
   create(payload: CreateCatalogRequest): Observable<Catalog> {

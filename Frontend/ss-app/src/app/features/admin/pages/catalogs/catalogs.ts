@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,7 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
-import { filter, switchMap } from 'rxjs';
+import { Subject, debounceTime, filter, switchMap } from 'rxjs';
 import { Catalog, CatalogFormValue, CatalogType } from '@shared/models/catalog.model';
 import { DialogService } from '@shared/services/dialog/dialog.service';
 import { FormDialogService } from '@shared/services/dialog/form-dialog.service';
@@ -47,33 +47,27 @@ export class Catalogs implements OnInit {
   readonly displayedColumns = ['name', 'type', 'status', 'action'];
 
   readonly catalogs = signal<Catalog[]>([]);
+  readonly total = signal(0);
+  readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
   readonly nameFilter = signal('');
   readonly typeFilter = signal<CatalogType | 'ALL'>('ALL');
   readonly statusFilter = signal<CatalogStatusFilter>('ALL');
   readonly pageIndex = signal(0);
 
-  readonly filteredCatalogs = computed(() => {
-    const name = this.nameFilter().trim().toLowerCase();
-    const type = this.typeFilter();
-    const status = this.statusFilter();
+  private readonly searchInput$ = new Subject<void>();
 
-    return this.catalogs().filter((catalog) => {
-      const matchesName = !name || catalog.name.toLowerCase().includes(name);
-      const matchesType = type === 'ALL' || catalog.catalogType === type;
-      const matchesStatus =
-        status === 'ALL' || (status === 'ACTIVE' ? catalog.active : !catalog.active);
-
-      return matchesName && matchesType && matchesStatus;
-    });
-  });
-
-  readonly visibleCatalogs = computed(() => {
-    const start = this.pageIndex() * this.pageSize;
-    return this.filteredCatalogs().slice(start, start + this.pageSize);
-  });
+  constructor() {
+    this.searchInput$
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pageIndex.set(0);
+        this.loadPage();
+      });
+  }
 
   ngOnInit(): void {
-    this.loadCatalogs();
+    this.loadPage();
   }
 
   createCatalog(): void {
@@ -105,7 +99,8 @@ export class Catalogs implements OnInit {
       .subscribe({
         next: (catalog) => {
           this.notification.success(`Catalog "${catalog.name}" created.`);
-          this.loadCatalogs();
+          this.pageIndex.set(0);
+          this.loadPage();
         },
         error: (error: unknown) => {
           console.error('Error creating catalog', error);
@@ -116,21 +111,24 @@ export class Catalogs implements OnInit {
 
   updateName(event: Event): void {
     this.nameFilter.set((event.target as HTMLInputElement).value);
-    this.pageIndex.set(0);
+    this.searchInput$.next();
   }
 
   updateType(type: CatalogType | 'ALL'): void {
     this.typeFilter.set(type);
     this.pageIndex.set(0);
+    this.loadPage();
   }
 
   updateStatus(status: CatalogStatusFilter): void {
     this.statusFilter.set(status);
     this.pageIndex.set(0);
+    this.loadPage();
   }
 
   updatePage(event: PageEvent): void {
     this.pageIndex.set(event.pageIndex);
+    this.loadPage();
   }
 
   clearFilters(): void {
@@ -138,6 +136,11 @@ export class Catalogs implements OnInit {
     this.typeFilter.set('ALL');
     this.statusFilter.set('ALL');
     this.pageIndex.set(0);
+    this.loadPage();
+  }
+
+  retry(): void {
+    this.loadPage();
   }
 
   confirmAndExecute(actionType: 'activate' | 'deactivate' | 'delete', catalog: Catalog): void {
@@ -190,10 +193,10 @@ export class Catalogs implements OnInit {
           this.catalogs.update((items) =>
             items.map((item) => (item.id === updated.id ? updated : item)),
           );
-          this.pageIndex.set(0);
           this.notification.success(
             active ? 'Catalog item activated.' : 'Catalog item deactivated.',
           );
+          this.loadPage();
         },
         error: (error: unknown) => {
           console.error('Error updating catalog status', error);
@@ -208,9 +211,8 @@ export class Catalogs implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.catalogs.update((items) => items.filter((item) => item.id !== catalog.id));
-          this.pageIndex.set(0);
           this.notification.success('Catalog item deleted.');
+          this.loadPage();
         },
         error: (error: unknown) => {
           console.error('Error deleting catalog item', error);
@@ -219,18 +221,29 @@ export class Catalogs implements OnInit {
       });
   }
 
-  private loadCatalogs(): void {
+  private loadPage(): void {
+    this.loading.set(true);
+    this.error.set(null);
+
     this.adminCatalog
-      .getAll()
+      .getPage({
+        search: this.nameFilter(),
+        type: this.typeFilter(),
+        active: this.statusFilter(),
+        page: this.pageIndex(),
+        size: this.pageSize,
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (catalogs) => {
-          this.catalogs.set(catalogs);
-          this.pageIndex.set(0);
+        next: (page) => {
+          this.catalogs.set(page.content);
+          this.total.set(page.totalElements);
+          this.loading.set(false);
         },
         error: (error: unknown) => {
           console.error('Error loading catalogs', error);
-          this.notification.error('Could not load catalog items.');
+          this.error.set('Could not load catalog items. Please try again.');
+          this.loading.set(false);
         },
       });
   }

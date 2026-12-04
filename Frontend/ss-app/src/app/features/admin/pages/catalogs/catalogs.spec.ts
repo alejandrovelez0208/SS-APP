@@ -16,7 +16,14 @@ describe('Catalogs', () => {
       providers: [
         { provide: FormDialogService, useValue: {} },
         { provide: DialogService, useValue: {} },
-        { provide: AdminCatalogFacade, useValue: { getAll: () => of([]) } },
+        {
+          provide: AdminCatalogFacade,
+          useValue: {
+            getAll: () => of([]),
+            getPage: () =>
+              of({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 10 }),
+          },
+        },
         { provide: NotificationService, useValue: {} },
       ],
     }).compileComponents();

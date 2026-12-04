@@ -17,8 +17,8 @@ test.describe('Accesibilidad y responsive', () => {
   test('el signup se puede completar con teclado', async ({ page }) => {
     await page.goto('/signup');
 
-    const memberCard = page.getByRole('button', { name: /Member/ });
-    await memberCard.focus();
+    const independentCard = page.getByRole('button', { name: /Independent/ });
+    await independentCard.focus();
     await page.keyboard.press('Enter');
 
     const next = page.getByRole('button', { name: 'NEXT STEP' });

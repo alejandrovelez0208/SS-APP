@@ -50,8 +50,8 @@
     <mat-form-field appearance="outline" class="field">
       <mat-label>What are you looking for?</mat-label>
       <mat-select formControlName="preferences">
-        @for (preference of preferences; track preference) {
-          <mat-option [value]="preference">{{ preference }}</mat-option>
+        @for (option of preferences; track option.value) {
+          <mat-option [value]="option.value">{{ option.label }}</mat-option>
         }
       </mat-select>
 
@@ -60,6 +60,11 @@
       }
     </mat-form-field>
 
-    <app-step-actions [nextDisabled]="!validationCredentials" (back)="back()" (next)="continue()" />
+    <app-step-actions
+      [nextDisabled]="!validationCredentials || busy()"
+      [nextLabel]="busy() ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'"
+      (back)="back()"
+      (next)="submit()"
+    />
   }
 </div>

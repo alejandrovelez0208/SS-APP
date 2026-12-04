@@ -5,7 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { AuthApiService } from '@core/auth/auth-api.service';
@@ -39,16 +39,23 @@ export class Login implements OnInit {
     private readonly authService: AuthSessionService,
     private readonly authApi: AuthApiService,
     private readonly router: Router,
+    private readonly route: ActivatedRoute,
     private readonly notification: NotificationService,
     private readonly errorHandlerService: ErrorHandlerService,
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
     });
   }
 
   ngOnInit(): void {
+    if (this.route.snapshot.queryParamMap.get('verify') === 'sent') {
+      this.notification.success(
+        'Account created. Check your email to verify it before signing in.',
+      );
+    }
+
     if (this.authService.isLoggedIn()) {
       this.authService.redirectBasedOnRole();
     }

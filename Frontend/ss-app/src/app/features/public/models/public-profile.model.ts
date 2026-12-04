@@ -96,4 +96,11 @@ export interface PublicProfileFilters {
   search: string;
   city: string;
   gender: PublicProfileGender | null;
+  serviceId: number | null;
+  modalityId: number | null;
+}
+
+export interface CatalogOption {
+  id: number;
+  label: string;
 }

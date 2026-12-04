@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -95,5 +96,10 @@ public class AuthController {
 	@PostMapping("/logout")
 	public ResponseEntity<MessageResponse> logout(@Valid @RequestBody RefreshTokenRequest request) {
 		return ResponseEntity.ok(authService.logout(request.getRefreshToken()));
+	}
+
+	@DeleteMapping("/account")
+	public ResponseEntity<MessageResponse> deleteAccount(Authentication authentication) {
+		return ResponseEntity.ok(authService.deleteAccount(authentication.getName()));
 	}
 }

@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ss_app
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - ss_app_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ss_app"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./Backend/ss-app
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/ss_app
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      APP_FRONTEND_URL: http://localhost:4200
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:4200
+      OPENAPI_ENABLED: "false"
+      MAIL_ENABLED: "false"
+      R2_ENDPOINT: https://example.r2.cloudflarestorage.com
+      R2_ACCESS_KEY: dev-access-key
+      R2_SECRET_KEY: dev-secret-key
+      R2_BUCKET_NAME: ss-app
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./Frontend/ss-app
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+volumes:
+  ss_app_db:

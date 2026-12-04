@@ -43,6 +43,12 @@ export class PublicProfileApiService {
     if (filters.gender) {
       params = params.set('gender', filters.gender);
     }
+    if (filters.serviceId) {
+      params = params.set('serviceId', filters.serviceId);
+    }
+    if (filters.modalityId) {
+      params = params.set('modalityId', filters.modalityId);
+    }
 
     return this.http
       .get<PublicProfilePageDto>(this.apiUrl, { params })

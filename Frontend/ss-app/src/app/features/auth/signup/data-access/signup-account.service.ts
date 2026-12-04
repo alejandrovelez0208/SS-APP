@@ -1,15 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { FormGroup } from '@angular/forms';
-import { Observable, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, of, switchMap, tap } from 'rxjs';
 import { AuthApiService } from '@core/auth/auth-api.service';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { AccountType } from '@core/auth/auth.models';
 import { ProfileApiService, ProfileUpdatePayload } from '@shared/services/profiles/profile-api.service';
+import { MemberApiService } from './member-api.service';
 import { CatalogKey, SignupCatalogStateService } from './signup-catalog-state.service';
 
 const SIGNUP_ACCOUNT_TYPE: Record<string, AccountType> = {
+  independent: 'INDEPENDENT',
   escort: 'INDEPENDENT',
   agency: 'AGENCY',
+  member: 'MEMBER',
 };
 
 /**
@@ -21,6 +24,7 @@ const SIGNUP_ACCOUNT_TYPE: Record<string, AccountType> = {
 export class SignupAccountService {
   private readonly authApi = inject(AuthApiService);
   private readonly profileApi = inject(ProfileApiService);
+  private readonly memberApi = inject(MemberApiService);
   private readonly session = inject(AuthSessionService);
   private readonly catalogs = inject(SignupCatalogStateService);
 
@@ -39,6 +43,28 @@ export class SignupAccountService {
         accountType: SIGNUP_ACCOUNT_TYPE[accountType] ?? 'INDEPENDENT',
       })
       .pipe(tap((response) => this.session.handleAuthSuccess(response)));
+  }
+
+  registerMember(form: FormGroup, avatarFile: File | null): Observable<unknown> {
+    const value = form.getRawValue();
+
+    return this.authApi
+      .signup({
+        userName: value.userName,
+        email: value.email?.trim().toLowerCase(),
+        password: value.password,
+        accountType: 'MEMBER' satisfies AccountType,
+        identity: value.identity,
+        preference: value.preferences,
+      })
+      .pipe(
+        tap((response) => this.session.handleAuthSuccess(response)),
+        switchMap(() =>
+          avatarFile
+            ? this.memberApi.uploadAvatar(avatarFile).pipe(catchError(() => of(null)))
+            : of(null),
+        ),
+      );
   }
 
   saveProgress(form: FormGroup): Observable<unknown> {

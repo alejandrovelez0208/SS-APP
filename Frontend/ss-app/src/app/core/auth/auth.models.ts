@@ -1,4 +1,4 @@
-export type AccountType = 'INDEPENDENT' | 'AGENCY';
+export type AccountType = 'INDEPENDENT' | 'AGENCY' | 'MEMBER';
 
 export interface AuthUser {
   token?: string | null;

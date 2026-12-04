@@ -8,10 +8,12 @@ import {
   AdminProfilePageDto,
   AdminProfileStatusAuditDto,
   AdminProfileSummaryDto,
+  AdminProfileVerificationAuditDto,
 } from '../models/admin-profile.dto';
 import {
   AdminProfileQuery,
   ProfileState,
+  ProfileVerification,
 } from '../models/admin-profile.model';
 
 /**
@@ -54,6 +56,23 @@ export class AdminProfilesApiService {
   getStatusHistory(id: string): Observable<AdminProfileStatusAuditDto[]> {
     return this.http.get<AdminProfileStatusAuditDto[]>(
       `${this.apiUrl}/${id}/status-history`,
+    );
+  }
+
+  getVerificationHistory(id: string): Observable<AdminProfileVerificationAuditDto[]> {
+    return this.http.get<AdminProfileVerificationAuditDto[]>(
+      `${this.apiUrl}/${id}/verification-history`,
+    );
+  }
+
+  updateVerification(
+    id: string,
+    status: ProfileVerification,
+    reason?: string,
+  ): Observable<AdminProfileSummaryDto> {
+    return this.http.patch<AdminProfileSummaryDto>(
+      `${this.apiUrl}/${id}/verification`,
+      { status, reason },
     );
   }
 

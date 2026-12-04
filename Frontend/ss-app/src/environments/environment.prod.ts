@@ -5,7 +5,7 @@
  */
 export const environment = {
   production: true,
-  apiUrl: 'https://api.ss-app.com/api/',
+  apiUrl: '/api/',
   sessionIdleMinutes: 30,
   sessionWarningSeconds: 60,
 };

@@ -192,6 +192,51 @@
     }
   </section>
 
+  <section class="detail-card full-card">
+    <h2>Verification</h2>
+    <p class="muted">
+      Current status: <strong>{{ profile.verificationStatus }}</strong>
+    </p>
+
+    <div class="status-actions">
+      <button
+        mat-flat-button
+        class="status-action activate"
+        type="button"
+        [disabled]="profile.verificationStatus === 'VERIFIED'"
+        (click)="approveVerification()"
+      >
+        <mat-icon>verified</mat-icon>
+        Approve verification
+      </button>
+      <button
+        mat-flat-button
+        class="status-action danger"
+        type="button"
+        [disabled]="profile.verificationStatus === 'REJECTED'"
+        (click)="rejectVerification()"
+      >
+        <mat-icon>gpp_bad</mat-icon>
+        Reject verification
+      </button>
+    </div>
+
+    <h2>Verification history</h2>
+    @if (verificationHistoryLoading()) {
+      <p class="muted">Loading verification history…</p>
+    } @else if (verificationHistory().length > 0) {
+      <div class="tag-list">
+        @for (entry of verificationHistory(); track entry.id) {
+          <span class="tag" [title]="entry.reason || ''">
+            {{ entry.changedAt | date: 'short' }} · {{ entry.previousStatus }} → {{ entry.newStatus }} · {{ entry.changedBy }}
+          </span>
+        }
+      </div>
+    } @else {
+      <p class="muted">No verification changes recorded yet.</p>
+    }
+  </section>
+
   <section class="detail-card status-card">
     <div>
       <h2>Status</h2>

@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.webapplication.ss_app.dtos.enums.AccountStatus;
 import com.webapplication.ss_app.dtos.enums.Gender;
+import com.webapplication.ss_app.dtos.enums.ModerationStatus;
+import com.webapplication.ss_app.dtos.enums.PhotoVisibility;
 import com.webapplication.ss_app.dtos.enums.ProfileStatus;
 import com.webapplication.ss_app.dtos.enums.VerificationStatus;
 import com.webapplication.ss_app.dtos.response.PublicProfileDetailDto;
@@ -109,15 +111,14 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 				.departures(namesOf(departures))
 				.channels(namesOf(channels))
 				.modalities(namesOf(modalities))
-				.photos(profile.getPhotos() == null ? List.of()
-						: profile.getPhotos().stream().map(this::toPhoto).toList())
+				.photos(visiblePhotos(profile).stream().map(this::toPhoto).toList())
 				.build();
 	}
 
 	private PublicProfileSummaryDto toSummary(Profile profile) {
-		ProfilePhoto cover = profile.getPhotos() == null ? null
-				: profile.getPhotos().stream().filter(ProfilePhoto::isPrimaryPhoto).findFirst()
-						.orElse(profile.getPhotos().isEmpty() ? null : profile.getPhotos().get(0));
+		List<ProfilePhoto> photos = visiblePhotos(profile);
+		ProfilePhoto cover = photos.stream().filter(ProfilePhoto::isPrimaryPhoto).findFirst()
+				.orElse(photos.isEmpty() ? null : photos.get(0));
 
 		return PublicProfileSummaryDto.builder()
 				.id(profile.getId())
@@ -141,6 +142,16 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 
 	private List<String> namesOf(List<Catalog> catalogs) {
 		return catalogs.stream().map(Catalog::getName).toList();
+	}
+
+	private List<ProfilePhoto> visiblePhotos(Profile profile) {
+		if (profile.getPhotos() == null) {
+			return List.of();
+		}
+		return profile.getPhotos().stream()
+				.filter(photo -> photo.getModerationStatus() == ModerationStatus.APPROVED)
+				.filter(photo -> photo.getVisibility() == PhotoVisibility.PUBLIC)
+				.toList();
 	}
 
 	private boolean isPublic(Profile profile) {

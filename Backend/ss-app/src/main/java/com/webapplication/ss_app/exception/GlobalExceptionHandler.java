@@ -45,6 +45,12 @@ public class GlobalExceptionHandler {
 				"Could not send the email. Please try again later or contact support.");
 	}
 
+	@ExceptionHandler(TooManyAttemptsException.class)
+	public ResponseEntity<Map<String, Object>> handleTooManyAttempts(TooManyAttemptsException ex) {
+		log.warn("TooManyAttemptsException: {}", ex.getMessage());
+		return buildResponse(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+	}
+
 	@ExceptionHandler(ResourceNotFoundException.class)
 	public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {
 		log.warn("ResourceNotFoundException: {}", ex.getMessage());

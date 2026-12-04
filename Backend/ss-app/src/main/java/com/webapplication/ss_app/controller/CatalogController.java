@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -40,6 +41,13 @@ public class CatalogController {
 	public ResponseEntity<List<CatalogResponse>> getAll(@RequestParam(required = false) CatalogType type,
 			@RequestParam(required = false) Boolean active) {
 		return ResponseEntity.ok(catalogService.getAllCatalogs(type, active));
+	}
+
+	@GetMapping("/page")
+	public ResponseEntity<Page<CatalogResponse>> getPage(@RequestParam(required = false) CatalogType type,
+			@RequestParam(required = false) Boolean active, @RequestParam(required = false) String search,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+		return ResponseEntity.ok(catalogService.getCatalogsPage(type, active, search, page, size));
 	}
 
 	@PostMapping

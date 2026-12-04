@@ -12,6 +12,8 @@ Spring Boot API for SS-App: authentication, profiles, catalogs, images, moderati
 - Configuration moved to environment variables; `.env` is loaded automatically when present and tests use H2 with the same migrations.
 - Email delivery fixed: valid sender address, SMTP auto-detection, log fallback when SMTP is not configured, and `502` instead of a misleading `403` on delivery failures.
 - Email verification remains enforced at login; verification tokens are cleared after use.
+- Catalog and user directory endpoints now support server-side pagination, filtering and user overview metrics.
+- Backend test suite added for auth, profiles, catalog, admin profile service and admin profile controller security.
 
 ### Email configuration
 
@@ -43,6 +45,16 @@ For Gmail use an **App Password**, not the normal account password. If `MAIL_USE
 
 ## Changelog
 
+**03-12-2026**: Server-side pagination and filters added for catalogs and users, with a user overview endpoint.
+**03-12-2026**: Profile verification approval/rejection and verification history added for admins.
+**03-12-2026**: Public profile photos now require moderation APPROVED and visibility PUBLIC.
+**03-12-2026**: Authenticated account deletion added, with token and audit cleanup.
+**03-12-2026**: Member accounts added with preferences, avatar endpoint and no public profile; Flyway V4/V5.
+**03-12-2026**: Login lockout after failed attempts, password policy and 429 responses added.
+**03-12-2026**: Refresh token reuse detection and scheduled cleanup added.
+**03-12-2026**: Image uploads validated by MIME type and 5 MB limit.
+**03-12-2026**: PostgreSQL Testcontainers integration test and Dockerfile added.
+**03-12-2026**: Auth, profile, catalog and admin profile tests added; admin endpoints covered with MockMvc and role checks.
 **02-12-2026**: Admin profile pagination endpoint and overview metrics implemented.
 **02-12-2026**: Admin profile detail, status transitions and `complete` flag implemented.
 **02-12-2026**: Profile photo upload, removal and cover endpoints implemented; `ProfileResponse` now includes photos.
