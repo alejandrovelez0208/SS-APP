@@ -7,6 +7,7 @@ import { MatDrawer, MatSidenavModule } from '@angular/material/sidenav';
 import { map } from 'rxjs';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { RoleBadge } from '../../components/role-badge/role-badge';
+import { AccountRole } from '../../models/admin-account.model';
 import { AdminAccountsStateService } from '../../data-access/admin-accounts.state.service';
 import { AdminProfilesStateService } from '../../data-access/admin-profiles.state.service';
 import { AuthSessionService } from '@core/auth/auth-session.service';
@@ -36,6 +37,24 @@ export class AdminShell implements OnInit {
   readonly isMobile = toSignal(
     this.breakpointObserver.observe('(max-width: 1023px)').pipe(map((result) => result.matches)),
     { initialValue: false },
+  );
+
+  readonly isAdmin = toSignal(
+    this.authService.currentUser$.pipe(map((user) => user?.role === 'ADMIN')),
+    { initialValue: false },
+  );
+
+  readonly role = toSignal(
+    this.authService.currentUser$.pipe(
+      map((user) =>
+        (user?.role === 'ADMIN'
+          ? 'ADMIN'
+          : user?.role === 'MODERATOR'
+            ? 'MODERATOR'
+            : 'USERS') as AccountRole,
+      ),
+    ),
+    { initialValue: 'USERS' as AccountRole },
   );
 
   ngOnInit(): void {

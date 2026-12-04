@@ -74,6 +74,8 @@ public class AuthServiceImpl implements AuthService {
 	@Override
 	@Transactional
 	public LoginResponse signup(UserRequest userRequest) {
+		userRequest.setEmail(normalizeEmail(userRequest.getEmail()));
+
 		if (userRepository.existsByEmail(userRequest.getEmail())) {
 			throw new EmailAlreadyExistsException("Email already exists");
 		}
@@ -131,6 +133,7 @@ public class AuthServiceImpl implements AuthService {
 	@Override
 	@Transactional
 	public LoginResponse login(String email, String password) {
+		email = normalizeEmail(email);
 		loginAttemptService.assertNotBlocked(email);
 
 		User user = userRepository.findByEmail(email).orElse(null);
@@ -168,7 +171,7 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	public EmailValidationResponse validateEmail(String email) {
-		boolean exits = userRepository.existsByEmail(email);
+		boolean exits = userRepository.existsByEmail(normalizeEmail(email));
 		return new EmailValidationResponse(exits, !exits);
 	}
 
@@ -193,6 +196,7 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	public MessageResponse resendVerificationEmail(String email) {
+		email = normalizeEmail(email);
 		User user = serviceUtils.getUserByEmailOrThrow(email);
 
 		String verificationToken = UUID.randomUUID().toString();
@@ -208,6 +212,7 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	public MessageResponse forgotPassword(String email) {
+		email = normalizeEmail(email);
 		User user = serviceUtils.getUserByEmailOrThrow(email);
 		String resetToken = UUID.randomUUID().toString();
 		user.setPasswordResetToken(resetToken);
@@ -328,8 +333,11 @@ public class AuthServiceImpl implements AuthService {
 				.build();
 	}
 
-	private void activateCompletedProfile(User user) {
-		profileRepository.findFirstByAccount_IdAccount(user.getAccount().getIdAccount())
+	private String normalizeEmail(String email) {
+		return email == null ? null : email.trim().toLowerCase();
+	}
+
+	private void activateCompletedProfile(User user) {		profileRepository.findFirstByAccount_IdAccount(user.getAccount().getIdAccount())
 				.filter(profile -> profile.getCompletedAt() != null)
 				.ifPresent(profile -> {
 					profile.setStatus(ProfileStatus.ACTIVE);

@@ -10,7 +10,13 @@ import {
  * para que los componentes no conozcan esa diferencia.
  */
 export function toAccountRole(role: DirectoryUserDto['role']): AccountRole {
-  return role === 'ADMIN' ? 'ADMIN' : 'USERS';
+  if (role === 'ADMIN') {
+    return 'ADMIN';
+  }
+  if (role === 'MODERATOR') {
+    return 'MODERATOR';
+  }
+  return 'USERS';
 }
 
 /**

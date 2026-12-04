@@ -60,8 +60,15 @@ public class SecurityConfig {
 	// ---- Públicos: documentación OpenAPI (se deshabilita por configuración en producción) ----
 	private static final String[] PUBLIC_DOCS_ENDPOINTS = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html" };
 
+	// ---- Públicos: reportes de perfiles ----
+	private static final String[] PUBLIC_REPORT_ENDPOINTS = { "/api/public/profiles/*/report" };
+
 	// ---- Solo ADMIN: lecturas sensibles ----
 	private static final String[] ADMIN_READ_ENDPOINTS = { "/api/users", "/api/users/**", "/api/admin/**" };
+
+	// ---- Moderación: ADMIN y MODERATOR ----
+	private static final String[] MODERATION_ENDPOINTS = { "/api/admin/profiles", "/api/admin/profiles/**",
+			"/api/admin/photos", "/api/admin/photos/**", "/api/admin/reports", "/api/admin/reports/**" };
 
 	// ---- Observabilidad: health público, métricas solo ADMIN ----
 	private static final String[] PUBLIC_HEALTH_ENDPOINTS = { "/actuator/health" };
@@ -79,13 +86,17 @@ public class SecurityConfig {
 		}).authorizeHttpRequests(auth -> auth.requestMatchers(PUBLIC_AUTH_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_DOCS_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
+				.requestMatchers(HttpMethod.POST, PUBLIC_REPORT_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_HEALTH_ENDPOINTS).permitAll()
 				.requestMatchers("/error").permitAll()
+				.requestMatchers(MODERATION_ENDPOINTS).hasAnyRole("ADMIN", "MODERATOR")
 				.requestMatchers(HttpMethod.GET, ADMIN_OBSERVABILITY_ENDPOINTS).hasRole("ADMIN")
 				.requestMatchers(HttpMethod.GET, ADMIN_READ_ENDPOINTS).hasRole("ADMIN")
 				.requestMatchers(HttpMethod.POST, ADMIN_WRITE_ENDPOINTS).hasRole("ADMIN")
-				.requestMatchers(HttpMethod.PATCH, ADMIN_WRITE_ENDPOINTS).hasRole("ADMIN").anyRequest()
-				.authenticated())
+				.requestMatchers(HttpMethod.PATCH, ADMIN_WRITE_ENDPOINTS).hasRole("ADMIN")
+				.requestMatchers(HttpMethod.PUT, ADMIN_WRITE_ENDPOINTS).hasRole("ADMIN")
+				.requestMatchers(HttpMethod.DELETE, ADMIN_WRITE_ENDPOINTS).hasRole("ADMIN")
+				.anyRequest().authenticated())
 				.exceptionHandling(ex -> ex
 						.authenticationEntryPoint(jsonSecurityHandlers)
 						.accessDeniedHandler(jsonSecurityHandlers))

@@ -1,0 +1,52 @@
+.report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.report-item {
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.report-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.report-profile {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.report-profile:hover {
+  color: var(--gold);
+}
+
+.report-status {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(224, 194, 127, 0.12);
+  color: var(--gold);
+  font-size: 11px;
+}
+
+.report-meta,
+.report-details {
+  margin: 8px 0 0;
+  color: var(--gray);
+  font-size: 13px;
+}
+
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
