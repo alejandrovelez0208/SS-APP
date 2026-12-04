@@ -115,10 +115,17 @@ public class ProfileServiceImpl implements ProfileService {
 	public ProfileResponse removeMyPhoto(String email, Long photoId) {
 		Profile profile = findProfile(email);
 		ProfilePhoto photo = findPhoto(profile, photoId);
+		String storageKey = photo.getStorageKey();
 
 		profile.getPhotos().remove(photo);
 		normalizePhotos(profile);
 		profileRepository.save(profile);
+
+		try {
+			r2Service.deleteFile(storageKey);
+		} catch (Exception ignored) {
+			// La foto ya se desvinculó; un fallo de R2 no debe bloquear al usuario.
+		}
 
 		return toResponse(profile);
 	}

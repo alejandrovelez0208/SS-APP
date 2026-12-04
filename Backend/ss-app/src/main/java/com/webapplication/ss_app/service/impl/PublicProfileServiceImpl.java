@@ -73,8 +73,14 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public PublicProfileDetailDto getById(Long id) {
-		Profile profile = profileRepository.findByIdWithAccountAndPhotos(id)
+	public java.util.List<Long> getPublicProfileIds() {
+		return profileRepository.findPublicProfileIdsForSitemap(ProfileStatus.ACTIVE, VerificationStatus.VERIFIED,
+				AccountStatus.ACTIVE);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public PublicProfileDetailDto getById(Long id) {		Profile profile = profileRepository.findByIdWithAccountAndPhotos(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Profile not found: " + id));
 
 		if (!isPublic(profile)) {

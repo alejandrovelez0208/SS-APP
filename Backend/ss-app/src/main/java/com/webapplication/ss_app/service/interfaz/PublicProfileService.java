@@ -10,4 +10,6 @@ public interface PublicProfileService {
 			int page, int size);
 
 	PublicProfileDetailDto getById(Long id);
+
+	java.util.List<Long> getPublicProfileIds();
 }

@@ -1,6 +1,7 @@
 package com.webapplication.ss_app.service.impl;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -13,7 +14,9 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 @Service
 public class R2Service {
 
@@ -41,5 +44,18 @@ public class R2Service {
 		GetObjectRequest getObjectRequest = GetObjectRequest.builder().bucket(bucketName).key(fileName).build();
 
 		return s3Client.getObjectAsBytes(getObjectRequest);
+	}
+
+	public void deleteFile(String fileName) {
+		if (fileName == null || fileName.isBlank()) {
+			return;
+		}
+		s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucketName).key(fileName).build());
+	}
+
+	public List<String> listFileKeys() {
+		ListObjectsV2Response response = s3Client
+				.listObjectsV2(ListObjectsV2Request.builder().bucket(bucketName).build());
+		return response.contents().stream().map(software.amazon.awssdk.services.s3.model.S3Object::key).toList();
 	}
 }
