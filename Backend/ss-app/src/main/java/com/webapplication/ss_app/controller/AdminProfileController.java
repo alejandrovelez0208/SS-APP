@@ -5,7 +5,10 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.nio.charset.StandardCharsets;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -113,5 +116,41 @@ public class AdminProfileController {
 	@GetMapping("/{id:\\d+}/verification-history")
 	public ResponseEntity<List<AdminProfileVerificationAuditDto>> getVerificationHistory(@PathVariable Long id) {
 		return ResponseEntity.ok(adminProfileService.getVerificationHistory(id));
+	}
+
+	@GetMapping("/export")
+	public ResponseEntity<byte[]> exportCsv(@RequestParam(required = false) String search,
+			@RequestParam(required = false) AccountType accountType,
+			@RequestParam(required = false) ProfileStatus status,
+			@RequestParam(required = false) VerificationStatus verificationStatus) {
+		List<AdminProfileSummaryDto> profiles = adminProfileService.getAllProfiles(search, accountType, status,
+				verificationStatus);
+
+		StringBuilder csv = new StringBuilder(
+				"id,profileName,accountName,accountEmail,status,verificationStatus,city,country,complete,updatedAt\n");
+		for (AdminProfileSummaryDto profile : profiles) {
+			csv.append(profile.getId()).append(',')
+					.append(escape(profile.getProfileName())).append(',')
+					.append(escape(profile.getAccountName())).append(',')
+					.append(escape(profile.getAccountEmail())).append(',')
+					.append(profile.getStatus()).append(',')
+					.append(profile.getVerificationStatus()).append(',')
+					.append(escape(profile.getCity())).append(',')
+					.append(escape(profile.getCountry())).append(',')
+					.append(profile.isComplete()).append(',')
+					.append(profile.getUpdatedAt()).append('\n');
+		}
+
+		return ResponseEntity.ok()
+				.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"profiles.csv\"")
+				.contentType(MediaType.parseMediaType("text/csv"))
+				.body(csv.toString().getBytes(StandardCharsets.UTF_8));
+	}
+
+	private String escape(String value) {
+		if (value == null) {
+			return "";
+		}
+		return "\"" + value.replace("\"", "\"\"") + "\"";
 	}
 }

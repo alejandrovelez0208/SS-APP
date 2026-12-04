@@ -6,9 +6,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.util.Optional;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -172,7 +176,7 @@ class ProfileServiceImplTest {
 		when(profileRepository.save(profile)).thenReturn(profile);
 
 		org.springframework.mock.web.MockMultipartFile file = new org.springframework.mock.web.MockMultipartFile(
-				"file", "photo.jpg", "image/jpeg", new byte[] { 1, 2, 3 });
+				"file", "photo.jpg", "image/jpeg", imageBytes());
 
 		when(r2Service.uploadFile(file)).thenReturn("uploads/photo.jpg");
 
@@ -181,5 +185,12 @@ class ProfileServiceImplTest {
 		assertEquals(1, response.getPhotos().size());
 		assertEquals(com.webapplication.ss_app.dtos.enums.ModerationStatus.PENDING,
 				response.getPhotos().get(0).getModerationStatus());
+	}
+
+	private byte[] imageBytes() throws Exception {
+		BufferedImage image = new BufferedImage(200, 200, BufferedImage.TYPE_INT_RGB);
+		ByteArrayOutputStream output = new ByteArrayOutputStream();
+		ImageIO.write(image, "jpg", output);
+		return output.toByteArray();
 	}
 }

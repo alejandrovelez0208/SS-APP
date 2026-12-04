@@ -12,6 +12,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSelectModule } from '@angular/material/select';
+import { Meta, Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
@@ -43,6 +44,8 @@ export class PublicProfiles implements OnInit {
   private readonly api = inject(PublicProfileApiService);
   private readonly catalogApi = inject(CatalogApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
   private readonly filtersInput$ = new Subject<void>();
 
   readonly pageSize = 12;
@@ -81,6 +84,11 @@ export class PublicProfiles implements OnInit {
   }
 
   ngOnInit(): void {
+    this.title.setTitle('Discover profiles | SweetScort');
+    this.meta.updateTag({
+      name: 'description',
+      content: 'Browse active, verified profiles on SweetScort.',
+    });
     this.loadCatalogOptions();
     this.loadPage();
   }
