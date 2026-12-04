@@ -9,7 +9,7 @@ export function createCredentialsFormGroup(): FormGroup {
       Validators.maxLength(20),
     ]),
     email: new FormControl('', [Validators.required, Validators.email]),
-    password: new FormControl('', [Validators.required, Validators.minLength(8)]),
+    password: new FormControl('', [Validators.required]),
     confirmPassword: new FormControl('', [
       Validators.required,
       passwordMatchValidator('password'),

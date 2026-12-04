@@ -2,6 +2,8 @@ package com.webapplication.ss_app.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import java.util.List;
+
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.webapplication.ss_app.dtos.request.CreateProfileRequest;
 import com.webapplication.ss_app.dtos.request.ProfileStatusRequest;
 import com.webapplication.ss_app.dtos.request.ProfileUpdateRequest;
 import com.webapplication.ss_app.dtos.response.ProfileResponse;
@@ -31,6 +34,17 @@ import lombok.RequiredArgsConstructor;
 public class ProfileController {
 
 	private final ProfileService profileService;
+
+	@GetMapping
+	public ResponseEntity<List<ProfileResponse>> getMyProfiles(Authentication authentication) {
+		return ResponseEntity.ok(profileService.getMyProfiles(authentication.getName()));
+	}
+
+	@PostMapping
+	public ResponseEntity<ProfileResponse> createProfile(Authentication authentication,
+			@Valid @RequestBody CreateProfileRequest request) {
+		return ResponseEntity.ok(profileService.createProfile(authentication.getName(), request.getProfileName()));
+	}
 
 	@GetMapping("/me")
 	public ResponseEntity<ProfileResponse> getMyProfile(Authentication authentication) {

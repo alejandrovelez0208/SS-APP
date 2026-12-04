@@ -6,9 +6,15 @@ import com.webapplication.ss_app.dtos.enums.ProfileStatus;
 import com.webapplication.ss_app.dtos.request.ProfileUpdateRequest;
 import com.webapplication.ss_app.dtos.response.ProfileResponse;
 
+import java.util.List;
+
 public interface ProfileService {
 
 	ProfileResponse getMyProfile(String email);
+
+	List<ProfileResponse> getMyProfiles(String email);
+
+	ProfileResponse createProfile(String email, String profileName);
 
 	ProfileResponse updateMyProfile(String email, ProfileUpdateRequest request);
 
