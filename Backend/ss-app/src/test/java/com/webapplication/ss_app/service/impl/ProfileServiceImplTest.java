@@ -37,6 +37,7 @@ import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.repositories.interfaz.CatalogRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
+import com.webapplication.ss_app.service.interfaz.SubscriptionService;
 
 @ExtendWith(MockitoExtension.class)
 class ProfileServiceImplTest {
@@ -53,6 +54,9 @@ class ProfileServiceImplTest {
 	@Mock
 	private R2Service r2Service;
 
+	@Mock
+	private SubscriptionService subscriptionService;
+
 	private ProfileServiceImpl service;
 
 	private User user;
@@ -60,7 +64,8 @@ class ProfileServiceImplTest {
 
 	@BeforeEach
 	void setUp() {
-		service = new ProfileServiceImpl(userRepository, profileRepository, catalogRepository, r2Service);
+		service = new ProfileServiceImpl(userRepository, profileRepository, catalogRepository, r2Service,
+				subscriptionService);
 
 		Account account = new Account();
 		account.setIdAccount(10L);

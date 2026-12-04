@@ -78,7 +78,8 @@ public class AuthServiceImpl implements AuthService {
 			throw new EmailAlreadyExistsException("Email already exists");
 		}
 
-		PasswordPolicy.validate(userRequest.getPassword());
+		// TODO: reactivar cuando las cuentas antiguas estén migradas.
+		// PasswordPolicy.validate(userRequest.getPassword());
 
 		User user = new User();
 		user.setEmail(userRequest.getEmail());
@@ -220,7 +221,8 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	public MessageResponse resetPassword(String token, String newPassword) {
-		PasswordPolicy.validate(newPassword);
+		// TODO: reactivar cuando las cuentas antiguas estén migradas.
+		// PasswordPolicy.validate(newPassword);
 
 		User user = userRepository.findByPasswordResetToken(token)
 				.orElseThrow(() -> new InvalidTokenException("Invalid or expired reset token"));
@@ -240,7 +242,8 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	public MessageResponse changePassword(String email, String currentPassword, String newPassword) {
-		PasswordPolicy.validate(newPassword);
+		// TODO: reactivar cuando las cuentas antiguas estén migradas.
+		// PasswordPolicy.validate(newPassword);
 
 		User user = serviceUtils.getUserByEmailOrThrow(email);
 

@@ -40,12 +40,15 @@
       </button>
     </div>
 
-    @if (isAgency()) {
+    @if (subscription(); as sub) {
     <div class="plan-box">
       <mat-icon>workspace_premium</mat-icon>
       <div>
-        <strong>Agency plan · {{ acc.profiles.length }} of {{ acc.maxProfiles }} profiles</strong>
-        <span>Billing is per account. Upgrade to add more profiles.</span>
+        <strong>{{ sub.planName }} · {{ sub.maxProfiles }} profiles</strong>
+        <span>
+          {{ sub.monthlyPriceCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} / month ·
+          {{ sub.status }}
+        </span>
       </div>
     </div>
     }

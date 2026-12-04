@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.webapplication.ss_app.dtos.enums.CatalogType;
+import com.webapplication.ss_app.dtos.enums.AccountType;
 import com.webapplication.ss_app.dtos.enums.MediaType;
 import com.webapplication.ss_app.dtos.enums.ModerationStatus;
 import com.webapplication.ss_app.dtos.enums.PhotoVisibility;
@@ -30,6 +31,7 @@ import com.webapplication.ss_app.repositories.interfaz.CatalogRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 import com.webapplication.ss_app.service.interfaz.ProfileService;
+import com.webapplication.ss_app.service.interfaz.SubscriptionService;
 import com.webapplication.ss_app.util.ImageRules;
 
 import lombok.RequiredArgsConstructor;
@@ -46,10 +48,47 @@ public class ProfileServiceImpl implements ProfileService {
 
 	private final R2Service r2Service;
 
+	private final SubscriptionService subscriptionService;
+
 	@Override
 	@Transactional(readOnly = true)
 	public ProfileResponse getMyProfile(String email) {
 		return toResponse(findProfile(email));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<ProfileResponse> getMyProfiles(String email) {
+		User user = findUser(email);
+		return profileRepository.findByAccountIdWithPhotos(user.getAccount().getIdAccount()).stream()
+				.map(this::toResponse)
+				.toList();
+	}
+
+	@Override
+	@Transactional
+	public ProfileResponse createProfile(String email, String profileName) {
+		User user = findUser(email);
+		var account = user.getAccount();
+
+		if (account.getType() != AccountType.AGENCY) {
+			throw new BusinessRuleException("Only agency accounts can create multiple profiles");
+		}
+
+		long current = profileRepository.findByAccountIdWithPhotos(account.getIdAccount()).size();
+		int maxProfiles = subscriptionService.maxProfilesFor(account);
+
+		if (current >= maxProfiles) {
+			throw new BusinessRuleException("Your plan allows up to " + maxProfiles + " profiles");
+		}
+
+		Profile profile = new Profile();
+		profile.setAccount(account);
+		profile.setProfileName(profileName.trim());
+		profile.setStatus(ProfileStatus.DRAFT);
+		profile.setCity("Medellín");
+
+		return toResponse(profileRepository.save(profile));
 	}
 
 	@Override
