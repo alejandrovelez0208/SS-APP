@@ -1,9 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+﻿import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from './fixtures/test';
 import { json, mockApiFallback, publicProfilePage } from './fixtures/api';
 
 test.describe('Accesibilidad automatizada', () => {
-  test('el catálogo público no tiene violaciones críticas', async ({ page }) => {
+  test('el catÃ¡logo pÃºblico no tiene violaciones crÃ­ticas', async ({ page }) => {
     await mockApiFallback(page);
     await page.route('**/api/public/profiles?**', (route) => json(route, publicProfilePage));
 
@@ -17,3 +17,4 @@ test.describe('Accesibilidad automatizada', () => {
     expect(critical).toEqual([]);
   });
 });
+

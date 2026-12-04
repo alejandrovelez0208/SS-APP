@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
+﻿import { expect, test } from './fixtures/test';
 import { json, memberUser, mockApiFallback } from './fixtures/api';
 
-test.describe('Autenticación', () => {
+test.describe('AutenticaciÃ³n', () => {
   test('el signup muestra los tipos de perfil y avanza al formulario', async ({
     page,
   }) => {
@@ -18,7 +18,7 @@ test.describe('Autenticación', () => {
     await expect(page.getByLabel('UserName')).toBeVisible();
   });
 
-  test('la verificación de email muestra el resultado y enlaza al login', async ({
+  test('la verificaciÃ³n de email muestra el resultado y enlaza al login', async ({
     page,
   }) => {
     await mockApiFallback(page);
@@ -34,7 +34,7 @@ test.describe('Autenticación', () => {
     await expect(page.getByRole('link', { name: 'Go to sign in' })).toBeVisible();
   });
 
-  test('un token inválido muestra el error de verificación', async ({ page }) => {
+  test('un token invÃ¡lido muestra el error de verificaciÃ³n', async ({ page }) => {
     await mockApiFallback(page);
     await page.route('**/api/auth/verify-email**', (route) =>
       json(route, { error: 'This verification link is invalid or expired.' }, 400),
@@ -59,3 +59,4 @@ test.describe('Autenticación', () => {
     await expect(page).toHaveURL(/\/panel\/overview$/);
   });
 });
+

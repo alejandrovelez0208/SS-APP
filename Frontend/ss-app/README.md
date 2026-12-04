@@ -45,6 +45,9 @@ npm run e2e
 **03-12-2026**: Admin profiles export CSV button added.
 **03-12-2026**: Public catalog and profile detail now set dynamic title and meta description.
 **03-12-2026**: JSON-LD structured data, robots.txt and 18+ landing gate added.
+**03-12-2026**: Discovery home redesigned with infinite scroll, local favorites, richer cards and placeholder images.
+**03-12-2026**: Demo profiles with `model-1..5.png` added behind the development-only `demoProfiles` flag.
+**03-12-2026**: Root `/` now opens the discovery home; landing moved to `/welcome` and age gate made global.
 **02-12-2026**: Admin profiles view implemented with list, detail, filters and server-side pagination.
 **02-12-2026**: Profile status actions connected to the API; loading, error, 404 and stale-request handling added.
 **02-12-2026**: Email verification and reset password routes implemented.
