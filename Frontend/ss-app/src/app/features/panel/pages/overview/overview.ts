@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { CompletionCard } from '../../components/completion-card/completion-card';
 import { ProfileStatusChip } from '../../components/profile-status-chip/profile-status-chip';
 import { ProfileStateService } from '../../data-access/profile-state.service';
+import { AGENCY_MULTI_PROFILE_ENABLED } from '../../constants/feature-flags';
 
 interface SectionLink {
   key: string;
@@ -37,6 +38,7 @@ export class Overview {
   readonly completion = this.state.completion;
   readonly isAgency = this.state.isAgency;
   readonly canAddProfile = this.state.canAddProfile;
+  readonly multiProfileEnabled = AGENCY_MULTI_PROFILE_ENABLED;
   readonly sections = SECTION_LINKS;
 
   readonly sectionState = computed(() => {

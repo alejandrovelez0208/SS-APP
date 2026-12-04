@@ -90,6 +90,15 @@ export interface AdminProfileStatusAuditDto {
   changedAt: string;
 }
 
+export interface AdminProfileVerificationAuditDto {
+  id: number;
+  changedBy: string;
+  previousStatus: ProfileVerification;
+  newStatus: ProfileVerification;
+  reason: string | null;
+  changedAt: string;
+}
+
 export interface AdminPhotoModerationDto {
   id: number;
   profileId: number;

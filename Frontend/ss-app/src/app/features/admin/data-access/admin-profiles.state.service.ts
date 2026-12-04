@@ -8,13 +8,16 @@ import {
   AdminProfileQuery,
   AdminProfileStatusAudit,
   AdminProfileSummary,
+  AdminProfileVerificationAudit,
   ProfileState,
+  ProfileVerification,
 } from '../models/admin-profile.model';
 import { AdminProfilesApiService } from './admin-profiles-api.service';
 import {
   toAdminProfileDetail,
   toAdminProfileStatusAudit,
   toAdminProfileSummary,
+  toAdminProfileVerificationAudit,
 } from './admin-profile.mapper';
 
 /**
@@ -42,6 +45,8 @@ export class AdminProfilesStateService {
   private readonly detailErrorState = signal<string | null>(null);
   private readonly statusHistoryState = signal<AdminProfileStatusAudit[]>([]);
   private readonly statusHistoryLoadingState = signal(false);
+  private readonly verificationHistoryState = signal<AdminProfileVerificationAudit[]>([]);
+  private readonly verificationHistoryLoadingState = signal(false);
 
   private loaded = false;
   private lastQueryKey = '';
@@ -49,6 +54,7 @@ export class AdminProfilesStateService {
   private listRequestId = 0;
   private detailRequestId = 0;
   private statusHistoryRequestId = 0;
+  private verificationHistoryRequestId = 0;
 
   readonly profiles = this.profilesState.asReadonly();
   readonly total = this.totalState.asReadonly();
@@ -60,6 +66,8 @@ export class AdminProfilesStateService {
   readonly detailError = this.detailErrorState.asReadonly();
   readonly statusHistory = this.statusHistoryState.asReadonly();
   readonly statusHistoryLoading = this.statusHistoryLoadingState.asReadonly();
+  readonly verificationHistory = this.verificationHistoryState.asReadonly();
+  readonly verificationHistoryLoading = this.verificationHistoryLoadingState.asReadonly();
 
   load(query: AdminProfileQuery, force = false): void {
     const key = this.queryKey(query);
@@ -176,6 +184,56 @@ export class AdminProfilesStateService {
     });
   }
 
+  loadVerificationHistory(id: string): void {
+    const requestId = ++this.verificationHistoryRequestId;
+
+    this.verificationHistoryLoadingState.set(true);
+    this.verificationHistoryState.set([]);
+
+    this.api.getVerificationHistory(id).subscribe({
+      next: (dtos) => {
+        if (requestId !== this.verificationHistoryRequestId) {
+          return;
+        }
+        this.verificationHistoryState.set(dtos.map(toAdminProfileVerificationAudit));
+      },
+      error: (error: unknown) => {
+        if (requestId !== this.verificationHistoryRequestId) {
+          return;
+        }
+        console.error('Error loading verification history', error);
+        this.verificationHistoryState.set([]);
+      },
+      complete: () => {
+        if (requestId === this.verificationHistoryRequestId) {
+          this.verificationHistoryLoadingState.set(false);
+        }
+      },
+    });
+  }
+
+  changeVerification(
+    id: string,
+    status: ProfileVerification,
+    reason?: string,
+  ): Observable<AdminProfileSummary> {
+    return this.api.updateVerification(id, status, reason).pipe(
+      map(toAdminProfileSummary),
+      tap((updated) => {
+        this.profilesState.update((profiles) =>
+          profiles.map((profile) => (profile.id === updated.id ? updated : profile)),
+        );
+        this.detailState.update((detail) => {
+          if (!detail || detail.id !== updated.id) {
+            return detail;
+          }
+          return { ...detail, ...updated };
+        });
+        this.loadVerificationHistory(updated.id);
+      }),
+    );
+  }
+
   changeStatus(id: string, status: ProfileState): Observable<AdminProfileSummary> {
     return this.api.updateStatus(id, status).pipe(
       map(toAdminProfileSummary),
@@ -235,11 +293,14 @@ export class AdminProfilesStateService {
   clearDetail(): void {
     this.detailRequestId++;
     this.statusHistoryRequestId++;
+    this.verificationHistoryRequestId++;
     this.detailState.set(null);
     this.detailErrorState.set(null);
     this.detailLoadingState.set(false);
     this.statusHistoryState.set([]);
     this.statusHistoryLoadingState.set(false);
+    this.verificationHistoryState.set([]);
+    this.verificationHistoryLoadingState.set(false);
   }
 
   bulkChangeStatus(

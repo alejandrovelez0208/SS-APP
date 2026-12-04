@@ -37,6 +37,14 @@ export interface CreateCatalogRequest {
   name: string;
 }
 
+export interface CatalogPageQuery {
+  search: string;
+  type: CatalogType | 'ALL';
+  active: 'ALL' | 'ACTIVE' | 'INACTIVE';
+  page: number;
+  size: number;
+}
+
 /**
  * Valor que devuelve el diálogo dinámico antes de normalizarse.
  */

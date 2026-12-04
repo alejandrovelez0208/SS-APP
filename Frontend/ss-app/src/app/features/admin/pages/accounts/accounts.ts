@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
+import { Subject, debounceTime } from 'rxjs';
 import { AccountStatusChip } from '../../components/account-status-chip/account-status-chip';
 import { AccountStatus } from '../../models/admin-account.model';
 import { AdminAccountsStateService } from '../../data-access/admin-accounts.state.service';
@@ -27,8 +29,10 @@ import { AdminAccountsStateService } from '../../data-access/admin-accounts.stat
   templateUrl: './accounts.html',
   styleUrls: ['../../styles/admin-page.css', '../../styles/admin-material.css', './accounts.css'],
 })
-export class Accounts {
+export class Accounts implements OnInit {
   private readonly accountsService = inject(AdminAccountsStateService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly searchInput$ = new Subject<void>();
 
   readonly pageSize = 5;
   readonly displayedColumns = ['name', 'email', 'type', 'status', 'view'];
@@ -38,38 +42,43 @@ export class Accounts {
   readonly pageIndex = signal(0);
   readonly loading = this.accountsService.loading;
   readonly error = this.accountsService.error;
+  readonly accounts = this.accountsService.accounts;
+  readonly total = this.accountsService.total;
 
-  readonly filteredAccounts = computed(() =>
-    this.accountsService.searchAccounts({
-      search: this.search(),
-      status: this.status(),
-      role: 'ALL',
-    }),
-  );
+  constructor() {
+    this.searchInput$
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pageIndex.set(0);
+        this.loadPage();
+      });
+  }
 
-  readonly visibleAccounts = computed(() => {
-    const start = this.pageIndex() * this.pageSize;
-    return this.filteredAccounts().slice(start, start + this.pageSize);
-  });
+  ngOnInit(): void {
+    this.loadPage();
+  }
 
   updateSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);
-    this.pageIndex.set(0);
+    this.searchInput$.next();
   }
 
   updateStatus(status: AccountStatus | 'ALL'): void {
     this.status.set(status);
     this.pageIndex.set(0);
+    this.loadPage();
   }
 
   updatePage(event: PageEvent): void {
     this.pageIndex.set(event.pageIndex);
+    this.loadPage();
   }
 
   clearFilters(): void {
     this.search.set('');
     this.status.set('ALL');
     this.pageIndex.set(0);
+    this.loadPage();
   }
 
   initial(username: string): string {
@@ -82,12 +91,24 @@ export class Accounts {
         return 'Independent';
       case 'AGENCY':
         return 'Agency';
+      case 'MEMBER':
+        return 'Member';
       default:
         return '—';
     }
   }
 
   retry(): void {
-    this.accountsService.load(true);
+    this.loadPage();
+  }
+
+  private loadPage(): void {
+    this.accountsService.loadPage({
+      search: this.search(),
+      status: this.status(),
+      role: 'ALL',
+      page: this.pageIndex(),
+      size: this.pageSize,
+    });
   }
 }

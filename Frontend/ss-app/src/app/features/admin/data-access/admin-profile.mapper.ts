@@ -5,6 +5,7 @@ import {
   AdminProfilePhotoDto,
   AdminProfileStatusAuditDto,
   AdminProfileSummaryDto,
+  AdminProfileVerificationAuditDto,
 } from '../models/admin-profile.dto';
 import {
   AdminPhotoModeration,
@@ -12,6 +13,7 @@ import {
   AdminProfilePhoto,
   AdminProfileStatusAudit,
   AdminProfileSummary,
+  AdminProfileVerificationAudit,
   ApiGender,
   ApiOrientation,
 } from '../models/admin-profile.model';
@@ -75,6 +77,19 @@ export function toAdminProfilePhoto(dto: AdminProfilePhotoDto): AdminProfilePhot
 export function toAdminProfileStatusAudit(
   dto: AdminProfileStatusAuditDto,
 ): AdminProfileStatusAudit {
+  return {
+    id: String(dto.id),
+    changedBy: dto.changedBy,
+    previousStatus: dto.previousStatus,
+    newStatus: dto.newStatus,
+    reason: dto.reason,
+    changedAt: dto.changedAt,
+  };
+}
+
+export function toAdminProfileVerificationAudit(
+  dto: AdminProfileVerificationAuditDto,
+): AdminProfileVerificationAudit {
   return {
     id: String(dto.id),
     changedBy: dto.changedBy,

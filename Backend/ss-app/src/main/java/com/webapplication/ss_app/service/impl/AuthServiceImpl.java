@@ -9,23 +9,32 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.webapplication.ss_app.dtos.enums.Role;
 import com.webapplication.ss_app.dtos.enums.ProfileStatus;
+import com.webapplication.ss_app.dtos.enums.AccountType;
 import com.webapplication.ss_app.dtos.request.UserRequest;
 import com.webapplication.ss_app.dtos.response.EmailValidationResponse;
 import com.webapplication.ss_app.dtos.response.LoginResponse;
 import com.webapplication.ss_app.dtos.response.MessageResponse;
 import com.webapplication.ss_app.entity.Account;
+import com.webapplication.ss_app.entity.MemberPreference;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.AccountDeactivatedException;
 import com.webapplication.ss_app.exception.BadCredentialsException;
+import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.exception.EmailAlreadyExistsException;
 import com.webapplication.ss_app.exception.EmailNotVerifiedException;
 import com.webapplication.ss_app.exception.InvalidCredentialsException;
 import com.webapplication.ss_app.exception.InvalidTokenException;
 import com.webapplication.ss_app.repositories.interfaz.AccountRepository;
+import com.webapplication.ss_app.repositories.interfaz.MemberPreferenceRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfileStatusAuditRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfileVerificationAuditRepository;
+import com.webapplication.ss_app.repositories.interfaz.RefreshTokenRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 import com.webapplication.ss_app.security.JwtUtil;
+import com.webapplication.ss_app.security.LoginAttemptService;
+import com.webapplication.ss_app.security.PasswordPolicy;
 import com.webapplication.ss_app.service.interfaz.AuthService;
 import com.webapplication.ss_app.service.interfaz.EmailService;
 import com.webapplication.ss_app.util.ServiceUtils;
@@ -40,11 +49,19 @@ public class AuthServiceImpl implements AuthService {
 
 	private final AccountRepository accountRepository;
 
+	private final MemberPreferenceRepository memberPreferenceRepository;
+
 	private final ProfileRepository profileRepository;
 
 	private final RefreshTokenService refreshTokenService;
 
 	private final EmailService emailService;
+
+	private final RefreshTokenRepository refreshTokenRepository;
+
+	private final ProfileStatusAuditRepository profileStatusAuditRepository;
+
+	private final ProfileVerificationAuditRepository profileVerificationAuditRepository;
 
 	private final PasswordEncoder passwordEncoder;
 
@@ -52,12 +69,16 @@ public class AuthServiceImpl implements AuthService {
 
 	private final ServiceUtils serviceUtils;
 
+	private final LoginAttemptService loginAttemptService;
+
 	@Override
 	@Transactional
 	public LoginResponse signup(UserRequest userRequest) {
 		if (userRepository.existsByEmail(userRequest.getEmail())) {
 			throw new EmailAlreadyExistsException("Email already exists");
 		}
+
+		PasswordPolicy.validate(userRequest.getPassword());
 
 		User user = new User();
 		user.setEmail(userRequest.getEmail());
@@ -77,12 +98,26 @@ public class AuthServiceImpl implements AuthService {
 
 		accountRepository.save(account);
 
-		Profile profile = new Profile();
-		profile.setAccount(account);
-		profile.setProfileName(userRequest.getUserName());
-		profile.setStatus(ProfileStatus.DRAFT);
-		profile.setCity("Medellín");
-		profileRepository.save(profile);
+		Profile profile = null;
+
+		if (userRequest.getAccountType() == AccountType.MEMBER) {
+			if (userRequest.getIdentity() == null || userRequest.getPreference() == null) {
+				throw new BusinessRuleException("Member identity and preference are required");
+			}
+
+			MemberPreference memberPreference = new MemberPreference();
+			memberPreference.setUser(user);
+			memberPreference.setIdentity(userRequest.getIdentity());
+			memberPreference.setPreference(userRequest.getPreference());
+			memberPreferenceRepository.save(memberPreference);
+		} else {
+			profile = new Profile();
+			profile.setAccount(account);
+			profile.setProfileName(userRequest.getUserName());
+			profile.setStatus(ProfileStatus.DRAFT);
+			profile.setCity("Medellín");
+			profileRepository.save(profile);
+		}
 
 		emailService.sendVerificationEmail(userRequest.getEmail(), verificationToken);
 
@@ -95,8 +130,14 @@ public class AuthServiceImpl implements AuthService {
 	@Override
 	@Transactional
 	public LoginResponse login(String email, String password) {
-		User user = userRepository.findByEmail(email).filter(u -> passwordEncoder.matches(password, u.getPassword()))
-				.orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+		loginAttemptService.assertNotBlocked(email);
+
+		User user = userRepository.findByEmail(email).orElse(null);
+
+		if (user == null || !passwordEncoder.matches(password, user.getPassword())) {
+			loginAttemptService.recordFailure(email);
+			throw new BadCredentialsException("Invalid email or password");
+		}
 
 		if (!user.isEnabled()) {
 			throw new AccountDeactivatedException(
@@ -107,6 +148,8 @@ public class AuthServiceImpl implements AuthService {
 			throw new EmailNotVerifiedException(
 					"Please verify your email address before logging in. Check your inbox for the verification link");
 		}
+
+		loginAttemptService.recordSuccess(email);
 
 		user.setLastLoginAt(Instant.now());
 		userRepository.save(user);
@@ -177,6 +220,8 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	public MessageResponse resetPassword(String token, String newPassword) {
+		PasswordPolicy.validate(newPassword);
+
 		User user = userRepository.findByPasswordResetToken(token)
 				.orElseThrow(() -> new InvalidTokenException("Invalid or expired reset token"));
 
@@ -195,6 +240,8 @@ public class AuthServiceImpl implements AuthService {
 
 	@Override
 	public MessageResponse changePassword(String email, String currentPassword, String newPassword) {
+		PasswordPolicy.validate(newPassword);
+
 		User user = serviceUtils.getUserByEmailOrThrow(email);
 
 		if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
@@ -237,14 +284,41 @@ public class AuthServiceImpl implements AuthService {
 		return new MessageResponse("Logged out successfully");
 	}
 
+	@Override
+	@Transactional
+	public MessageResponse deleteAccount(String email) {
+		User user = serviceUtils.getUserByEmailOrThrow(email);
+		Account account = user.getAccount();
+
+		if (account == null) {
+			userRepository.delete(user);
+			return new MessageResponse("Account deleted successfully");
+		}
+
+		var profileIds = account.getProfiles().stream().map(Profile::getId).toList();
+		if (!profileIds.isEmpty()) {
+			profileStatusAuditRepository.deleteByProfile_IdIn(profileIds);
+			profileVerificationAuditRepository.deleteByProfile_IdIn(profileIds);
+		}
+
+		refreshTokenRepository.deleteByUser(user);
+		memberPreferenceRepository.deleteByUser(user);
+		accountRepository.delete(account);
+
+		return new MessageResponse("Account deleted successfully");
+	}
+
 	private LoginResponse toLoginResponse(User user, Profile profile, String token, String refreshToken) {
+		boolean isMember = user.getAccount() != null
+				&& user.getAccount().getType() == AccountType.MEMBER;
+
 		return LoginResponse.builder()
 				.token(token)
 				.email(user.getEmail())
 				.fullName(user.getAccount() != null ? user.getAccount().getUserName() : null)
 				.role(user.getRole().name())
 				.profileId(profile != null ? profile.getId() : null)
-				.profileComplete(profile != null && profile.getCompletedAt() != null)
+				.profileComplete(isMember || (profile != null && profile.getCompletedAt() != null))
 				.emailVerified(user.isEmailVerified())
 				.accountType(user.getAccount() != null ? user.getAccount().getType() : null)
 				.refreshToken(refreshToken)

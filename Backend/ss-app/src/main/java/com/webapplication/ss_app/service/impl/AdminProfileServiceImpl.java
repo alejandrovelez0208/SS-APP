@@ -22,17 +22,20 @@ import com.webapplication.ss_app.dtos.response.AdminProfilePageDto;
 import com.webapplication.ss_app.dtos.response.AdminProfilePhotoDto;
 import com.webapplication.ss_app.dtos.response.AdminProfileStatusAuditDto;
 import com.webapplication.ss_app.dtos.response.AdminProfileSummaryDto;
+import com.webapplication.ss_app.dtos.response.AdminProfileVerificationAuditDto;
 import com.webapplication.ss_app.entity.Account;
 import com.webapplication.ss_app.entity.Catalog;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.ProfilePhoto;
 import com.webapplication.ss_app.entity.ProfileStatusAudit;
+import com.webapplication.ss_app.entity.ProfileVerificationAudit;
 import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.exception.InvalidProfileStatusException;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileStatusAuditRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfileVerificationAuditRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository.ProfileCollectionCounts;
 import com.webapplication.ss_app.service.interfaz.AdminProfileService;
 
@@ -45,6 +48,8 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 	private final ProfileRepository profileRepository;
 
 	private final ProfileStatusAuditRepository statusAuditRepository;
+
+	private final ProfileVerificationAuditRepository verificationAuditRepository;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -217,6 +222,66 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 
 	private AdminProfileStatusAuditDto toStatusAuditDto(ProfileStatusAudit audit) {
 		return AdminProfileStatusAuditDto.builder()
+				.id(audit.getId())
+				.changedBy(audit.getChangedBy())
+				.previousStatus(audit.getPreviousStatus())
+				.newStatus(audit.getNewStatus())
+				.reason(audit.getReason())
+				.changedAt(audit.getChangedAt())
+				.build();
+	}
+
+	@Override
+	@Transactional
+	public AdminProfileSummaryDto updateVerification(Long id, VerificationStatus status, String reason,
+			String changedBy) {
+		if (status != VerificationStatus.VERIFIED && status != VerificationStatus.REJECTED) {
+			throw new BusinessRuleException("Only VERIFIED or REJECTED verification statuses are allowed");
+		}
+
+		Profile profile = profileRepository.findByIdWithAccountAndPhotos(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Profile not found: " + id));
+
+		VerificationStatus previousStatus = profile.getVerificationStatus();
+
+		if (previousStatus == status) {
+			return toSummary(profile, countsFor(id));
+		}
+
+		profile.setVerificationStatus(status);
+
+		if (status == VerificationStatus.REJECTED
+				&& (profile.getStatus() == ProfileStatus.ACTIVE || profile.getStatus() == ProfileStatus.PAUSED)) {
+			profile.setStatus(ProfileStatus.INACTIVE);
+		}
+
+		profileRepository.save(profile);
+
+		verificationAuditRepository.save(ProfileVerificationAudit.builder()
+				.profile(profile)
+				.changedBy(changedBy)
+				.previousStatus(previousStatus)
+				.newStatus(status)
+				.reason(isBlank(reason) ? null : reason.trim())
+				.build());
+
+		return toSummary(profile, countsFor(id));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<AdminProfileVerificationAuditDto> getVerificationHistory(Long id) {
+		if (!profileRepository.existsById(id)) {
+			throw new ResourceNotFoundException("Profile not found: " + id);
+		}
+
+		return verificationAuditRepository.findByProfile_IdOrderByChangedAtDesc(id).stream()
+				.map(this::toVerificationAuditDto)
+				.toList();
+	}
+
+	private AdminProfileVerificationAuditDto toVerificationAuditDto(ProfileVerificationAudit audit) {
+		return AdminProfileVerificationAuditDto.builder()
 				.id(audit.getId())
 				.changedBy(audit.getChangedBy())
 				.previousStatus(audit.getPreviousStatus())

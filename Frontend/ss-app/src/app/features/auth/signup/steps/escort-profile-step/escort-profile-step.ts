@@ -15,9 +15,9 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
 import { EMPTY, map, Observable, startWith } from 'rxjs';
 import { NotificationService } from '@shared/services/notification/notification.service';
+import { AuthSessionService } from '@core/auth/auth-session.service';
 import { StepActions } from '@shared/components/step-actions/step-actions';
 import { CatalogItem, CatalogType } from '@shared/models/catalog.model';
 import { City, InternationalCodePhone, Nationality } from '@shared/models/escort.model';
@@ -54,14 +54,14 @@ import { ServicesStep } from './sections/services/services-step';
 })
 export class EscortProfileStep {
   @Input() escortProfileform!: FormGroup;
-  @Input() accountType = 'escort';
+  @Input() accountType = 'independent';
   @Output() backToProfileType = new EventEmitter<void>();
 
   private readonly dataService = inject(StaticDataService);
   private readonly catalogOptions = inject(SignupCatalogStateService);
   private readonly signupAccount = inject(SignupAccountService);
   private readonly notification = inject(NotificationService);
-  private readonly router = inject(Router);
+  private readonly session = inject(AuthSessionService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   nationalities: Nationality[] = [];
@@ -144,7 +144,7 @@ export class EscortProfileStep {
     this.signupAccount.complete(this.escortProfileform).subscribe({
       next: () => {
         this.notification.success('Registration complete.');
-        void this.router.navigate(['/panel/overview']);
+        this.session.finishSignup();
       },
       error: (error: unknown) => {
         console.error('Error completing registration', error);

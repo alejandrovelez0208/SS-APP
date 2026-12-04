@@ -18,7 +18,7 @@ export type AccountStatus = 'ACTIVE' | 'INACTIVE';
 
 export type ApiAccountStatus = 'ACTIVE' | 'SUSPENDED';
 
-export type AccountType = 'INDEPENDENT' | 'AGENCY';
+export type AccountType = 'INDEPENDENT' | 'AGENCY' | 'MEMBER';
 
 /**
  * Fila que devuelve el directorio (GET /api/users/get-all).
@@ -74,6 +74,17 @@ export interface AccountFilters {
   search: string;
   status: AccountStatus | 'ALL';
   role: AccountRole | 'ALL';
+}
+
+export interface AccountPageQuery extends AccountFilters {
+  page: number;
+  size: number;
+}
+
+export interface UserOverview {
+  total: number;
+  active: number;
+  inactive: number;
 }
 
 export function canChangeAccountStatus(account: Pick<DirectoryRow, 'role'>): boolean {

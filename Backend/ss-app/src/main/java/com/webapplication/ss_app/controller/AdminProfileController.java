@@ -21,11 +21,13 @@ import com.webapplication.ss_app.dtos.enums.ProfileStatus;
 import com.webapplication.ss_app.dtos.enums.VerificationStatus;
 import com.webapplication.ss_app.dtos.request.AdminProfileBulkStatusRequest;
 import com.webapplication.ss_app.dtos.request.AdminProfileStatusUpdateRequest;
+import com.webapplication.ss_app.dtos.request.AdminProfileVerificationUpdateRequest;
 import com.webapplication.ss_app.dtos.response.AdminProfileDetailDto;
 import com.webapplication.ss_app.dtos.response.AdminProfileBulkResultDto;
 import com.webapplication.ss_app.dtos.response.AdminProfilePageDto;
 import com.webapplication.ss_app.dtos.response.AdminProfileStatusAuditDto;
 import com.webapplication.ss_app.dtos.response.AdminProfileSummaryDto;
+import com.webapplication.ss_app.dtos.response.AdminProfileVerificationAuditDto;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.exception.InvalidProfileStatusException;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
@@ -99,5 +101,17 @@ public class AdminProfileController {
 	@GetMapping("/{id:\\d+}/status-history")
 	public ResponseEntity<List<AdminProfileStatusAuditDto>> getStatusHistory(@PathVariable Long id) {
 		return ResponseEntity.ok(adminProfileService.getStatusHistory(id));
+	}
+
+	@PatchMapping("/{id:\\d+}/verification")
+	public ResponseEntity<AdminProfileSummaryDto> updateVerification(@PathVariable Long id,
+			@Valid @RequestBody AdminProfileVerificationUpdateRequest request, Authentication authentication) {
+		return ResponseEntity.ok(adminProfileService.updateVerification(id, request.getStatus(),
+				request.getReason(), authentication.getName()));
+	}
+
+	@GetMapping("/{id:\\d+}/verification-history")
+	public ResponseEntity<List<AdminProfileVerificationAuditDto>> getVerificationHistory(@PathVariable Long id) {
+		return ResponseEntity.ok(adminProfileService.getVerificationHistory(id));
 	}
 }

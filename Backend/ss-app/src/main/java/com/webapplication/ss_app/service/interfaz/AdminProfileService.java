@@ -9,6 +9,7 @@ import com.webapplication.ss_app.dtos.response.AdminProfileDetailDto;
 import com.webapplication.ss_app.dtos.response.AdminProfilePageDto;
 import com.webapplication.ss_app.dtos.response.AdminProfileStatusAuditDto;
 import com.webapplication.ss_app.dtos.response.AdminProfileSummaryDto;
+import com.webapplication.ss_app.dtos.response.AdminProfileVerificationAuditDto;
 
 public interface AdminProfileService {
 
@@ -23,4 +24,8 @@ public interface AdminProfileService {
 	List<AdminProfileStatusAuditDto> getStatusHistory(Long id);
 
 	AdminProfileSummaryDto updateStatus(Long id, ProfileStatus status, String reason, String changedBy);
+
+	AdminProfileSummaryDto updateVerification(Long id, VerificationStatus status, String reason, String changedBy);
+
+	List<AdminProfileVerificationAuditDto> getVerificationHistory(Long id);
 }
