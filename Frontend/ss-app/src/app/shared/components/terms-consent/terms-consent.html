@@ -1,0 +1,12 @@
+@if (!accepted()) {
+  <div class="terms-banner" role="region" aria-label="Terms and privacy">
+    <p>
+      By continuing you confirm that you are 18+ and accept our
+      <a routerLink="/terms">Terms</a> and
+      <a routerLink="/privacy">Privacy Policy</a>.
+    </p>
+    <button mat-flat-button class="accept-btn" type="button" (click)="accept()">
+      Accept and continue
+    </button>
+  </div>
+}

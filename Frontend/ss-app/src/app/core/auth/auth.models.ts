@@ -5,7 +5,7 @@ export interface AuthUser {
   refreshToken?: string | null;
   email: string;
   fullName: string;
-  role: 'ADMIN' | 'USER' | 'USERS';
+  role: 'ADMIN' | 'MODERATOR' | 'USER' | 'USERS';
   profileId: number | null;
   profileComplete: boolean;
   emailVerified: boolean;

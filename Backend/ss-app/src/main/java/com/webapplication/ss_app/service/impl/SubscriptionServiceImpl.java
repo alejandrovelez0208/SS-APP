@@ -16,6 +16,7 @@ import com.webapplication.ss_app.entity.Account;
 import com.webapplication.ss_app.entity.AccountSubscription;
 import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
+import com.webapplication.ss_app.repositories.interfaz.AccountRepository;
 import com.webapplication.ss_app.repositories.interfaz.AccountSubscriptionRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 import com.webapplication.ss_app.service.interfaz.SubscriptionService;
@@ -27,6 +28,8 @@ import lombok.RequiredArgsConstructor;
 public class SubscriptionServiceImpl implements SubscriptionService {
 
 	private final AccountSubscriptionRepository subscriptionRepository;
+
+	private final AccountRepository accountRepository;
 
 	private final UserRepository userRepository;
 
@@ -59,6 +62,32 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 	@Transactional(readOnly = true)
 	public int maxProfilesFor(Account account) {
 		return getForAccount(account).getMaxProfiles();
+	}
+
+	@Override
+	@Transactional
+	public SubscriptionDto assignPlan(Long accountId, PlanCode planCode, SubscriptionStatus status, Instant endsAt) {
+		Account account = accountRepository.findById(accountId)
+				.orElseThrow(() -> new ResourceNotFoundException("Account not found: " + accountId));
+
+		if (!planCode.supports(account.getType())) {
+			throw new com.webapplication.ss_app.exception.BusinessRuleException(
+					"Plan " + planCode + " is not valid for account type " + account.getType());
+		}
+
+		AccountSubscription subscription = subscriptionRepository.findByAccount_IdAccount(accountId)
+				.orElseGet(() -> {
+					AccountSubscription created = new AccountSubscription();
+					created.setAccount(account);
+					created.setStartsAt(Instant.now());
+					return created;
+				});
+
+		subscription.setPlanCode(planCode);
+		subscription.setStatus(status == null ? SubscriptionStatus.ACTIVE : status);
+		subscription.setEndsAt(endsAt);
+
+		return toSubscriptionDto(subscriptionRepository.save(subscription));
 	}
 
 	private SubscriptionDto defaultSubscription(Account account) {

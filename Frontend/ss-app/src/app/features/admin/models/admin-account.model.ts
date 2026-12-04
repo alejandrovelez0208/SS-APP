@@ -7,12 +7,12 @@ import {
 /**
  * Roles tal como los expone la API (enum Role del backend).
  */
-export type ApiRole = 'USER' | 'ADMIN';
+export type ApiRole = 'USER' | 'MODERATOR' | 'ADMIN';
 
 /**
  * Roles que usa la UI del panel (el backend no distingue "USERS").
  */
-export type AccountRole = 'ADMIN' | 'USERS';
+export type AccountRole = 'ADMIN' | 'MODERATOR' | 'USERS';
 
 export type AccountStatus = 'ACTIVE' | 'INACTIVE';
 

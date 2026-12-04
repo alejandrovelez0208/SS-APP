@@ -3,7 +3,7 @@
     <div class="sidebar-inner">
       <div class="sidebar-brand">
         <span>Admin Panel</span>
-        <app-role-badge role="ADMIN" />
+        <app-role-badge [role]="role()" />
       </div>
 
       <nav class="sidebar-nav" aria-label="Admin navigation">
@@ -23,6 +23,11 @@
           <mat-icon>photo_library</mat-icon>
           Photo moderation
         </a>
+        <a routerLink="/admin/reports" routerLinkActive="active" (click)="closeMenu(drawer)">
+          <mat-icon>flag</mat-icon>
+          Reports
+        </a>
+        @if (isAdmin()) {
         <a routerLink="/admin/user-control" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>manage_accounts</mat-icon>
           User Control
@@ -31,6 +36,7 @@
           <mat-icon>dns</mat-icon>
           Catalogs
         </a>
+        }
       </nav>
 
       <div class="sidebar-footer">
@@ -52,7 +58,7 @@
         <mat-icon>menu</mat-icon>
       </button>
       <span>Admin Panel</span>
-      <app-role-badge role="ADMIN" />
+      <app-role-badge [role]="role()" />
     </header>
 
     <main class="admin-content">

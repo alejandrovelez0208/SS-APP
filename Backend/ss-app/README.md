@@ -68,6 +68,8 @@ For Gmail use an **App Password**, not the normal account password. If `MAIL_USE
 **03-12-2026**: Image dimension validation and R2 cleanup on photo removal added.
 **03-12-2026**: Subscription plans, account subscriptions, profile limits and multi-profile agency endpoints added.
 **03-12-2026**: Email outbox with scheduled retries and log fallback added.
+**04-12-2026**: Auth validation/normalization, global error handlers, admin subscription assignment and admin PUT/DELETE protection added.
+**04-12-2026**: Moderator role, profile reports, report queue and per-user profile blocking added.
 **03-12-2026**: Auth, profile, catalog and admin profile tests added; admin endpoints covered with MockMvc and role checks.
 **02-12-2026**: Admin profile pagination endpoint and overview metrics implemented.
 **02-12-2026**: Admin profile detail, status transitions and `complete` flag implemented.
