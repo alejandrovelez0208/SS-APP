@@ -16,6 +16,7 @@ import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.repositories.interfaz.ProfileReportRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.service.interfaz.ReportService;
+import com.webapplication.ss_app.service.interfaz.ModerationAuditService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -26,6 +27,8 @@ public class ReportServiceImpl implements ReportService {
 	private final ProfileReportRepository reportRepository;
 
 	private final ProfileRepository profileRepository;
+
+	private final ModerationAuditService moderationAuditService;
 
 	@Override
 	@Transactional
@@ -66,6 +69,9 @@ public class ReportServiceImpl implements ReportService {
 			profile.setStatus(ProfileStatus.INACTIVE);
 			profileRepository.save(profile);
 		}
+
+		moderationAuditService.record(reviewedBy, "REPORT_REVIEW", "REPORT", String.valueOf(id),
+				status + (hideProfile ? " (profile hidden)" : ""));
 
 		return toDto(reportRepository.save(report));
 	}

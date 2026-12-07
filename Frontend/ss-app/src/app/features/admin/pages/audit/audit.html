@@ -1,0 +1,81 @@
+<header class="page-header">
+  <div>
+    <h1>Moderation audit</h1>
+    <p class="page-description">Every moderation action with actor, target and timestamp.</p>
+  </div>
+</header>
+
+<div class="toolbar audit-toolbar">
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Action</mat-label>
+    <mat-select [value]="action()" (valueChange)="updateAction($event)">
+      @for (option of actions; track option) {
+        <mat-option [value]="option">{{ option }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Target type</mat-label>
+    <mat-select [value]="targetType()" (valueChange)="updateTargetType($event)">
+      @for (option of targetTypes; track option) {
+        <mat-option [value]="option">{{ option }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="search-field">
+    <mat-label>Actor email</mat-label>
+    <input matInput [value]="actor()" (input)="updateActor($event)" placeholder="admin@..." />
+    <mat-icon matPrefix>person</mat-icon>
+  </mat-form-field>
+</div>
+
+@if (loading()) {
+<section class="data-panel empty-state"><p>Loading audit…</p></section>
+} @else if (error()) {
+<section class="data-panel empty-state">
+  <p>{{ error() }}</p>
+  <button mat-stroked-button class="text-button" type="button" (click)="retry()">Retry</button>
+</section>
+} @else if (rows().length > 0) {
+<section class="data-panel">
+  <table mat-table class="account-table" [dataSource]="rows()">
+    <ng-container matColumnDef="createdAt">
+      <th mat-header-cell *matHeaderCellDef>Date</th>
+      <td mat-cell *matCellDef="let row">{{ row.createdAt | date: 'short' }}</td>
+    </ng-container>
+    <ng-container matColumnDef="actorEmail">
+      <th mat-header-cell *matHeaderCellDef>Actor</th>
+      <td mat-cell *matCellDef="let row">{{ row.actorEmail }}</td>
+    </ng-container>
+    <ng-container matColumnDef="action">
+      <th mat-header-cell *matHeaderCellDef>Action</th>
+      <td mat-cell *matCellDef="let row">{{ row.action }}</td>
+    </ng-container>
+    <ng-container matColumnDef="target">
+      <th mat-header-cell *matHeaderCellDef>Target</th>
+      <td mat-cell *matCellDef="let row">{{ row.targetType }} #{{ row.targetId }}</td>
+    </ng-container>
+    <ng-container matColumnDef="details">
+      <th mat-header-cell *matHeaderCellDef>Details</th>
+      <td mat-cell *matCellDef="let row">{{ row.details }}</td>
+    </ng-container>
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+  </table>
+  <mat-paginator
+    class="account-paginator"
+    [length]="total()"
+    [pageSize]="pageSize"
+    [pageIndex]="pageIndex()"
+    [hidePageSize]="true"
+    (page)="updatePage($event)"
+  />
+</section>
+} @else {
+<section class="data-panel empty-state">
+  <mat-icon>history</mat-icon>
+  <p>No moderation actions recorded.</p>
+</section>
+}

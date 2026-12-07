@@ -1,8 +1,8 @@
-<header class="page-header">
+﻿<header class="page-header">
   <div>
     <h1>Profiles</h1>
     <p class="page-description">
-      Review every independent and agency profile and control what the public can see.
+      Review every independent and studio profile and control what the public can see.
     </p>
   </div>
 
@@ -14,7 +14,7 @@
     (click)="exportCsv()"
   >
     <mat-icon>download</mat-icon>
-    {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+    {{ exporting() ? 'Exportingâ€¦' : 'Export CSV' }}
   </button>
 </header>
 
@@ -106,7 +106,7 @@
 @if (loading()) {
 <section class="data-panel empty-state">
   <mat-icon>hourglass_empty</mat-icon>
-  <p>Loading profiles…</p>
+  <p>Loading profilesâ€¦</p>
 </section>
 } @else if (error()) {
 <section class="data-panel empty-state">

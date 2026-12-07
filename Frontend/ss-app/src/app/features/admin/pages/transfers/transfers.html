@@ -1,0 +1,95 @@
+<header class="page-header">
+  <div>
+    <h1>Profile transfers</h1>
+    <p class="page-description">
+      Requests to move a profile between accounts. Escalated cases need an administrator.
+    </p>
+  </div>
+</header>
+
+<div class="toolbar">
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Status</mat-label>
+    <mat-select [value]="status()" (valueChange)="updateStatus($event)">
+      @for (option of statuses; track option) {
+        <mat-option [value]="option">{{ option }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <button mat-stroked-button class="text-button" type="button" (click)="retry()">
+    <mat-icon>refresh</mat-icon>
+    Refresh
+  </button>
+</div>
+
+@if (loading()) {
+<section class="data-panel empty-state"><p>Loading transfers…</p></section>
+} @else if (error()) {
+<section class="data-panel empty-state">
+  <p>{{ error() }}</p>
+  <button mat-stroked-button class="text-button" type="button" (click)="retry()">Retry</button>
+</section>
+} @else if (rows().length > 0) {
+<section class="data-panel transfer-list">
+  @for (transfer of rows(); track transfer.id) {
+    <article class="transfer-item">
+      <div class="transfer-header">
+        <a [routerLink]="['/admin/profiles', transfer.profileId]" class="transfer-profile">
+          {{ transfer.profileName }}
+        </a>
+        <span [class]="'transfer-status status-' + transfer.status.toLowerCase()">
+          {{ transfer.status }}
+        </span>
+      </div>
+
+      <p class="transfer-meta">
+        {{ transfer.fromAccountName }} ({{ transfer.fromAccountEmail }}) →
+        {{ transfer.toAccountName }} ({{ transfer.toAccountEmail }}) ·
+        {{ transfer.createdAt | date: 'short' }}
+      </p>
+
+      @if (transfer.reason) {
+        <p class="transfer-details">{{ transfer.reason }}</p>
+      }
+
+      @if (isOpen(transfer)) {
+        <div class="transfer-actions">
+          <button
+            mat-stroked-button
+            class="text-button"
+            type="button"
+            [disabled]="busy()"
+            (click)="decide(transfer, false)"
+          >
+            Reject
+          </button>
+          <button
+            mat-flat-button
+            class="action-button"
+            type="button"
+            [disabled]="busy()"
+            (click)="decide(transfer, true)"
+          >
+            Approve
+          </button>
+        </div>
+      }
+    </article>
+  }
+</section>
+
+<mat-paginator
+  class="account-paginator"
+  [length]="total()"
+  [pageSize]="pageSize"
+  [pageIndex]="pageIndex()"
+  [hidePageSize]="true"
+  (page)="updatePage($event)"
+/>
+} @else {
+<section class="data-panel empty-state">
+  <mat-icon>swap_horiz</mat-icon>
+  <p>No transfer requests for this filter.</p>
+</section>
+}

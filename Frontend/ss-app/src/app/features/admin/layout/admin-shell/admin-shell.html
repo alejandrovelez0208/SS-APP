@@ -23,9 +23,25 @@
           <mat-icon>photo_library</mat-icon>
           Photo moderation
         </a>
+        <a routerLink="/admin/verifications" routerLinkActive="active" (click)="closeMenu(drawer)">
+          <mat-icon>verified_user</mat-icon>
+          Verifications
+        </a>
+        <a routerLink="/admin/transfers" routerLinkActive="active" (click)="closeMenu(drawer)">
+          <mat-icon>swap_horiz</mat-icon>
+          Transfers
+        </a>
         <a routerLink="/admin/reports" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>flag</mat-icon>
           Reports
+        </a>
+        <a routerLink="/admin/settings" routerLinkActive="active" (click)="closeMenu(drawer)">
+          <mat-icon>manage_accounts</mat-icon>
+          My account
+        </a>
+        <a routerLink="/admin/audit" routerLinkActive="active" (click)="closeMenu(drawer)">
+          <mat-icon>history</mat-icon>
+          Audit
         </a>
         @if (isAdmin()) {
         <a routerLink="/admin/user-control" routerLinkActive="active" (click)="closeMenu(drawer)">

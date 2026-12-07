@@ -24,6 +24,19 @@
   font-size: clamp(30px, 4vw, 46px);
 }
 
+.profile-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .profile-hero p {
   margin: 10px 0;
   color: var(--gray);

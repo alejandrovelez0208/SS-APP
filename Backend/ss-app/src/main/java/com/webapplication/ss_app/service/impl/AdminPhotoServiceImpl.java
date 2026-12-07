@@ -13,6 +13,7 @@ import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.repositories.interfaz.ProfilePhotoRepository;
 import com.webapplication.ss_app.service.interfaz.AdminPhotoService;
+import com.webapplication.ss_app.service.interfaz.ModerationAuditService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +22,8 @@ import lombok.RequiredArgsConstructor;
 public class AdminPhotoServiceImpl implements AdminPhotoService {
 
 	private final ProfilePhotoRepository profilePhotoRepository;
+
+	private final ModerationAuditService moderationAuditService;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -34,7 +37,8 @@ public class AdminPhotoServiceImpl implements AdminPhotoService {
 
 	@Override
 	@Transactional
-	public AdminPhotoModerationDto updateModeration(Long id, ModerationStatus status, String reason) {
+	public AdminPhotoModerationDto updateModeration(Long id, ModerationStatus status, String reason,
+			String changedBy) {
 		if (status == ModerationStatus.PENDING) {
 			throw new BusinessRuleException("Moderation must be APPROVED or REJECTED");
 		}
@@ -45,7 +49,10 @@ public class AdminPhotoServiceImpl implements AdminPhotoService {
 		photo.setModerationStatus(status);
 		photo.setRejectionReason(status == ModerationStatus.REJECTED ? reason : null);
 
-		return toDto(profilePhotoRepository.save(photo));
+		AdminPhotoModerationDto dto = toDto(profilePhotoRepository.save(photo));
+		moderationAuditService.record(changedBy, "PHOTO_MODERATION", "PHOTO", String.valueOf(id),
+				status + (reason == null || reason.isBlank() ? "" : ": " + reason));
+		return dto;
 	}
 
 	private AdminPhotoModerationDto toDto(ProfilePhoto photo) {

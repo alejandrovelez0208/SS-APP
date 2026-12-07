@@ -57,6 +57,10 @@ public class SecurityConfig {
 	private static final String[] ADMIN_WRITE_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**",
 			"/api/images/upload", "/api/users/**", "/api/admin/**" };
 
+	// ---- Públicos: webhook firmado del proveedor de verificación ----
+	private static final String[] PUBLIC_PROVIDER_WEBHOOK_ENDPOINTS = {
+			"/api/verification/provider/didit/webhook" };
+
 	// ---- Públicos: documentación OpenAPI (se deshabilita por configuración en producción) ----
 	private static final String[] PUBLIC_DOCS_ENDPOINTS = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html" };
 
@@ -68,7 +72,9 @@ public class SecurityConfig {
 
 	// ---- Moderación: ADMIN y MODERATOR ----
 	private static final String[] MODERATION_ENDPOINTS = { "/api/admin/profiles", "/api/admin/profiles/**",
-			"/api/admin/photos", "/api/admin/photos/**", "/api/admin/reports", "/api/admin/reports/**" };
+			"/api/admin/photos", "/api/admin/photos/**", "/api/admin/reports", "/api/admin/reports/**",
+			"/api/admin/verifications", "/api/admin/verifications/**", "/api/admin/profile-transfers",
+			"/api/admin/profile-transfers/**", "/api/admin/audit", "/api/admin/audit/**" };
 
 	// ---- Observabilidad: health público, métricas solo ADMIN ----
 	private static final String[] PUBLIC_HEALTH_ENDPOINTS = { "/actuator/health" };
@@ -87,6 +93,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, PUBLIC_DOCS_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.POST, PUBLIC_REPORT_ENDPOINTS).permitAll()
+				.requestMatchers(HttpMethod.POST, PUBLIC_PROVIDER_WEBHOOK_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_HEALTH_ENDPOINTS).permitAll()
 				.requestMatchers("/error").permitAll()
 				.requestMatchers(MODERATION_ENDPOINTS).hasAnyRole("ADMIN", "MODERATOR")

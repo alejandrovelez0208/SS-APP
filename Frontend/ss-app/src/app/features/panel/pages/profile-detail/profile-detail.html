@@ -1,4 +1,4 @@
-@if (profile(); as current) {
+﻿@if (profile(); as current) {
 <header class="page-header">
   <div class="detail-title">
     <a mat-icon-button routerLink="/panel/profiles" aria-label="Back to profiles">
@@ -7,7 +7,7 @@
     <div>
       <h1>{{ current.profileName }}</h1>
       <p class="page-description">
-        {{ isAgency() ? 'Agency profile' : 'Your public profile' }} · Updated
+        {{ isAgency() ? 'Studio profile' : 'Your public profile' }} Â· Updated
         {{ current.updatedAt | slice: 0:10 }}
       </p>
     </div>
@@ -21,7 +21,7 @@
     </button>
     <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="save()">
       <mat-icon>save</mat-icon>
-      {{ saving() ? 'Saving…' : 'Save changes' }}
+      {{ saving() ? 'Savingâ€¦' : 'Save changes' }}
     </button>
   </div>
 </header>
@@ -29,10 +29,10 @@
 <section class="verification-note">
   <mat-icon>verified_user</mat-icon>
   <div>
-    <strong>Identity verification — Coming soon</strong>
+    <strong>Identity verification</strong>
     <span>
-      Age verification is handled once at account level, never per profile.
-      Current status: {{ current.verificationStatus }}.
+      Each profile verifies the person who appears in it. Current status:
+      {{ current.verificationStatus }}. Manage consent and transfers in the Privacy tab.
     </span>
   </div>
 </section>
@@ -135,19 +135,19 @@
       <mat-form-field appearance="outline" class="form-field">
         <mat-label>Headline</mat-label>
         <input matInput [formControl]="form.controls.headline" maxlength="80" />
-        <mat-hint align="end">{{ form.controls.headline.value.length }}/80 · Recommended</mat-hint>
+        <mat-hint align="end">{{ form.controls.headline.value.length }}/80 Â· Recommended</mat-hint>
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="form-field">
         <mat-label>Short description</mat-label>
         <textarea matInput rows="3" [formControl]="form.controls.aboutShort" maxlength="280"></textarea>
-        <mat-hint align="end">{{ form.controls.aboutShort.value.length }}/280 · Recommended</mat-hint>
+        <mat-hint align="end">{{ form.controls.aboutShort.value.length }}/280 Â· Recommended</mat-hint>
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="form-field">
         <mat-label>About me</mat-label>
         <textarea matInput rows="6" [formControl]="form.controls.aboutLong" maxlength="1500"></textarea>
-        <mat-hint align="end">{{ form.controls.aboutLong.value.length }}/1500 · Recommended</mat-hint>
+        <mat-hint align="end">{{ form.controls.aboutLong.value.length }}/1500 Â· Recommended</mat-hint>
       </mat-form-field>
 
       <h3 class="section-title">Measurements (optional)</h3>
@@ -347,10 +347,135 @@
       </div>
     </div>
   </mat-tab>
+
+  <!-- PRIVACY / CONSENT / TRANSFER -->
+  <mat-tab label="Privacy">
+    <div class="tab-body">
+      <div class="privacy-section">
+        <h3 class="section-title">Consent and verification</h3>
+        <p class="field-hint">Current verification status: {{ current.verificationStatus }}.</p>
+        <p class="field-hint">
+          Revoking consent hides this profile immediately and requires a new identity
+          verification before it can be published again.
+        </p>
+        <button
+          mat-stroked-button
+          class="btn-ghost"
+          type="button"
+          [disabled]="privacyBusy()"
+          (click)="revokeConsent()"
+        >
+          <mat-icon>shield</mat-icon>
+          Revoke consent
+        </button>
+      </div>
+
+      <div class="privacy-section">
+        <h3 class="section-title">Move this profile to my account</h3>
+        <p class="field-hint">
+          Only verified profiles can be transferred. The account that manages it today
+          must approve the request.
+        </p>
+
+        <mat-form-field appearance="outline" class="form-field">
+          <mat-label>Why are you moving it?</mat-label>
+          <textarea
+            matInput
+            rows="2"
+            [value]="transferReason()"
+            (input)="transferReason.set($any($event.target).value)"
+          ></textarea>
+        </mat-form-field>
+
+        <button
+          mat-flat-button
+          class="btn-primary"
+          type="button"
+          [disabled]="privacyBusy() || current.verificationStatus !== verificationStatus.VERIFIED"
+          (click)="requestTransfer()"
+        >
+          <mat-icon>swap_horiz</mat-icon>
+          Request transfer
+        </button>
+
+        @if (profileTransfers().length > 0) {
+        <ul class="transfer-list">
+          @for (transfer of profileTransfers(); track transfer.id) {
+          <li>
+            <span [class]="'transfer-status status-' + transfer.status.toLowerCase()">
+              {{ transfer.status }}
+            </span>
+            <span class="transfer-meta">
+              to {{ transfer.toAccountName }} Â· {{ transfer.createdAt | slice: 0:10 }}
+            </span>
+            @if (transfer.status === 'REJECTED') {
+            <button mat-stroked-button class="btn-ghost" type="button" (click)="escalateTransfer(transfer)">
+              Escalate
+            </button>
+            }
+          </li>
+          }
+        </ul>
+        }
+      </div>
+
+      <div class="privacy-section">
+        <h3 class="section-title">Incoming transfer requests</h3>
+
+        @if (transfersIn().length > 0) {
+        <ul class="transfer-list">
+          @for (transfer of transfersIn(); track transfer.id) {
+          <li>
+            <div>
+              <strong>{{ transfer.profileName }}</strong>
+              <span class="transfer-meta">
+                to {{ transfer.toAccountName }} ({{ transfer.toAccountEmail }}) Â·
+                {{ transfer.createdAt | slice: 0:10 }}
+              </span>
+              @if (transfer.reason) {
+              <p class="field-hint">{{ transfer.reason }}</p>
+              }
+            </div>
+
+            @if (transfer.status === 'PENDING') {
+            <div class="transfer-actions">
+              <button
+                mat-stroked-button
+                class="btn-ghost"
+                type="button"
+                [disabled]="privacyBusy()"
+                (click)="decideTransfer(transfer, false)"
+              >
+                Reject
+              </button>
+              <button
+                mat-flat-button
+                class="btn-primary"
+                type="button"
+                [disabled]="privacyBusy()"
+                (click)="decideTransfer(transfer, true)"
+              >
+                Approve
+              </button>
+            </div>
+            } @else {
+            <span [class]="'transfer-status status-' + transfer.status.toLowerCase()">
+              {{ transfer.status }}
+            </span>
+            }
+          </li>
+          }
+        </ul>
+        } @else {
+        <p class="field-hint">No incoming transfer requests.</p>
+        }
+      </div>
+    </div>
+  </mat-tab>
 </mat-tab-group>
 } @else {
 <section class="data-panel empty-state">
   <mat-icon>hourglass_empty</mat-icon>
-  <p>Loading profile…</p>
+  <p>Loading profileâ€¦</p>
 </section>
 }

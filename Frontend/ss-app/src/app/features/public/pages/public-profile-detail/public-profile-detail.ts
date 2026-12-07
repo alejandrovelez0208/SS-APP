@@ -5,6 +5,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
+import { AuthSessionService } from '@core/auth/auth-session.service';
+import { NotificationService } from '@shared/services/notification/notification.service';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { PublicProfileApiService } from '../../data-access/public-profile-api.service';
 import { PublicProfileDetail } from '../../models/public-profile.model';
@@ -21,10 +23,13 @@ export class PublicProfileDetailPage implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
+  private readonly auth = inject(AuthSessionService);
+  private readonly notification = inject(NotificationService);
 
   readonly profile = signal<PublicProfileDetail | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  readonly canBlock = this.auth.isLoggedIn();
 
   constructor() {
     effect(() => {
@@ -57,6 +62,39 @@ export class PublicProfileDetailPage implements OnInit {
     if (id) {
       this.load(id);
     }
+  }
+
+  report(): void {
+    const profile = this.profile();
+    if (!profile) {
+      return;
+    }
+
+    const reason = window.prompt('Reason for reporting this profile', 'Inappropriate content');
+    if (!reason || !reason.trim()) {
+      return;
+    }
+
+    this.api.report(profile.id, reason.trim()).subscribe({
+      next: () => this.notification.success('Report sent. Thank you.'),
+      error: () => this.notification.error('Could not send the report.'),
+    });
+  }
+
+  block(): void {
+    const profile = this.profile();
+    if (!profile) {
+      return;
+    }
+    if (!this.auth.isLoggedIn()) {
+      this.notification.error('Sign in to block profiles.');
+      return;
+    }
+
+    this.api.block(profile.id).subscribe({
+      next: () => this.notification.success('Profile blocked.'),
+      error: () => this.notification.error('Could not block the profile.'),
+    });
   }
 
   private updateJsonLd(profile: PublicProfileDetail): void {
