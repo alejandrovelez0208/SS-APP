@@ -173,3 +173,73 @@
     align-items: stretch;
   }
 }
+
+.privacy-section {
+  padding: 8px 0 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.privacy-section:last-child {
+  border-bottom: 0;
+}
+
+.transfer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transfer-list li {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.transfer-meta {
+  color: var(--gray);
+  font-size: 13px;
+}
+
+.transfer-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--gray);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.status-pending {
+  background: rgba(240, 198, 116, 0.14);
+  color: #f0c674;
+}
+
+.status-approved {
+  background: rgba(111, 207, 151, 0.14);
+  color: #6fcf97;
+}
+
+.status-rejected {
+  background: rgba(235, 87, 87, 0.14);
+  color: #eb5757;
+}
+
+.status-escalated {
+  background: rgba(235, 87, 87, 0.12);
+  color: #eb5757;
+}
+
+.transfer-actions {
+  display: flex;
+  gap: 8px;
+}

@@ -38,6 +38,7 @@ import com.webapplication.ss_app.repositories.interfaz.ProfileStatusAuditReposit
 import com.webapplication.ss_app.repositories.interfaz.ProfileVerificationAuditRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository.ProfileCollectionCounts;
 import com.webapplication.ss_app.service.interfaz.AdminProfileService;
+import com.webapplication.ss_app.service.interfaz.ModerationAuditService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -50,6 +51,8 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 	private final ProfileStatusAuditRepository statusAuditRepository;
 
 	private final ProfileVerificationAuditRepository verificationAuditRepository;
+
+	private final ModerationAuditService moderationAuditService;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -205,6 +208,9 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 				.reason(isBlank(reason) ? null : reason.trim())
 				.build());
 
+		moderationAuditService.record(changedBy, "PROFILE_STATUS", "PROFILE", String.valueOf(id),
+				previousStatus + " -> " + status);
+
 		return toSummary(profile, countsFor(id));
 	}
 
@@ -264,6 +270,9 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 				.newStatus(status)
 				.reason(isBlank(reason) ? null : reason.trim())
 				.build());
+
+		moderationAuditService.record(changedBy, "PROFILE_VERIFICATION", "PROFILE", String.valueOf(id),
+				previousStatus + " -> " + status);
 
 		return toSummary(profile, countsFor(id));
 	}

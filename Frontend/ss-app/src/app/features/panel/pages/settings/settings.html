@@ -26,12 +26,8 @@
       <mat-icon matPrefix>mail</mat-icon>
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Password</mat-label>
-      <input matInput type="password" value="········" readonly />
-      <mat-icon matPrefix>lock</mat-icon>
-      <mat-hint>Password management — Coming soon</mat-hint>
-    </mat-form-field>
+    <h2 class="card-title">Change password</h2>
+    <app-change-password />
 
     <div class="settings-actions">
       <button mat-flat-button class="btn-primary" type="button" (click)="saveAccount()">

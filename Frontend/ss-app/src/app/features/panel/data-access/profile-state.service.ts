@@ -74,6 +74,29 @@ export class ProfileStateService {
     this.selectedProfileId.set(id);
   }
 
+  /**
+   * Recarga la cuenta conservando el perfil seleccionado. Se usa tras acciones
+   * que cambian el estado en el servidor (por ejemplo, revocar consentimiento).
+   */
+  async reload(): Promise<void> {
+    const selected = this.selectedProfileId();
+    await this.load();
+    if (selected) {
+      this.selectedProfileId.set(selected);
+    }
+  }
+
+  async addProfile(profileName: string): Promise<void> {
+    const created = await this.repository.createProfile(profileName);
+    this.accountState.update((account) => {
+      if (!account) {
+        return account;
+      }
+      return { ...account, profiles: [...account.profiles, created] };
+    });
+    this.selectedProfileId.set(created.id);
+  }
+
   async updateProfile(patch: Partial<Profile>): Promise<void> {
     const profile = this.selectedProfile();
     if (!profile) {

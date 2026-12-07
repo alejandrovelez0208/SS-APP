@@ -50,6 +50,15 @@ npm run e2e
 **03-12-2026**: Root `/` now opens the discovery home; landing moved to `/welcome` and age gate made global.
 **03-12-2026**: Subscription plans, account subscriptions and profile limits added; settings shows the current plan.
 **04-12-2026**: Moderator-aware admin shell, reports page and legal consent banner added.
+**07-12-2026**: Shared change-password form added for panel (Independent/Agency) and admin/moderator settings.
+**07-12-2026**: Public report/block actions, real legal copy and profile text moderation added.
+**07-12-2026**: Agency multi-profile UI completed with per-profile editing, photos and status.
+**07-12-2026**: Admin moderation audit page added with filters and pagination.
+**07-12-2026**: Admin verification queue added with document previews, approve, reject and escalate actions.
+**07-12-2026**: Panel privacy tab (consent revocation, transfer requests) and admin transfers page added.
+**07-12-2026**: Verification wizard in the panel and "Studio" account label added; signup E2E updated.
+**07-12-2026**: "Verify with Didit" button added to the verification wizard; redirects to the hosted flow.
+**07-12-2026**: "Refresh status" button added for pending Didit requests; age-verified indicator in history.
 **02-12-2026**: Admin profiles view implemented with list, detail, filters and server-side pagination.
 **02-12-2026**: Profile status actions connected to the API; loading, error, 404 and stale-request handling added.
 **02-12-2026**: Email verification and reset password routes implemented.

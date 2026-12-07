@@ -30,6 +30,18 @@
             }
           </span>
         </div>
+        <div class="profile-actions">
+          <button mat-stroked-button class="text-button" type="button" (click)="report()">
+            <mat-icon>flag</mat-icon>
+            Report
+          </button>
+          @if (canBlock) {
+            <button mat-stroked-button class="text-button" type="button" (click)="block()">
+              <mat-icon>block</mat-icon>
+              Block
+            </button>
+          }
+        </div>
       </header>
 
       <div class="profile-grid">

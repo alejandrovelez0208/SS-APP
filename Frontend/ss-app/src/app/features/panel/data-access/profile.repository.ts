@@ -11,6 +11,7 @@ import { Account, Profile, ProfileStatus } from '../models/profile.model';
 export abstract class ProfileRepository {
 
   abstract getAccount(): Promise<Account>;
+  abstract createProfile(profileName: string): Promise<Profile>;
   abstract updateProfile(id: string, patch: Partial<Profile>): Promise<Profile>;
   abstract setStatus(id: string, status: ProfileStatus): Promise<Profile>;
   abstract addPhoto(id: string, file: File): Promise<Profile>;

@@ -41,6 +41,7 @@ import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository.ProfileCollectionCounts;
 import com.webapplication.ss_app.repositories.interfaz.ProfileStatusAuditRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileVerificationAuditRepository;
+import com.webapplication.ss_app.service.interfaz.ModerationAuditService;
 
 @ExtendWith(MockitoExtension.class)
 class AdminProfileServiceImplTest {
@@ -54,11 +55,15 @@ class AdminProfileServiceImplTest {
 	@Mock
 	private ProfileVerificationAuditRepository verificationAuditRepository;
 
+	@Mock
+	private ModerationAuditService moderationAuditService;
+
 	private AdminProfileServiceImpl service;
 
 	@BeforeEach
 	void setUp() {
-		service = new AdminProfileServiceImpl(profileRepository, statusAuditRepository, verificationAuditRepository);
+		service = new AdminProfileServiceImpl(profileRepository, statusAuditRepository, verificationAuditRepository,
+				moderationAuditService);
 	}
 
 	@Test

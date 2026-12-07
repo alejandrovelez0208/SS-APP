@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+﻿import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -90,11 +90,11 @@ export class Accounts implements OnInit {
       case 'INDEPENDENT':
         return 'Independent';
       case 'AGENCY':
-        return 'Agency';
+        return 'Studio';
       case 'MEMBER':
         return 'Member';
       default:
-        return '—';
+        return 'â€”';
     }
   }
 

@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -39,8 +40,8 @@ public class AdminPhotoController {
 
 	@PatchMapping("/{id:\\d+}/moderation")
 	public ResponseEntity<AdminPhotoModerationDto> updateModeration(@PathVariable Long id,
-			@Valid @RequestBody AdminPhotoModerationRequest request) {
-		return ResponseEntity
-				.ok(adminPhotoService.updateModeration(id, request.getStatus(), request.getReason()));
+			@Valid @RequestBody AdminPhotoModerationRequest request, Authentication authentication) {
+		return ResponseEntity.ok(adminPhotoService.updateModeration(id, request.getStatus(), request.getReason(),
+				authentication.getName()));
 	}
 }
