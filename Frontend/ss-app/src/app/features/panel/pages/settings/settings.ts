@@ -12,10 +12,12 @@ import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { ProfileStateService } from '../../data-access/profile-state.service';
 import { Subscription, SubscriptionApiService } from '../../data-access/subscription-api.service';
+import { ChangePassword } from '@shared/components/change-password/change-password';
 
 @Component({
   selector: 'app-panel-settings',
   imports: [
+    ChangePassword,
     CurrencyPipe,
     MatButtonModule,
     MatFormFieldModule,

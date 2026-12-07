@@ -60,4 +60,22 @@ export class PublicProfileApiService {
       .get<PublicProfileDetailDto>(`${this.apiUrl}/${id}`)
       .pipe(map(toPublicProfileDetail));
   }
+
+  report(id: string, reason: string, details?: string): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/${id}/report`, { reason, details });
+  }
+
+  block(id: string): Observable<unknown> {
+    return this.http.post(`${environment.apiUrl}profiles/${id}/block`, {});
+  }
+
+  unblock(id: string): Observable<unknown> {
+    return this.http.delete(`${environment.apiUrl}profiles/${id}/block`);
+  }
+
+  getBlockedIds(): Observable<string[]> {
+    return this.http.get<number[]>(`${environment.apiUrl}profiles/blocked`).pipe(
+      map((ids) => ids.map(String)),
+    );
+  }
 }

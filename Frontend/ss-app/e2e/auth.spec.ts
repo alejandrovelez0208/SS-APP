@@ -9,7 +9,7 @@ test.describe('AutenticaciÃ³n', () => {
 
     await expect(page.getByRole('heading', { name: 'Profile Type' })).toBeVisible();
     await expect(page.getByText('Independent', { exact: true })).toBeVisible();
-    await expect(page.getByText('Agency', { exact: true })).toBeVisible();
+    await expect(page.getByText('Studio', { exact: true })).toBeVisible();
     await expect(page.getByText('Member', { exact: true })).toHaveCount(0);
 
     await page.getByText('Independent', { exact: true }).click();

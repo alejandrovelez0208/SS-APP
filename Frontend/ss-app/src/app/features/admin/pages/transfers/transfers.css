@@ -1,0 +1,74 @@
+.transfer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.transfer-item {
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.transfer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.transfer-profile {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.transfer-profile:hover {
+  color: var(--gold);
+}
+
+.transfer-status {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--gray);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.status-pending {
+  background: rgba(240, 198, 116, 0.14);
+  color: #f0c674;
+}
+
+.status-approved {
+  background: rgba(111, 207, 151, 0.14);
+  color: #6fcf97;
+}
+
+.status-rejected {
+  background: rgba(235, 87, 87, 0.14);
+  color: #eb5757;
+}
+
+.status-escalated {
+  background: rgba(235, 87, 87, 0.12);
+  color: #eb5757;
+}
+
+.transfer-meta,
+.transfer-details {
+  margin: 8px 0 0;
+  color: var(--gray);
+  font-size: 13px;
+}
+
+.transfer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}

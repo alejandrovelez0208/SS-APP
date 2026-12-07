@@ -25,7 +25,7 @@ export const PROFILE_TYPE_OPTIONS: ProfileTypeOption[] = [
   },
   {
     value: 'agency',
-    title: 'Agency',
+    title: 'Studio',
     description: 'I manage several profiles.',
     img: '/woman.png',
     class: 'type-member',

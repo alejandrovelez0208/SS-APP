@@ -9,5 +9,5 @@ public interface AdminPhotoService {
 
 	List<AdminPhotoModerationDto> getPhotos(ModerationStatus status);
 
-	AdminPhotoModerationDto updateModeration(Long id, ModerationStatus status, String reason);
+	AdminPhotoModerationDto updateModeration(Long id, ModerationStatus status, String reason, String changedBy);
 }

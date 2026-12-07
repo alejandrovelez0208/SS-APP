@@ -50,7 +50,7 @@ export class PanelShell implements OnInit {
   readonly accountTypeLabel = computed(() => {
     switch (this.state.accountType()) {
       case AccountType.AGENCY:
-        return 'Agency';
+        return 'Studio';
       case AccountType.INDEPENDENT:
         return 'Independent';
       default:

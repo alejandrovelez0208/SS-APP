@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe, SlicePipe } from '@angular/common';
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -12,10 +12,12 @@ import { MatSliderModule } from '@angular/material/slider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
 import { RouterLink } from '@angular/router';
+import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { StaticDataService } from '@shared/data/static-data.service';
 import { ProfileStatusChip } from '../../components/profile-status-chip/profile-status-chip';
 import { ProfileStateService } from '../../data-access/profile-state.service';
+import { ProfilePrivacyApiService, ProfileTransfer } from '../../data-access/profile-privacy-api.service';
 import {
   Profile,
   ProfileStatus,
@@ -58,6 +60,8 @@ export class ProfileDetail {
   private readonly notification = inject(NotificationService);
   private readonly catalogOptions = inject(CatalogOptionService);
   private readonly dataService = inject(StaticDataService);
+  private readonly privacyApi = inject(ProfilePrivacyApiService);
+  private readonly dialog = inject(DialogService);
 
   readonly profile = this.state.selectedProfile;
   readonly isAgency = this.state.isAgency;
@@ -77,6 +81,19 @@ export class ProfileDetail {
   readonly saving = signal(false);
   readonly profileStatus = ProfileStatus;
   readonly verificationStatus = VerificationStatus;
+
+  readonly transfersIn = signal<ProfileTransfer[]>([]);
+  readonly transfersOut = signal<ProfileTransfer[]>([]);
+  readonly transferReason = signal('');
+  readonly privacyBusy = signal(false);
+
+  readonly profileTransfers = computed(() => {
+    const profile = this.profile();
+    if (!profile) {
+      return [] as ProfileTransfer[];
+    }
+    return this.transfersOut().filter((transfer) => String(transfer.profileId) === profile.id);
+  });
 
   form = new FormGroup({
     profileName: new FormControl('', { nonNullable: true }),
@@ -143,6 +160,112 @@ export class ProfileDetail {
         this.lastBuiltId = profile.id;
         this.writeForm(profile);
       }
+    });
+
+    this.loadTransfers();
+  }
+
+  loadTransfers(): void {
+    this.privacyApi.incoming().subscribe({
+      next: (rows) => this.transfersIn.set(rows),
+      error: (error: unknown) => console.error('Error loading incoming transfers', error),
+    });
+    this.privacyApi.outgoing().subscribe({
+      next: (rows) => this.transfersOut.set(rows),
+      error: (error: unknown) => console.error('Error loading outgoing transfers', error),
+    });
+  }
+
+  revokeConsent(): void {
+    const profile = this.profile();
+    if (!profile || this.privacyBusy()) {
+      return;
+    }
+
+    this.dialog
+      .openConfirmation(
+        'Revoke consent?',
+        'This profile will be hidden and will need a new identity verification before it can be published again.',
+        'Revoke',
+        'Cancel',
+        'danger',
+      )
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+
+        this.privacyBusy.set(true);
+        this.privacyApi.revokeConsent(Number(profile.id)).subscribe({
+          next: async () => {
+            this.privacyBusy.set(false);
+            this.notification.success('Consent revoked. The profile is now hidden.');
+            await this.state.reload();
+          },
+          error: (error: unknown) => {
+            this.privacyBusy.set(false);
+            console.error('Error revoking consent', error);
+            this.notification.error('Could not revoke consent.');
+          },
+        });
+      });
+  }
+
+  requestTransfer(): void {
+    const profile = this.profile();
+    if (!profile || this.privacyBusy()) {
+      return;
+    }
+    if (!this.transferReason().trim()) {
+      this.notification.error('Please tell us why you are moving this profile.');
+      return;
+    }
+
+    this.privacyBusy.set(true);
+    this.privacyApi.requestTransfer(Number(profile.id), this.transferReason().trim()).subscribe({
+      next: () => {
+        this.privacyBusy.set(false);
+        this.transferReason.set('');
+        this.notification.success('Transfer requested. The current manager must approve it.');
+        this.loadTransfers();
+      },
+      error: (error: unknown) => {
+        this.privacyBusy.set(false);
+        console.error('Error requesting transfer', error);
+        this.notification.error('Could not request the transfer.');
+      },
+    });
+  }
+
+  decideTransfer(transfer: ProfileTransfer, approved: boolean): void {
+    this.privacyBusy.set(true);
+    this.privacyApi.decide(transfer.id, approved).subscribe({
+      next: () => {
+        this.privacyBusy.set(false);
+        this.notification.success(approved ? 'Transfer approved.' : 'Transfer rejected.');
+        this.loadTransfers();
+      },
+      error: (error: unknown) => {
+        this.privacyBusy.set(false);
+        console.error('Error deciding transfer', error);
+        this.notification.error('Could not update the transfer.');
+      },
+    });
+  }
+
+  escalateTransfer(transfer: ProfileTransfer): void {
+    this.privacyBusy.set(true);
+    this.privacyApi.escalate(transfer.id, this.transferReason().trim() || undefined).subscribe({
+      next: () => {
+        this.privacyBusy.set(false);
+        this.notification.success('Transfer escalated to support.');
+        this.loadTransfers();
+      },
+      error: (error: unknown) => {
+        this.privacyBusy.set(false);
+        console.error('Error escalating transfer', error);
+        this.notification.error('Could not escalate the transfer.');
+      },
     });
   }
 

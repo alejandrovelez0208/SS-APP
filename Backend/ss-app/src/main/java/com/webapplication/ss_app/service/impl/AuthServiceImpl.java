@@ -80,8 +80,7 @@ public class AuthServiceImpl implements AuthService {
 			throw new EmailAlreadyExistsException("Email already exists");
 		}
 
-		// TODO: reactivar cuando las cuentas antiguas estén migradas.
-		// PasswordPolicy.validate(userRequest.getPassword());
+		PasswordPolicy.validate(userRequest.getPassword());
 
 		User user = new User();
 		user.setEmail(userRequest.getEmail());
