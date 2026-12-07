@@ -46,6 +46,41 @@ public class ProfileController {
 		return ResponseEntity.ok(profileService.createProfile(authentication.getName(), request.getProfileName()));
 	}
 
+	@PatchMapping("/{id:\\d+}")
+	public ResponseEntity<ProfileResponse> updateProfile(Authentication authentication, @PathVariable Long id,
+			@Valid @RequestBody ProfileUpdateRequest request) {
+		return ResponseEntity.ok(profileService.updateProfile(authentication.getName(), id, request));
+	}
+
+	@PostMapping("/{id:\\d+}/complete")
+	public ResponseEntity<ProfileResponse> completeProfile(Authentication authentication, @PathVariable Long id) {
+		return ResponseEntity.ok(profileService.completeProfile(authentication.getName(), id));
+	}
+
+	@PatchMapping("/{id:\\d+}/status")
+	public ResponseEntity<ProfileResponse> updateProfileStatus(Authentication authentication, @PathVariable Long id,
+			@Valid @RequestBody ProfileStatusRequest request) {
+		return ResponseEntity.ok(profileService.updateProfileStatus(authentication.getName(), id, request.getStatus()));
+	}
+
+	@PostMapping(value = "/{id:\\d+}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ResponseEntity<ProfileResponse> addPhoto(Authentication authentication, @PathVariable Long id,
+			@RequestParam("file") MultipartFile file) {
+		return ResponseEntity.ok(profileService.addPhoto(authentication.getName(), id, file));
+	}
+
+	@DeleteMapping("/{id:\\d+}/photos/{photoId}")
+	public ResponseEntity<ProfileResponse> removePhoto(Authentication authentication, @PathVariable Long id,
+			@PathVariable Long photoId) {
+		return ResponseEntity.ok(profileService.removePhoto(authentication.getName(), id, photoId));
+	}
+
+	@PatchMapping("/{id:\\d+}/photos/{photoId}/cover")
+	public ResponseEntity<ProfileResponse> setPhotoCover(Authentication authentication, @PathVariable Long id,
+			@PathVariable Long photoId) {
+		return ResponseEntity.ok(profileService.setPhotoCover(authentication.getName(), id, photoId));
+	}
+
 	@GetMapping("/me")
 	public ResponseEntity<ProfileResponse> getMyProfile(Authentication authentication) {
 		return ResponseEntity.ok(profileService.getMyProfile(authentication.getName()));

@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
+﻿import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -126,12 +126,12 @@ export class AdminProfileDetail {
 
   accountTypeLabel(type: ProfileAccountType | null): string {
     if (type === 'AGENCY') {
-      return 'Agency';
+      return 'Studio';
     }
     if (type === 'INDEPENDENT') {
       return 'Independent';
     }
-    return '—';
+    return 'â€”';
   }
 
   approveVerification(): void {

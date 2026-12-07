@@ -32,6 +32,11 @@ export const panelRoutes: Routes = [
         path: 'settings',
         loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings),
       },
+      {
+        path: 'verification',
+        loadComponent: () =>
+          import('./pages/verification/verification').then((m) => m.PanelVerification),
+      },
     ],
   },
 ];

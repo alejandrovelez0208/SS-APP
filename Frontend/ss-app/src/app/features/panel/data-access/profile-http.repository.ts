@@ -20,33 +20,38 @@ export class ProfileHttpRepository extends ProfileRepository {
       throw new Error('No authenticated user');
     }
 
-    const dto = await firstValueFrom(this.profileApi.getMe());
-    return AccountMapper.toAccount(dto, user);
+    const dtos = await firstValueFrom(this.profileApi.getProfiles());
+    return AccountMapper.toAccount(dtos, user);
   }
 
-  override async updateProfile(_id: string, patch: Partial<Profile>): Promise<Profile> {
+  override async updateProfile(id: string, patch: Partial<Profile>): Promise<Profile> {
     const payload = this.toPayload(patch);
-    const dto = await firstValueFrom(this.profileApi.updateMe(payload));
+    const dto = await firstValueFrom(this.profileApi.updateProfile(id, payload));
     return AccountMapper.toProfile(dto);
   }
 
-  override async setStatus(_id: string, status: ProfileStatus): Promise<Profile> {
-    const dto = await firstValueFrom(this.profileApi.updateStatus(status));
+  override async setStatus(id: string, status: ProfileStatus): Promise<Profile> {
+    const dto = await firstValueFrom(this.profileApi.updateProfileStatus(id, status));
     return AccountMapper.toProfile(dto);
   }
 
-  override async addPhoto(_id: string, file: File): Promise<Profile> {
-    const dto = await firstValueFrom(this.profileApi.addPhoto(file));
+  override async addPhoto(id: string, file: File): Promise<Profile> {
+    const dto = await firstValueFrom(this.profileApi.addProfilePhoto(id, file));
     return AccountMapper.toProfile(dto);
   }
 
-  override async removePhoto(_id: string, photoId: string): Promise<Profile> {
-    const dto = await firstValueFrom(this.profileApi.removePhoto(photoId));
+  override async removePhoto(id: string, photoId: string): Promise<Profile> {
+    const dto = await firstValueFrom(this.profileApi.removeProfilePhoto(id, photoId));
     return AccountMapper.toProfile(dto);
   }
 
-  override async setCover(_id: string, photoId: string): Promise<Profile> {
-    const dto = await firstValueFrom(this.profileApi.setCover(photoId));
+  override async setCover(id: string, photoId: string): Promise<Profile> {
+    const dto = await firstValueFrom(this.profileApi.setProfileCover(id, photoId));
+    return AccountMapper.toProfile(dto);
+  }
+
+  override async createProfile(profileName: string): Promise<Profile> {
+    const dto = await firstValueFrom(this.profileApi.createProfile(profileName));
     return AccountMapper.toProfile(dto);
   }
 

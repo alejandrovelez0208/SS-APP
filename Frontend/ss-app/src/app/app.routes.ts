@@ -14,12 +14,20 @@ export const routes: Routes = [
   {
     path: 'terms',
     loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
-    data: { title: 'Terms of Service', body: 'Terms of Service content pending legal review.' },
+    data: {
+      title: 'Terms of Service',
+      body:
+        'SweetScort is an adults-only directory. By using the platform you confirm that you are at least 18 years old and legally allowed to view adult content. Profiles must be accurate, consensual and compliant with applicable law. The platform may remove content that is illegal, misleading, abusive or violates moderation policies. Paid plans, featured placements and verification are subject to availability and may be updated. This text is a product draft and must be reviewed by legal counsel before production use.',
+    },
   },
   {
     path: 'privacy',
     loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
-    data: { title: 'Privacy Policy', body: 'Privacy Policy content pending legal review.' },
+    data: {
+      title: 'Privacy Policy',
+      body:
+        'We collect the information needed to create and manage accounts, publish profiles, verify identity and process payments. We do not sell personal data. Sensitive verification documents should be stored only as long as necessary and deleted after review. You may request access, correction or deletion of your data through account settings or support. This text is a product draft and must be reviewed by legal counsel before production use.',
+    },
   },
   {
     path: 'signup',

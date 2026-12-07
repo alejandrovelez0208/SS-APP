@@ -36,8 +36,25 @@ export const adminRoutes: Routes = [
           ),
       },
       {
+        path: 'verifications',
+        loadComponent: () =>
+          import('./pages/verifications/verifications').then((m) => m.AdminVerifications),
+      },
+      {
+        path: 'transfers',
+        loadComponent: () => import('./pages/transfers/transfers').then((m) => m.AdminTransfers),
+      },
+      {
         path: 'reports',
         loadComponent: () => import('./pages/reports/reports').then((m) => m.AdminReports),
+      },
+      {
+        path: 'settings',
+        loadComponent: () => import('./pages/settings/settings').then((m) => m.AdminSettings),
+      },
+      {
+        path: 'audit',
+        loadComponent: () => import('./pages/audit/audit').then((m) => m.AdminAudit),
       },
       {
         path: 'user-control',

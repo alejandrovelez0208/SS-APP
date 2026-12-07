@@ -8,8 +8,8 @@
     </p>
   </div>
 
-  @if (isAgency() && multiProfileEnabled) {
-  <button mat-flat-button class="btn-primary" type="button" [disabled]="!canAddProfile()">
+  @if (isAgency()) {
+  <button mat-flat-button class="btn-primary" type="button" [disabled]="!canAddProfile()" (click)="createProfile()">
     <mat-icon>add</mat-icon>
     New profile
   </button>

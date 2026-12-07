@@ -92,6 +92,40 @@ export class ProfileApiService {
     return this.http.get<ProfileApiResponse>(`${this.apiUrl}/me`);
   }
 
+  getProfiles(): Observable<ProfileApiResponse[]> {
+    return this.http.get<ProfileApiResponse[]>(this.apiUrl);
+  }
+
+  createProfile(profileName: string): Observable<ProfileApiResponse> {
+    return this.http.post<ProfileApiResponse>(this.apiUrl, { profileName });
+  }
+
+  updateProfile(id: string, payload: ProfileUpdatePayload): Observable<ProfileApiResponse> {
+    return this.http.patch<ProfileApiResponse>(`${this.apiUrl}/${id}`, payload);
+  }
+
+  completeProfile(id: string): Observable<ProfileApiResponse> {
+    return this.http.post<ProfileApiResponse>(`${this.apiUrl}/${id}/complete`, {});
+  }
+
+  updateProfileStatus(id: string, status: string): Observable<ProfileApiResponse> {
+    return this.http.patch<ProfileApiResponse>(`${this.apiUrl}/${id}/status`, { status });
+  }
+
+  addProfilePhoto(id: string, file: File): Observable<ProfileApiResponse> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<ProfileApiResponse>(`${this.apiUrl}/${id}/photos`, body);
+  }
+
+  removeProfilePhoto(id: string, photoId: string): Observable<ProfileApiResponse> {
+    return this.http.delete<ProfileApiResponse>(`${this.apiUrl}/${id}/photos/${photoId}`);
+  }
+
+  setProfileCover(id: string, photoId: string): Observable<ProfileApiResponse> {
+    return this.http.patch<ProfileApiResponse>(`${this.apiUrl}/${id}/photos/${photoId}/cover`, {});
+  }
+
   updateMe(payload: ProfileUpdatePayload): Observable<ProfileApiResponse> {
     return this.http.patch<ProfileApiResponse>(`${this.apiUrl}/me`, payload);
   }

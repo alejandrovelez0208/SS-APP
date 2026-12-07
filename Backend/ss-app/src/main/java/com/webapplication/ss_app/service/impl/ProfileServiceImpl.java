@@ -33,6 +33,7 @@ import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 import com.webapplication.ss_app.service.interfaz.ProfileService;
 import com.webapplication.ss_app.service.interfaz.SubscriptionService;
 import com.webapplication.ss_app.util.ImageRules;
+import com.webapplication.ss_app.util.TextModeration;
 
 import lombok.RequiredArgsConstructor;
 
@@ -71,6 +72,8 @@ public class ProfileServiceImpl implements ProfileService {
 		User user = findUser(email);
 		var account = user.getAccount();
 
+		TextModeration.validate("Profile name", profileName);
+
 		if (account.getType() != AccountType.AGENCY) {
 			throw new BusinessRuleException("Only agency accounts can create multiple profiles");
 		}
@@ -96,6 +99,9 @@ public class ProfileServiceImpl implements ProfileService {
 	public ProfileResponse updateMyProfile(String email, ProfileUpdateRequest request) {
 		Profile profile = findProfile(email);
 
+		TextModeration.validateProfileText(request.getProfileName(), request.getHeadline(), request.getAboutShort(),
+				request.getAboutLong());
+
 		applyScalarFields(profile, request);
 		applyCatalogSelections(profile, request);
 
@@ -106,6 +112,7 @@ public class ProfileServiceImpl implements ProfileService {
 	@Transactional
 	public ProfileResponse completeMyProfile(String email) {
 		User user = findUser(email);
+		ensureAccountActive(user);
 		Profile profile = findProfile(user);
 
 		validateReadyToComplete(profile);
@@ -181,6 +188,129 @@ public class ProfileServiceImpl implements ProfileService {
 
 		profileRepository.save(profile);
 		return toResponse(profile);
+	}
+
+	@Override
+	@Transactional
+	public ProfileResponse updateProfile(String email, Long id, ProfileUpdateRequest request) {
+		Profile profile = findOwnedProfile(email, id);
+
+		TextModeration.validateProfileText(request.getProfileName(), request.getHeadline(), request.getAboutShort(),
+				request.getAboutLong());
+
+		applyScalarFields(profile, request);
+		applyCatalogSelections(profile, request);
+
+		return toResponse(profileRepository.save(profile));
+	}
+
+	@Override
+	@Transactional
+	public ProfileResponse completeProfile(String email, Long id) {
+		User user = findUser(email);
+		ensureAccountActive(user);
+		Profile profile = findOwnedProfile(email, id);
+
+		validateReadyToComplete(profile);
+
+		profile.setCompletedAt(Instant.now());
+		profile.setStatus(user.isEmailVerified() ? ProfileStatus.ACTIVE : ProfileStatus.DRAFT);
+
+		return toResponse(profileRepository.save(profile));
+	}
+
+	@Override
+	@Transactional
+	public ProfileResponse updateProfileStatus(String email, Long id, ProfileStatus status) {
+		User user = findUser(email);
+		ensureAccountActive(user);
+		Profile profile = findOwnedProfile(email, id);
+
+		if (status != ProfileStatus.ACTIVE && status != ProfileStatus.PAUSED) {
+			throw new BusinessRuleException("Only ACTIVE or PAUSED status is allowed");
+		}
+
+		profile.setStatus(status);
+		return toResponse(profileRepository.save(profile));
+	}
+
+	@Override
+	@Transactional
+	public ProfileResponse addPhoto(String email, Long id, MultipartFile file) {
+		Profile profile = findOwnedProfile(email, id);
+
+		ImageRules.validate(file);
+		if (profile.getPhotos().size() >= 10) {
+			throw new BusinessRuleException("A profile can have at most 10 photos");
+		}
+
+		String storageKey;
+		try {
+			storageKey = r2Service.uploadFile(file);
+		} catch (IOException exception) {
+			throw new BusinessRuleException("Could not upload the photo");
+		}
+
+		ProfilePhoto photo = new ProfilePhoto();
+		photo.setProfile(profile);
+		photo.setUrl("/api/images/" + storageKey);
+		photo.setStorageKey(storageKey);
+		photo.setMediaType(MediaType.IMAGE);
+		photo.setSortOrder(profile.getPhotos().size());
+		photo.setPrimaryPhoto(profile.getPhotos().isEmpty());
+		photo.setVisibility(PhotoVisibility.PUBLIC);
+		photo.setModerationStatus(ModerationStatus.PENDING);
+
+		profile.getPhotos().add(photo);
+		profileRepository.save(profile);
+
+		return toResponse(profile);
+	}
+
+	@Override
+	@Transactional
+	public ProfileResponse removePhoto(String email, Long id, Long photoId) {
+		Profile profile = findOwnedProfile(email, id);
+		ProfilePhoto photo = findPhoto(profile, photoId);
+		String storageKey = photo.getStorageKey();
+
+		profile.getPhotos().remove(photo);
+		normalizePhotos(profile);
+		profileRepository.save(profile);
+
+		try {
+			r2Service.deleteFile(storageKey);
+		} catch (Exception ignored) {
+			// La foto ya se desvinculó; un fallo de R2 no debe bloquear al usuario.
+		}
+
+		return toResponse(profile);
+	}
+
+	@Override
+	@Transactional
+	public ProfileResponse setPhotoCover(String email, Long id, Long photoId) {
+		Profile profile = findOwnedProfile(email, id);
+		findPhoto(profile, photoId);
+
+		for (ProfilePhoto photo : profile.getPhotos()) {
+			photo.setPrimaryPhoto(photo.getId().equals(photoId));
+		}
+
+		profileRepository.save(profile);
+		return toResponse(profile);
+	}
+
+	private Profile findOwnedProfile(String email, Long id) {
+		User user = findUser(email);
+		Profile profile = profileRepository.findByIdWithAccountAndPhotos(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Profile not found: " + id));
+
+		if (!profile.getAccount().getIdAccount().equals(user.getAccount().getIdAccount())) {
+			throw new ResourceNotFoundException("Profile not found: " + id);
+		}
+
+		return profile;
 	}
 
 	private ProfilePhoto findPhoto(Profile profile, Long photoId) {
@@ -365,6 +495,18 @@ public class ProfileServiceImpl implements ProfileService {
 				.orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
 	}
 
+	/**
+	 * Una cuenta suspendida no puede activar ni publicar perfiles. Los perfiles
+	 * quedan congelados sin perder su estado, para que al reactivar la cuenta
+	 * vuelvan a estar disponibles.
+	 */
+	private void ensureAccountActive(User user) {
+		if (user.getAccount() == null
+				|| user.getAccount().getStatus() != com.webapplication.ss_app.dtos.enums.AccountStatus.ACTIVE) {
+			throw new BusinessRuleException("Your account is suspended. Contact support.");
+		}
+	}
+
 	private ProfileResponse toResponse(Profile profile) {
 		return ProfileResponse.builder().id(profile.getId()).profileName(profile.getProfileName())
 				.gender(profile.getGender()).age(profile.getAge()).hairColor(profile.getHairColor())
@@ -401,7 +543,9 @@ public class ProfileServiceImpl implements ProfileService {
 	@Override
 	@Transactional
 	public ProfileResponse updateMyProfileStatus(String email, ProfileStatus status) {
-		Profile profile = findProfile(email);
+		User user = findUser(email);
+		ensureAccountActive(user);
+		Profile profile = findProfile(user);
 
 		if (status != ProfileStatus.ACTIVE && status != ProfileStatus.PAUSED) {
 			throw new BusinessRuleException("Only ACTIVE or PAUSED status is allowed");

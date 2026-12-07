@@ -12,24 +12,26 @@ import {
 } from '../models/profile.model';
 
 export class AccountMapper {
-  static toAccount(dto: ProfileApiResponse, user: AuthUser): Account {
+  static toAccount(dtos: ProfileApiResponse[], user: AuthUser): Account {
+    const profiles = dtos.map((dto, index) => AccountMapper.toProfile(dto, index === 0));
+
     return {
-      id: String(dto.id),
+      id: profiles[0]?.id ?? '',
       type:
         user.accountType === 'AGENCY' ? AccountType.AGENCY : AccountType.INDEPENDENT,
       userName: user.fullName,
       email: user.email,
       maxProfiles: user.accountType === 'AGENCY' ? 10 : 1,
-      verificationStatus: dto.verificationStatus as VerificationStatus,
-      profiles: [AccountMapper.toProfile(dto)],
+      verificationStatus: profiles[0]?.verificationStatus ?? VerificationStatus.PENDING,
+      profiles,
     };
   }
 
-  static toProfile(dto: ProfileApiResponse): Profile {
+  static toProfile(dto: ProfileApiResponse, isPrimary = true): Profile {
     return {
       id: String(dto.id),
       accountId: 'me',
-      isPrimary: true,
+      isPrimary,
 
       // Identity
       profileName: dto.profileName,

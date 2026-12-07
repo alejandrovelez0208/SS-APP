@@ -1,0 +1,161 @@
+.verification-card {
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.status-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.status-row mat-icon {
+  color: var(--gold);
+}
+
+.status-row strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.status-row span {
+  color: var(--gray);
+  font-size: 13px;
+}
+
+.rules {
+  margin: 16px 0 0;
+  padding-left: 20px;
+  color: var(--gray);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.verification-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.form-field {
+  width: 100%;
+}
+
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 8px 0 18px;
+}
+
+.file-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 13px;
+}
+
+.file-field input {
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.file-field small {
+  color: var(--gold);
+  word-break: break-all;
+}
+
+.request-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.request-meta {
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.request-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--gray);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status-pending {
+  background: rgba(240, 198, 116, 0.14);
+  color: #f0c674;
+}
+
+.status-approved {
+  background: rgba(111, 207, 151, 0.14);
+  color: #6fcf97;
+}
+
+.status-rejected,
+.status-expired,
+.status-cancelled {
+  background: rgba(235, 87, 87, 0.14);
+  color: #eb5757;
+}
+
+.didit-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(224, 194, 127, 0.35);
+  border-radius: 10px;
+  background: rgba(224, 194, 127, 0.06);
+}
+
+.didit-callout strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.didit-callout span {
+  color: var(--gray);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .didit-callout {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.request-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

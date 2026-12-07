@@ -1,4 +1,4 @@
-import {
+﻿import {
   Component,
   DestroyRef,
   OnInit,
@@ -246,12 +246,12 @@ export class AdminProfiles implements OnInit {
 
   accountTypeLabel(type: ProfileAccountType | null): string {
     if (type === 'AGENCY') {
-      return 'Agency';
+      return 'Studio';
     }
     if (type === 'INDEPENDENT') {
       return 'Independent';
     }
-    return '—';
+    return 'â€”';
   }
 
   statusFilterLabel(option: StatusFilter): string {
@@ -274,7 +274,7 @@ export class AdminProfiles implements OnInit {
       case 'INDEPENDENT':
         return 'Independent';
       case 'AGENCY':
-        return 'Agency';
+        return 'Studio';
       default:
         return 'All types';
     }

@@ -120,6 +120,14 @@ public class Profile {
 	@Column(name = "verification_status", nullable = false, length = 20)
 	private VerificationStatus verificationStatus = VerificationStatus.PENDING;
 
+	/**
+	 * Persona verificada que aparece en el perfil. El perfil le pertenece a ella;
+	 * la cuenta solo lo administra.
+	 */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "owner_identity_id")
+	private VerifiedIdentity ownerIdentity;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 

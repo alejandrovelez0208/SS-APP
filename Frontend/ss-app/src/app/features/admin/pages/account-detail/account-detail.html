@@ -1,4 +1,4 @@
-<a class="back-link" routerLink="/admin/accounts">
+﻿<a class="back-link" routerLink="/admin/accounts">
   <mat-icon>arrow_back</mat-icon>
   Back to accounts
 </a>
@@ -6,7 +6,7 @@
 @if (loading()) {
 <section class="data-panel empty-state">
   <mat-icon>hourglass_empty</mat-icon>
-  <p>Loading account…</p>
+  <p>Loading accountâ€¦</p>
 </section>
 } @else if (error()) {
 <section class="data-panel empty-state">
@@ -62,18 +62,18 @@
     <dl class="fields-grid">
       <div>
         <dt>Display name</dt>
-        <dd>{{ account.userName || '—' }}</dd>
+        <dd>{{ account.userName || 'â€”' }}</dd>
       </div>
       <div>
         <dt>Type</dt>
         <dd>
-          {{ account.accountType === 'AGENCY' ? 'Agency'
-          : account.accountType === 'INDEPENDENT' ? 'Independent' : '—' }}
+          {{ account.accountType === 'AGENCY' ? 'Studio'
+          : account.accountType === 'INDEPENDENT' ? 'Independent' : 'â€”' }}
         </dd>
       </div>
       <div>
         <dt>Account status</dt>
-        <dd>{{ account.accountStatus ?? '—' }}</dd>
+        <dd>{{ account.accountStatus ?? 'â€”' }}</dd>
       </div>
       <div>
         <dt>Profiles</dt>
@@ -102,7 +102,7 @@
         <div class="profile-identity">
           <strong>{{ profile.profileName }}</strong>
           <span>
-            {{ genderLabel(profile.gender) }} · {{ profile.age ?? '—' }} ·
+            {{ genderLabel(profile.gender) }} Â· {{ profile.age ?? 'â€”' }} Â·
             {{ profile.city || 'No city' }}{{ profile.country ? ', ' + profile.country : '' }}
           </span>
         </div>
