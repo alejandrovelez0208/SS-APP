@@ -24,10 +24,10 @@ import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 /**
- * Guarda los documentos de verificación en un bucket privado independiente.
+ * Guarda los documentos de verificaciÃ³n en un bucket privado independiente.
  *
  * <p>
- * Si R2 no está configurado, usa un directorio local privado para que el flujo
+ * Si R2 no estÃ¡ configurado, usa un directorio local privado para que el flujo
  * manual se pueda probar sin credenciales externas.
  */
 @Service
@@ -45,6 +45,12 @@ public class R2VerificationStorage implements VerificationDocumentStorage {
 	@Value("${cloudflare.r2.access-key:}")
 	private String accessKey;
 
+	@Value("${cloudflare.r2.secret-key:}")
+	private String secretKey;
+
+	@Value("${app.storage.mode:auto}")
+	private String storageMode;
+
 	@Value("${app.storage.local-dir:./data}")
 	private String localDir;
 
@@ -52,7 +58,7 @@ public class R2VerificationStorage implements VerificationDocumentStorage {
 	public String store(MultipartFile file, String prefix) {
 		String key = "verification/" + sanitize(prefix) + "/" + UUID.randomUUID() + extension(file.getContentType());
 
-		if (isLocalMode()) {
+		if (!usesR2()) {
 			try {
 				Path path = localRoot().resolve(key).normalize();
 				Files.createDirectories(path.getParent());
@@ -75,7 +81,7 @@ public class R2VerificationStorage implements VerificationDocumentStorage {
 
 	@Override
 	public byte[] read(String storageKey) {
-		if (isLocalMode()) {
+		if (!usesR2()) {
 			try {
 				return Files.readAllBytes(localRoot().resolve(storageKey).normalize());
 			} catch (IOException exception) {
@@ -94,11 +100,11 @@ public class R2VerificationStorage implements VerificationDocumentStorage {
 			return;
 		}
 
-		if (isLocalMode()) {
+		if (!usesR2()) {
 			try {
 				Files.deleteIfExists(localRoot().resolve(storageKey).normalize());
 			} catch (IOException ignored) {
-				// La purga se reintenta en la siguiente ejecución.
+				// La purga se reintenta en la siguiente ejecuciÃ³n.
 			}
 			return;
 		}
@@ -106,10 +112,18 @@ public class R2VerificationStorage implements VerificationDocumentStorage {
 		s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucketName).key(storageKey).build());
 	}
 
-	private boolean isLocalMode() {
-		return endpoint == null || endpoint.isBlank()
-				|| endpoint.contains("example.r2.cloudflarestorage.com")
-				|| "dev-access-key".equals(accessKey);
+	private boolean usesR2() {
+		String mode = storageMode == null ? "auto" : storageMode.trim().toLowerCase(java.util.Locale.ROOT);
+		if ("r2".equals(mode)) {
+			return true;
+		}
+		if ("local".equals(mode)) {
+			return false;
+		}
+		return endpoint != null && !endpoint.isBlank()
+				&& !endpoint.contains("example.r2.cloudflarestorage.com")
+				&& accessKey != null && !accessKey.isBlank() && !"dev-access-key".equals(accessKey)
+				&& secretKey != null && !secretKey.isBlank() && !"dev-secret-key".equals(secretKey);
 	}
 
 	private Path localRoot() {
