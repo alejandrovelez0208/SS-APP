@@ -55,7 +55,7 @@ public class SecurityConfig {
 
 	// ---- Solo ADMIN: escritura en datos compartidos ----
 	private static final String[] ADMIN_WRITE_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**",
-			"/api/images/upload", "/api/users/**", "/api/admin/**" };
+			"/api/users/**", "/api/admin/**" };
 
 	// ---- Públicos: webhook firmado del proveedor de verificación ----
 	private static final String[] PUBLIC_PROVIDER_WEBHOOK_ENDPOINTS = {
