@@ -23,12 +23,12 @@ import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 /**
- * Almacenamiento de imágenes públicas.
+ * Almacenamiento de imÃ¡genes pÃºblicas.
  *
  * <p>
- * Si Cloudflare R2 no está configurado (endpoint de ejemplo o credenciales de
+ * Si Cloudflare R2 no estÃ¡ configurado (endpoint de ejemplo o credenciales de
  * desarrollo), guarda en disco local para que el proyecto funcione sin cuentas
- * externas. En producción se usa R2 automáticamente al definir las variables.
+ * externas. En producciÃ³n se usa R2 automÃ¡ticamente al definir las variables.
  */
 @Service
 public class R2Service {
@@ -44,6 +44,12 @@ public class R2Service {
 	@Value("${cloudflare.r2.access-key:}")
 	private String accessKey;
 
+	@Value("${cloudflare.r2.secret-key:}")
+	private String secretKey;
+
+	@Value("${app.storage.mode:auto}")
+	private String storageMode;
+
 	@Value("${app.storage.local-dir:./data}")
 	private String localDir;
 
@@ -56,7 +62,7 @@ public class R2Service {
 		String safeName = Paths.get(original).getFileName().toString().replaceAll("[^a-zA-Z0-9._-]", "_");
 		String fileName = UUID.randomUUID() + "_" + safeName;
 
-		if (isLocalMode()) {
+		if (!usesR2()) {
 			Path directory = localImagesDirectory();
 			Files.createDirectories(directory);
 			Files.write(directory.resolve(fileName), file.getBytes());
@@ -72,7 +78,7 @@ public class R2Service {
 	}
 
 	public ResponseBytes<GetObjectResponse> getFile(String fileName) {
-		if (isLocalMode()) {
+		if (!usesR2()) {
 			try {
 				Path path = localImagesDirectory().resolve(safeKey(fileName));
 				byte[] data = Files.readAllBytes(path);
@@ -93,7 +99,7 @@ public class R2Service {
 			return;
 		}
 
-		if (isLocalMode()) {
+		if (!usesR2()) {
 			try {
 				Files.deleteIfExists(localImagesDirectory().resolve(safeKey(fileName)));
 			} catch (IOException ignored) {
@@ -106,7 +112,7 @@ public class R2Service {
 	}
 
 	public List<String> listFileKeys() {
-		if (isLocalMode()) {
+		if (!usesR2()) {
 			Path directory = localImagesDirectory();
 			if (!Files.isDirectory(directory)) {
 				return List.of();
@@ -124,12 +130,24 @@ public class R2Service {
 	}
 
 	/**
-	 * Detecta si estamos en desarrollo sin R2 real configurado.
+	 * Indica si se usa R2. {@code auto} solo activa R2 con credenciales reales.
 	 */
-	public boolean isLocalMode() {
-		return endpoint == null || endpoint.isBlank()
-				|| endpoint.contains("example.r2.cloudflarestorage.com")
-				|| "dev-access-key".equals(accessKey);
+	public boolean usesR2() {
+		String mode = storageMode == null ? "auto" : storageMode.trim().toLowerCase(java.util.Locale.ROOT);
+		if ("r2".equals(mode)) {
+			return true;
+		}
+		if ("local".equals(mode)) {
+			return false;
+		}
+		return r2Configured();
+	}
+
+	public boolean r2Configured() {
+		return endpoint != null && !endpoint.isBlank()
+				&& !endpoint.contains("example.r2.cloudflarestorage.com")
+				&& accessKey != null && !accessKey.isBlank() && !"dev-access-key".equals(accessKey)
+				&& secretKey != null && !secretKey.isBlank() && !"dev-secret-key".equals(secretKey);
 	}
 
 	private Path localImagesDirectory() {
