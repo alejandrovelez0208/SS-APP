@@ -79,6 +79,8 @@ For Gmail use an **App Password**, not the normal account password. If `MAIL_USE
 **07-12-2026**: Didit integration (API v3): hosted verification sessions, signed webhook with HMAC validation and idempotency, provider status mapping.
 **07-12-2026**: Local storage fallback for images and verification documents when R2 is not configured; `.env` import also works from the repo root.
 **07-12-2026**: Verification reconciliation by polling, configurable expiry job, manual "refresh status" endpoint and explicit `ageVerified` flag.
+**07-12-2026**: Explicit storage mode (`auto|r2|local`) with startup R2 bucket validation; removed the manual image-upload test endpoint and `MyRunner`.
+**07-12-2026**: Recovered the original R2 credentials into `.env`, created the private verification bucket and validated image + document storage against Cloudflare.
 **03-12-2026**: Auth, profile, catalog and admin profile tests added; admin endpoints covered with MockMvc and role checks.
 **02-12-2026**: Admin profile pagination endpoint and overview metrics implemented.
 **02-12-2026**: Admin profile detail, status transitions and `complete` flag implemented.
