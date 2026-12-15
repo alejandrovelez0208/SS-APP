@@ -22,4 +22,5 @@ public class ProfilePhotoResponse implements Serializable {
 	private Integer sortOrder;
 	private ModerationStatus moderationStatus;
 	private PhotoVisibility visibility;
+	private String rejectionReason;
 }

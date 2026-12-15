@@ -61,9 +61,44 @@
       <div class="profile-grid">
         <section class="profile-card profile-photos">
           @if (profile.photos.length > 0) {
-            @for (photo of profile.photos; track photo.id) {
-              <img [src]="photo.url" [alt]="profile.profileName" loading="lazy" />
-            }
+            <div class="strip-gallery">
+              <div class="strip-viewport" #strip>
+                @for (photo of profile.photos; track photo.id; let i = $index) {
+                  <button
+                    type="button"
+                    class="strip-panel"
+                    [attr.aria-label]="'Ver foto ' + (i + 1) + ' de ' + profile.photos.length"
+                    (click)="openLightbox(i)"
+                  >
+                    <img
+                      [src]="photo.url"
+                      [alt]="profile.profileName + ' - foto ' + (i + 1)"
+                      loading="lazy"
+                      draggable="false"
+                    />
+                  </button>
+                }
+              </div>
+
+              @if (profile.photos.length > 1) {
+                <button
+                  type="button"
+                  class="strip-arrow prev"
+                  aria-label="Foto anterior"
+                  (click)="scrollStrip(-1)"
+                >
+                  <mat-icon aria-hidden="true">chevron_left</mat-icon>
+                </button>
+                <button
+                  type="button"
+                  class="strip-arrow next"
+                  aria-label="Foto siguiente"
+                  (click)="scrollStrip(1)"
+                >
+                  <mat-icon aria-hidden="true">chevron_right</mat-icon>
+                </button>
+              }
+            </div>
           } @else {
             <div class="public-empty"><mat-icon>image</mat-icon><p>No photos yet.</p></div>
           }
@@ -97,10 +132,30 @@
 
         <section class="profile-card">
           <h2>Contact</h2>
-          <a mat-flat-button class="public-contact-button" [href]="contactUrl()" target="_blank" rel="noopener">
-            <mat-icon>chat</mat-icon>
-            Contact on WhatsApp
-          </a>
+          <div class="public-contact-actions">
+            <a
+              mat-flat-button
+              class="public-contact-button whatsapp"
+              [href]="contactUrl()"
+              target="_blank"
+              rel="noopener"
+            >
+              <mat-icon>chat</mat-icon>
+              Contact on WhatsApp
+            </a>
+            @if (telegramUrl()) {
+              <a
+                mat-flat-button
+                class="public-contact-button telegram"
+                [href]="telegramUrl()"
+                target="_blank"
+                rel="noopener"
+              >
+                <mat-icon>send</mat-icon>
+                Contact on Telegram
+              </a>
+            }
+          </div>
           <p class="public-contact-hint">
             Contact clicks are counted anonymously so the profile owner can see its performance.
           </p>
@@ -112,6 +167,54 @@
           </div>
         </section>
       </div>
+
+      @if (lightboxPhoto(); as photo) {
+        <div
+          class="photo-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photo viewer"
+          (click)="closeLightbox()"
+        >
+          <button
+            mat-icon-button
+            class="lightbox-close"
+            type="button"
+            aria-label="Close photo viewer"
+            (click)="closeLightbox(); $event.stopPropagation()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+
+          @if (profile.photos.length > 1) {
+            <button
+              mat-icon-button
+              class="lightbox-nav prev"
+              type="button"
+              aria-label="Previous photo"
+              (click)="prevLightbox(); $event.stopPropagation()"
+            >
+              <mat-icon>chevron_left</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              class="lightbox-nav next"
+              type="button"
+              aria-label="Next photo"
+              (click)="nextLightbox(); $event.stopPropagation()"
+            >
+              <mat-icon>chevron_right</mat-icon>
+            </button>
+          }
+
+          <img
+            class="lightbox-image"
+            [src]="photo.url"
+            [alt]="profile.profileName + ' - foto ' + (lightboxPhotoIndex()! + 1)"
+            (click)="$event.stopPropagation()"
+          />
+        </div>
+      }
     }
   </main>
 </div>

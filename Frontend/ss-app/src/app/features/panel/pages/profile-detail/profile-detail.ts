@@ -109,6 +109,16 @@ export class ProfileDetail {
     return this.transfersOut().filter((transfer) => String(transfer.profileId) === profile.id);
   });
 
+  readonly photoStats = computed(() => {
+    const photos = this.profile()?.photos ?? [];
+    return {
+      total: photos.length,
+      approved: photos.filter((photo) => photo.moderationStatus === 'APPROVED').length,
+      pending: photos.filter((photo) => photo.moderationStatus === 'PENDING').length,
+      rejected: photos.filter((photo) => photo.moderationStatus === 'REJECTED').length,
+    };
+  });
+
   form = new FormGroup({
     profileName: new FormControl('', { nonNullable: true }),
     gender: new FormControl<Profile['gender']>('FEMALE', { nonNullable: true }),
@@ -212,7 +222,6 @@ export class ProfileDetail {
       case 'EMAIL':
         return 'Resend email';
       case 'PROFILE_COMPLETE':
-      case 'ZONE':
         return 'Complete';
       case 'MORE_PHOTOS':
         return 'Add photos';
@@ -280,6 +289,7 @@ export class ProfileDetail {
   private async activateProfile(): Promise<void> {
     try {
       await this.state.setStatus(ProfileStatus.ACTIVE);
+      this.auth.refreshCurrentUser();
       this.notification.success('Profile activated.');
       this.loadReadiness(this.profile()?.id ?? '');
     } catch (error) {
@@ -534,6 +544,7 @@ export class ProfileDetail {
         modalityIds: profile.modalityIds,
       });
 
+      this.auth.refreshCurrentUser();
       this.profileApi.getReadiness(profile.id).subscribe({
         next: (readiness) => {
           this.readiness.set(readiness);
@@ -571,6 +582,7 @@ export class ProfileDetail {
 
     try {
       await this.state.setStatus(next);
+      this.auth.refreshCurrentUser();
       this.notification.success(
         next === ProfileStatus.PAUSED ? 'Profile paused.' : 'Profile resumed.'
       );
@@ -580,15 +592,35 @@ export class ProfileDetail {
     }
   }
 
+  photoStatusLabel(status: string): string {
+    switch (status) {
+      case 'APPROVED':
+        return 'Published';
+      case 'REJECTED':
+        return 'Rejected';
+      default:
+        return 'Pending review';
+    }
+  }
+
   addPhoto(files: FileList | null): void {
     if (!files?.length) {
       return;
     }
     for (const file of Array.from(files)) {
-      void this.state.addPhoto(file).catch((error) => {
-        console.error('Error uploading photo', error);
-        this.notification.error('Could not upload the photo. Please try again.');
-      });
+      void this.state
+        .addPhoto(file)
+        .then(() => {
+          this.notification.success(
+            'Photo uploaded. It will be published once approved by moderation.',
+          );
+        })
+        .catch((error: unknown) => {
+          console.error('Error uploading photo', error);
+          this.notification.error(
+            this.resolveSaveError(error, 'Could not upload the photo. Please try again.'),
+          );
+        });
     }
   }
 
@@ -654,7 +686,10 @@ export class ProfileDetail {
     void this.state.updateProfile({ modalityIds });
   }
 
-  private resolveSaveError(error: unknown): string {
+  private resolveSaveError(
+    error: unknown,
+    fallback = 'Could not save the profile. Please try again.',
+  ): string {
     if (error instanceof HttpErrorResponse) {
       const body = error.error;
       if (typeof body === 'string' && body.trim()) {
@@ -664,6 +699,6 @@ export class ProfileDetail {
         return String((body as { error: unknown }).error);
       }
     }
-    return 'Could not save the profile. Please try again.';
+    return fallback;
   }
 }

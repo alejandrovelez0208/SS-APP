@@ -6,6 +6,7 @@ import {
   AccountType,
   Gender,
   Orientation,
+  PhotoModerationStatus,
   Profile,
   ProfileStatus,
   VerificationStatus,
@@ -74,6 +75,8 @@ export class AccountMapper {
         url: resolveApiUrl(photo.url),
         isCover: photo.isCover,
         sortOrder: photo.sortOrder,
+        moderationStatus: (photo.moderationStatus ?? 'PENDING') as PhotoModerationStatus,
+        rejectionReason: photo.rejectionReason ?? null,
       })),
 
       status: dto.status as ProfileStatus,

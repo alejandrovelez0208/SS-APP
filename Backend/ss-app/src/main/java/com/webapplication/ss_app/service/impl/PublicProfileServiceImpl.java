@@ -153,7 +153,7 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 
 	@Override
 	@Transactional
-	public String recordContact(Long id, String ip, String userAgent) {
+	public String recordContact(Long id, String ip, String userAgent, String channel) {
 		Profile profile = findPublicProfile(id);
 		String phone = digits(profile.getPhoneCountryCode()) + digits(profile.getPhoneNumber());
 		if (phone.isBlank()) {
@@ -161,6 +161,9 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 		}
 
 		registerEvent(id, CONTACT_CLICK, ip, userAgent, contactRateLimit);
+		if (channel != null && "telegram".equalsIgnoreCase(channel.trim())) {
+			return "https://t.me/+" + phone;
+		}
 		return "https://wa.me/" + phone;
 	}
 
