@@ -71,8 +71,8 @@ export class PublicProfileApiService {
       .pipe(map(toPublicProfileDetail));
   }
 
-  contactUrl(id: string): string {
-    return `${this.apiUrl}/${id}/contact`;
+  contactUrl(id: string, channel: 'WHATSAPP' | 'TELEGRAM' = 'WHATSAPP'): string {
+    return `${this.apiUrl}/${id}/contact?channel=${channel}`;
   }
 
   recordView(id: string): Observable<void> {

@@ -56,9 +56,10 @@ public class PublicProfileController {
 	}
 
 	@GetMapping("/{id:\\d+}/contact")
-	public ResponseEntity<Void> contact(@PathVariable Long id, HttpServletRequest request) {
+	public ResponseEntity<Void> contact(@PathVariable Long id,
+			@RequestParam(required = false) String channel, HttpServletRequest request) {
 		String target = publicProfileService.recordContact(id, clientIp(request),
-				request.getHeader("User-Agent"));
+				request.getHeader("User-Agent"), channel);
 		return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(target)).build();
 	}
 

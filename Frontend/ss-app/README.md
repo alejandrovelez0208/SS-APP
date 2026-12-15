@@ -68,6 +68,32 @@ npm run e2e
 **09-12-2026**: "Fotos verificadas" badge on public profile detail.
 **09-12-2026**: Fixed profile save ignoring the selected zone.
 **09-12-2026**: Visibility readiness card in the profile panel (why it is not public and what is missing).
+**14-12-2026**: SSR and prerender: zones/welcome/terms/privacy prerendered; profiles SSR; panel/admin client-only; 301 middleware; browser API guards.
+**14-12-2026**: SSR Node server proxies `/api` to the backend; multi-stage Dockerfile for Node runtime.
+
+## SSR
+
+```bash
+# 1. Backend corriendo en http://localhost:8080 (el prerender lo consulta)
+# 2. Build con prerender
+npm run build
+# 3. Servidor SSR + proxy /api
+npm run serve:ssr:ss-app
+# http://localhost:4000
+```
+
+Variables:
+
+- `PORT`: puerto del servidor Node (4000).
+- `API_INTERNAL_URL`: backend para SSR y proxy `/api` (default `http://localhost:8080`).
+- En producción, añadir el dominio a `security.allowedHosts` en `angular.json`.
+
+Docker:
+
+```bash
+docker build --build-arg API_INTERNAL_URL=https://api.tu-dominio.com -t ss-app .
+docker run -p 4000:4000 -e API_INTERNAL_URL=https://api.tu-dominio.com ss-app
+```
 **02-12-2026**: Admin profiles view implemented with list, detail, filters and server-side pagination.
 **02-12-2026**: Profile status actions connected to the API; loading, error, 404 and stale-request handling added.
 **02-12-2026**: Email verification and reset password routes implemented.

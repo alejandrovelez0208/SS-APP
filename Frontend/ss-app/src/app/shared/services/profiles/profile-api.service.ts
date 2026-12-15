@@ -10,6 +10,7 @@ export interface ProfileApiPhoto {
   sortOrder: number;
   moderationStatus: string;
   visibility: string;
+  rejectionReason?: string | null;
 }
 
 export interface ProfileApiResponse {

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, afterNextRender, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 
 @Component({
@@ -8,14 +8,26 @@ import { MatButtonModule } from '@angular/material/button';
   styleUrl: './age-gate.css',
 })
 export class AgeGate {
-  readonly confirmed = signal(localStorage.getItem('ss.ageConfirmed') === 'true');
+  readonly confirmed = signal(false);
+
+  constructor() {
+    afterNextRender(() => {
+      if (typeof localStorage !== 'undefined' && localStorage.getItem('ss.ageConfirmed') === 'true') {
+        this.confirmed.set(true);
+      }
+    });
+  }
 
   confirm(): void {
-    localStorage.setItem('ss.ageConfirmed', 'true');
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('ss.ageConfirmed', 'true');
+    }
     this.confirmed.set(true);
   }
 
   leave(): void {
-    window.location.href = 'https://www.google.com';
+    if (typeof window !== 'undefined') {
+      window.location.href = 'https://www.google.com';
+    }
   }
 }

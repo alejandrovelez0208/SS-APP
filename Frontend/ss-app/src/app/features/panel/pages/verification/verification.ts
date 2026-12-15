@@ -61,6 +61,7 @@ export class PanelVerification implements OnInit {
   ];
 
   readonly profiles = this.state.profiles;
+  readonly isAgency = this.state.isAgency;
 
   ngOnInit(): void {
     void this.state.load();

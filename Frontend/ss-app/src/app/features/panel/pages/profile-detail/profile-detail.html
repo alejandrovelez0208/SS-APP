@@ -265,6 +265,18 @@
         <div>
           <p class="section-title">Gallery ({{ current.photos.length }}/10)</p>
           <span class="field-hint">Any image format. At least 3 photos to publish.</span>
+          @if (photoStats().total > 0) {
+            <span class="photo-summary">
+              {{ photoStats().total }} photos · {{ photoStats().approved }} published ·
+              {{ photoStats().pending }} pending review
+              @if (photoStats().rejected > 0) {
+                · {{ photoStats().rejected }} rejected
+              }
+            </span>
+          }
+          <span class="field-hint photo-moderation-hint">
+            New photos are reviewed by moderation before they appear on your public profile.
+          </span>
         </div>
         <label class="upload-btn">
           <input type="file" accept="image/*" multiple hidden (change)="addPhoto($any($event.target).files)" />
@@ -295,6 +307,15 @@
           @if (photo.isCover) {
           <span class="cover-tag">Cover</span>
           }
+          <span
+            class="photo-status"
+            [class.approved]="photo.moderationStatus === 'APPROVED'"
+            [class.pending]="photo.moderationStatus === 'PENDING'"
+            [class.rejected]="photo.moderationStatus === 'REJECTED'"
+            [attr.title]="photo.rejectionReason || null"
+          >
+            {{ photoStatusLabel(photo.moderationStatus) }}
+          </span>
         </figure>
         }
       </div>

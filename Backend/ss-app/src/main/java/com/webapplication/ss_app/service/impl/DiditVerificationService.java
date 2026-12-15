@@ -316,6 +316,18 @@ public class DiditVerificationService {
 		request.setReviewedBy(ACTOR);
 		request.setAgeVerified(true);
 
+		if (request.getLevel() == VerificationLevel.ACCOUNT && request.getAccount() != null) {
+			Account account = request.getAccount();
+			if (account.getType() == com.webapplication.ss_app.dtos.enums.AccountType.INDEPENDENT) {
+				for (Profile profile : profileRepository.findByAccountIdWithPhotos(account.getIdAccount())) {
+					profile.setVerificationStatus(VerificationStatus.VERIFIED);
+					profile.setVerificationLevel(
+							com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.IDENTITY_VERIFIED);
+					profileRepository.save(profile);
+				}
+			}
+		}
+
 		if (request.getLevel() == VerificationLevel.PROFILE && request.getProfile() != null) {
 			Profile profile = request.getProfile();
 			profile.setVerificationStatus(VerificationStatus.VERIFIED);

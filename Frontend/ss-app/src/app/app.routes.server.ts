@@ -1,0 +1,31 @@
+import { RenderMode, ServerRoute } from '@angular/ssr';
+
+const ZONES: Record<string, string>[] = [
+  { city: 'medellin', zone: 'el-poblado' },
+  { city: 'medellin', zone: 'laureles-estadio' },
+  { city: 'medellin', zone: 'belen' },
+  { city: 'envigado', zone: 'envigado' },
+];
+
+export const serverRoutes: ServerRoute[] = [
+  { path: 'panel/**', renderMode: RenderMode.Client },
+  { path: 'admin/**', renderMode: RenderMode.Client },
+  { path: 'login', renderMode: RenderMode.Client },
+  { path: 'signup', renderMode: RenderMode.Client },
+  { path: 'forgot-password', renderMode: RenderMode.Client },
+  { path: 'reset-password', renderMode: RenderMode.Client },
+  { path: 'verify-email', renderMode: RenderMode.Client },
+  { path: 'access-restricted', renderMode: RenderMode.Client },
+  { path: 'welcome', renderMode: RenderMode.Prerender },
+  { path: 'terms', renderMode: RenderMode.Prerender },
+  { path: 'privacy', renderMode: RenderMode.Prerender },
+  { path: 'profiles/:id', renderMode: RenderMode.Server },
+  {
+    path: ':city/:zone',
+    renderMode: RenderMode.Prerender,
+    getPrerenderParams: async () => ZONES,
+  },
+  { path: ':city/:zone/:profileSlug', renderMode: RenderMode.Server },
+  { path: 'profiles', renderMode: RenderMode.Server },
+  { path: '**', renderMode: RenderMode.Server },
+];

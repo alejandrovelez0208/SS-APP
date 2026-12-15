@@ -34,6 +34,7 @@ import com.webapplication.ss_app.repositories.interfaz.ZoneRepository;
 import com.webapplication.ss_app.service.interfaz.ProfileService;
 import com.webapplication.ss_app.service.interfaz.SubscriptionService;
 import com.webapplication.ss_app.util.ImageRules;
+import com.webapplication.ss_app.util.ProfileCompleteness;
 import com.webapplication.ss_app.util.Slugs;
 import com.webapplication.ss_app.util.TextModeration;
 
@@ -110,6 +111,10 @@ public class ProfileServiceImpl implements ProfileService {
 
 		applyScalarFields(profile, request);
 		applyCatalogSelections(profile, request);
+
+		if (profile.getCompletedAt() == null && ProfileCompleteness.isComplete(profile)) {
+			profile.setCompletedAt(Instant.now());
+		}
 
 		return toResponse(profileRepository.save(profile));
 	}
@@ -207,6 +212,10 @@ public class ProfileServiceImpl implements ProfileService {
 		applyScalarFields(profile, request);
 		applyCatalogSelections(profile, request);
 
+		if (profile.getCompletedAt() == null && ProfileCompleteness.isComplete(profile)) {
+			profile.setCompletedAt(Instant.now());
+		}
+
 		return toResponse(profileRepository.save(profile));
 	}
 
@@ -237,6 +246,9 @@ public class ProfileServiceImpl implements ProfileService {
 		}
 
 		profile.setStatus(status);
+		if (profile.getCompletedAt() == null && ProfileCompleteness.isComplete(profile)) {
+			profile.setCompletedAt(Instant.now());
+		}
 		return toResponse(profileRepository.save(profile));
 	}
 
@@ -545,7 +557,7 @@ public class ProfileServiceImpl implements ProfileService {
 				.channelIds(idsOf(profile.getChannels())).modalityIds(idsOf(profile.getModalities()))
 				.status(profile.getStatus()).verificationStatus(profile.getVerificationStatus())
 				.completedAt(profile.getCompletedAt()).updatedAt(profile.getUpdatedAt())
-				.complete(profile.getCompletedAt() != null).headline(profile.getHeadline())
+				.complete(ProfileCompleteness.isComplete(profile)).headline(profile.getHeadline())
 				.aboutShort(profile.getAboutShort()).aboutLong(profile.getAboutLong()).bustCm(profile.getBustCm())
 				.waistCm(profile.getWaistCm()).hipsCm(profile.getHipsCm())
 				.photos(profile.getPhotos() == null ? List.of()
@@ -556,7 +568,8 @@ public class ProfileServiceImpl implements ProfileService {
 	private ProfilePhotoResponse toPhotoResponse(ProfilePhoto photo) {
 		return ProfilePhotoResponse.builder().id(photo.getId()).url(photo.getUrl())
 				.cover(photo.isPrimaryPhoto()).sortOrder(photo.getSortOrder())
-				.moderationStatus(photo.getModerationStatus()).visibility(photo.getVisibility()).build();
+				.moderationStatus(photo.getModerationStatus()).visibility(photo.getVisibility())
+				.rejectionReason(photo.getRejectionReason()).build();
 	}
 
 	private Set<Long> idsOf(Set<Catalog> catalogs) {
@@ -578,6 +591,9 @@ public class ProfileServiceImpl implements ProfileService {
 		}
 
 		profile.setStatus(status);
+		if (profile.getCompletedAt() == null && ProfileCompleteness.isComplete(profile)) {
+			profile.setCompletedAt(Instant.now());
+		}
 		return toResponse(profileRepository.save(profile));
 	}
 }
