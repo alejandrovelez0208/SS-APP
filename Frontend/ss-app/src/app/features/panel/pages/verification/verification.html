@@ -54,8 +54,10 @@
       <mat-label>What are you verifying?</mat-label>
       <mat-select [value]="target() === 'ACCOUNT' ? 'ACCOUNT' : target()" (valueChange)="setTarget($event)">
         <mat-option value="ACCOUNT">Account (responsible person)</mat-option>
-        @for (profile of profiles(); track profile.id) {
-          <mat-option [value]="asNumber(profile.id)">Profile: {{ profile.profileName }}</mat-option>
+        @if (isAgency()) {
+          @for (profile of profiles(); track profile.id) {
+            <mat-option [value]="asNumber(profile.id)">Profile: {{ profile.profileName }}</mat-option>
+          }
         }
       </mat-select>
     </mat-form-field>

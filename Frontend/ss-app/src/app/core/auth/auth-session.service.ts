@@ -68,6 +68,25 @@ export class AuthSessionService {
     return this.getCurrentUser()?.profileId ?? null;
   }
 
+  /** Refresca el usuario de sesión (por ejemplo, tras completar el perfil). */
+  refreshCurrentUser(): void {
+    if (!this.isLoggedIn()) {
+      return;
+    }
+    this.authApi.getCurrentUser<AuthUser>().subscribe({
+      next: (user) => {
+        const current = this.getCurrentUser();
+        this.setCurrentUser({
+          ...current,
+          ...user,
+          token: current?.token ?? this.getToken(),
+          refreshToken: current?.refreshToken ?? this.getRefreshToken(),
+        });
+      },
+      error: () => undefined,
+    });
+  }
+
   isProfileComplete(): boolean {
     return this.getCurrentUser()?.profileComplete === true;
   }

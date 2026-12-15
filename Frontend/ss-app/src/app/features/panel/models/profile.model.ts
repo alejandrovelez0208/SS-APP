@@ -18,12 +18,16 @@ export type {
   Orientation,
 } from '@shared/models/profile-status.model';
 
+export type PhotoModerationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
 export interface ProfilePhoto {
   id: string;
   /** dataURL en mock; URL real cuando exista el servicio. */
   url: string;
   isCover: boolean;
   sortOrder: number;
+  moderationStatus: PhotoModerationStatus;
+  rejectionReason: string | null;
 }
 
 export interface Profile {

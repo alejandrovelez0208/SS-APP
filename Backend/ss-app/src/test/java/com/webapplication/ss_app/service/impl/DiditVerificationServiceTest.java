@@ -26,6 +26,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.webapplication.ss_app.dtos.enums.AccountStatus;
 import com.webapplication.ss_app.dtos.enums.AccountType;
 import com.webapplication.ss_app.dtos.enums.ProfileStatus;
+import com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel;
 import com.webapplication.ss_app.dtos.enums.VerificationLevel;
 import com.webapplication.ss_app.dtos.enums.VerificationRequestStatus;
 import com.webapplication.ss_app.dtos.enums.VerificationStatus;
@@ -157,6 +158,34 @@ class DiditVerificationServiceTest {
 	}
 
 	@Test
+	void approvingAnIndependentAccountAlsoVerifiesItsProfile() {
+		account.setType(AccountType.INDEPENDENT);
+		profile.setVerificationStatus(VerificationStatus.PENDING);
+		profile.setVerificationLevel(ProfileVerificationLevel.NONE);
+
+		VerificationRequest request = new VerificationRequest();
+		request.setId(6L);
+		request.setAccount(account);
+		request.setLevel(VerificationLevel.ACCOUNT);
+		request.setStatus(VerificationRequestStatus.PENDING);
+		request.setProvider("DIDIT");
+
+		when(requestRepository.existsByProviderEventId("event-acc")).thenReturn(false);
+		when(requestRepository.findByProviderReference("session-acc")).thenReturn(Optional.of(request));
+		when(profileRepository.findByAccountIdWithPhotos(10L)).thenReturn(List.of(profile));
+		when(requestRepository.save(any(VerificationRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+		when(profileRepository.save(any(Profile.class))).thenReturn(profile);
+
+		service.handleWebhook(payloadFor("event-acc", "session-acc", "Approved",
+				"{\"event_id\":\"event-acc\",\"webhook_type\":\"status.updated\","
+						+ "\"session_id\":\"session-acc\",\"status\":\"Approved\"}"));
+
+		assertEquals(VerificationRequestStatus.APPROVED, request.getStatus());
+		assertEquals(VerificationStatus.VERIFIED, profile.getVerificationStatus());
+		assertEquals(ProfileVerificationLevel.IDENTITY_VERIFIED, profile.getVerificationLevel());
+	}
+
+	@Test
 	void ignoresDuplicateEvents() {
 		when(requestRepository.existsByProviderEventId("event-1")).thenReturn(true);
 		when(requestRepository.findByProviderReference("session-1"))
@@ -218,6 +247,10 @@ class DiditVerificationServiceTest {
 		request.setProvider("DIDIT");
 		request.setProviderReference("session-1");
 		return request;
+	}
+
+	private byte[] payloadFor(String eventId, String sessionId, String status, String json) {
+		return json.getBytes(StandardCharsets.UTF_8);
 	}
 
 	private byte[] payload(String eventId, String sessionId, String status, String type) {

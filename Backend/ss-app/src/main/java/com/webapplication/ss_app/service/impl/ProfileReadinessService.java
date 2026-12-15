@@ -17,6 +17,7 @@ import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
+import com.webapplication.ss_app.util.ProfileCompleteness;
 
 import lombok.RequiredArgsConstructor;
 
@@ -48,7 +49,7 @@ public class ProfileReadinessService {
 
 		boolean isAgency = user.getAccount().getType() == AccountType.AGENCY;
 		boolean emailVerified = user.isEmailVerified();
-		boolean complete = profile.getCompletedAt() != null;
+		boolean complete = ProfileCompleteness.isComplete(profile);
 		boolean ageVerified = profile.getVerificationLevel() != null
 				&& profile.getVerificationLevel() != ProfileVerificationLevel.NONE;
 		boolean identityVerified = profile.getVerificationLevel() == ProfileVerificationLevel.IDENTITY_VERIFIED;
