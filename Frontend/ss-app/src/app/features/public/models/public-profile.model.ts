@@ -7,6 +7,9 @@ export interface PublicProfilePhotoDto {
 
 export interface PublicProfileSummaryDto {
   id: number;
+  slug: string | null;
+  zoneSlug: string | null;
+  verificationLevel: string | null;
   profileName: string;
   headline: string | null;
   age: number | null;
@@ -20,6 +23,10 @@ export interface PublicProfileSummaryDto {
 
 export interface PublicProfileDetailDto {
   id: number;
+  slug: string | null;
+  zoneSlug: string | null;
+  verificationLevel: string | null;
+  photosVerified: boolean;
   profileName: string;
   headline: string | null;
   aboutShort: string | null;
@@ -63,6 +70,10 @@ export interface PublicProfilePhoto {
 
 export interface PublicProfileSummary {
   id: string;
+  slug?: string | null;
+  zoneSlug?: string | null;
+  verificationLevel?: string | null;
+  photosVerified?: boolean;
   profileName: string;
   headline: string;
   age: number | null;
@@ -105,6 +116,19 @@ export interface PublicProfileFilters {
   gender: PublicProfileGender | null;
   serviceId: number | null;
   modalityId: number | null;
+  zone?: string;
+}
+
+export interface ZoneDto {
+  id: number;
+  slug: string;
+  name: string;
+  city: string;
+  citySlug: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  introText: string | null;
+  profileCount: number;
 }
 
 export interface CatalogOption {

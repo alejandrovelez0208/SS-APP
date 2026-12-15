@@ -14,6 +14,9 @@ public class PublicProfileSummaryDto implements Serializable {
 
 	private Long id;
 	private String profileName;
+	private String slug;
+	private String zoneSlug;
+	private String verificationLevel;
 	private String headline;
 	private Integer age;
 	private String city;

@@ -27,5 +27,7 @@ public interface AdminProfileService {
 
 	AdminProfileSummaryDto updateVerification(Long id, VerificationStatus status, String reason, String changedBy);
 
+	AdminProfileSummaryDto updatePhotosVerification(Long id, boolean verified, String changedBy);
+
 	List<AdminProfileVerificationAuditDto> getVerificationHistory(Long id);
 }

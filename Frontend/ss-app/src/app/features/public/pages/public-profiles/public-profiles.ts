@@ -6,6 +6,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -17,7 +18,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Meta, Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { CatalogType } from '@shared/models/catalog.model';
 import { CatalogApiService } from '@shared/services/catalogs/catalog-api.service';
@@ -27,6 +28,7 @@ import { debounceTime, Subject } from 'rxjs';
 import { DEMO_PROFILES } from '../../data-access/demo-profiles';
 import { FavoritesService } from '../../data-access/favorites.service';
 import { PublicProfileApiService } from '../../data-access/public-profile-api.service';
+import { Zone, ZoneApiService } from '@shared/services/zones/zone-api.service';
 import {
   CatalogOption,
   PublicProfileGender,
@@ -53,6 +55,8 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   private readonly catalogApi = inject(CatalogApiService);
   private readonly favoritesService = inject(FavoritesService);
   private readonly notification = inject(NotificationService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly zoneApi = inject(ZoneApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
@@ -75,6 +79,11 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   readonly pageSize = 12;
   readonly search = signal('');
   readonly city = signal('');
+  readonly zone = signal('');
+  readonly zones = signal<Zone[]>([]);
+  readonly zoneInfo = computed(
+    () => this.zones().find((zone) => zone.slug === this.zone()) ?? null,
+  );
   readonly gender = signal<PublicProfileGender | null>(null);
   readonly serviceId = signal<number | null>(null);
   readonly modalityId = signal<number | null>(null);
@@ -111,7 +120,21 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
         'Explore verified independent and agency profiles. Filter by city, service and modality.',
     });
     this.loadCatalogOptions();
-    this.resetAndLoad();
+    this.loadZones();
+
+    let first = true;
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const zoneParam = params.get('zone') ?? '';
+        if (!first && zoneParam === this.zone()) {
+          return;
+        }
+        first = false;
+        this.zone.set(zoneParam);
+        this.applyZoneMeta();
+        this.resetAndLoad();
+      });
   }
 
   ngAfterViewInit(): void {
@@ -171,6 +194,14 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     this.resetAndLoad();
   }
 
+  isActiveZone(slug: string): boolean {
+    return this.zone() === slug;
+  }
+
+  hasZone(): boolean {
+    return !!this.zone();
+  }
+
   isFavorite(id: string): boolean {
     return this.favorites().has(id);
   }
@@ -216,6 +247,58 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  private updateRobots(): void {
+    const zone = this.zoneInfo();
+    if (zone) {
+      this.meta.updateTag({
+        name: 'robots',
+        content: zone.profileCount >= 5 ? 'index,follow' : 'noindex,follow',
+      });
+      return;
+    }
+
+    const filtered =
+      !!(
+        this.search().trim() ||
+        this.city().trim() ||
+        this.zone() ||
+        this.gender() !== null ||
+        this.serviceId() !== null ||
+        this.modalityId() !== null
+      );
+    if (filtered) {
+      this.meta.updateTag({ name: 'robots', content: 'noindex,follow' });
+    } else {
+      this.meta.removeTag('name="robots"');
+    }
+  }
+
+  private loadZones(): void {
+    this.zoneApi.getZones().subscribe({
+      next: (zones) => {
+        this.zones.set(zones);
+        this.applyZoneMeta();
+      },
+      error: (error: unknown) => console.error('Error loading zones', error),
+    });
+  }
+
+  private applyZoneMeta(): void {
+    const zone = this.zoneInfo();
+    if (!zone) {
+      return;
+    }
+    this.title.setTitle(zone.seoTitle ?? `${zone.name} | SweetScort`);
+    this.meta.updateTag({
+      name: 'description',
+      content: zone.seoDescription ?? `Perfiles verificados en ${zone.name}.`,
+    });
+    this.meta.updateTag({
+      name: 'robots',
+      content: zone.profileCount >= 5 ? 'index,follow' : 'noindex,follow',
+    });
+  }
+
   private resetAndLoad(): void {
     this.requestId++;
     this.page = 0;
@@ -251,6 +334,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
           gender: this.gender(),
           serviceId: this.serviceId(),
           modalityId: this.modalityId(),
+          zone: this.zone(),
         },
         this.page,
         this.pageSize,
@@ -264,6 +348,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
           const noFilters =
             !this.search().trim() &&
             !this.city().trim() &&
+            !this.zone() &&
             this.gender() === null &&
             this.serviceId() === null &&
             this.modalityId() === null;
@@ -279,6 +364,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
           this.hasMore.set(this.page + 1 < page.totalPages);
           this.loading.set(false);
           this.loadingMore.set(false);
+          this.updateRobots();
         },
         error: (error: unknown) => {
           if (currentRequest !== this.requestId) {

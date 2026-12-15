@@ -151,3 +151,48 @@
     padding: 18px;
   }
 }
+
+.public-contact-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.public-contact-hint {
+  margin: 8px 0 0;
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.zone-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+  color: var(--gold);
+  font-size: 12px;
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.zone-breadcrumb mat-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.verification-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border: 1px solid rgba(224, 194, 127, 0.4);
+  border-radius: 999px;
+  background: rgba(224, 194, 127, 0.1);
+  color: var(--gold);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}

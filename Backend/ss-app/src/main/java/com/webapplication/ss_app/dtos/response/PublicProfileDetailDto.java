@@ -18,6 +18,10 @@ public class PublicProfileDetailDto implements Serializable {
 
 	private Long id;
 	private String profileName;
+	private String slug;
+	private String zoneSlug;
+	private String verificationLevel;
+	private boolean photosVerified;
 	private String headline;
 	private String aboutShort;
 	private String aboutLong;

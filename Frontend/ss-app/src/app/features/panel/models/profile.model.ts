@@ -37,6 +37,7 @@ export interface Profile {
   age: number;
   country: string;
   city: string;
+  zoneSlug: string;
   hairColor: string;
 
   // Physical (required)

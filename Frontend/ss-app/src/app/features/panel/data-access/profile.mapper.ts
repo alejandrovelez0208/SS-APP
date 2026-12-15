@@ -39,6 +39,7 @@ export class AccountMapper {
       age: dto.age,
       country: dto.country ?? '',
       city: dto.city ?? '',
+      zoneSlug: dto.zoneSlug ?? '',
       hairColor: dto.hairColor ?? '',
 
       // Physical

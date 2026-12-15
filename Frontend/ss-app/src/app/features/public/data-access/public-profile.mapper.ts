@@ -23,6 +23,9 @@ export function toPublicProfileSummary(
     basicRate: dto.basicRate,
     currency: dto.currency ?? 'COP',
     verified: dto.verified,
+    slug: dto.slug,
+    zoneSlug: dto.zoneSlug,
+    verificationLevel: dto.verificationLevel,
   };
 }
 
@@ -31,6 +34,10 @@ export function toPublicProfileDetail(
 ): PublicProfileDetail {
   return {
     id: String(dto.id),
+    slug: dto.slug,
+    zoneSlug: dto.zoneSlug,
+    verificationLevel: dto.verificationLevel,
+    photosVerified: dto.photosVerified,
     profileName: dto.profileName,
     headline: dto.headline ?? '',
     aboutShort: dto.aboutShort ?? '',

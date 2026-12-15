@@ -26,6 +26,73 @@
   </div>
 </header>
 
+@if (readiness(); as readiness) {
+<section class="readiness-card" [class.is-visible]="readiness.visible">
+  <div class="readiness-head">
+    <mat-icon>{{ readiness.visible ? 'visibility' : 'visibility_off' }}</mat-icon>
+    <div>
+      <strong>
+        {{ readiness.visible ? 'Your profile is public' : 'Your profile is not visible yet' }}
+      </strong>
+      <span>
+        @if (readiness.visible) {
+          {{ readiness.zoneVisible
+            ? 'Visitors can find you in your zone.'
+            : 'You are listed globally. Choose a zone to appear locally.' }}
+        } @else {
+          Complete the required steps to publish your profile.
+        }
+      </span>
+    </div>
+    @if (!readiness.visible) {
+      <a mat-stroked-button class="btn-ghost" routerLink="/panel/verification">Verify</a>
+    }
+  </div>
+
+  @if (readiness.blockers.length > 0) {
+    <ul class="readiness-steps">
+      @for (code of readiness.blockers; track code) {
+        <li>
+          <mat-icon>cancel</mat-icon>
+          <span>{{ readinessLabel(code) }}</span>
+          @if (readinessActionLabel(code); as action) {
+            <button mat-button class="readiness-action" type="button" (click)="runReadinessAction(code)">
+              {{ action }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="completeness">
+    <div class="completeness-head">
+      <span>Profile quality</span>
+      <strong>{{ readiness.completeness }}%</strong>
+    </div>
+    <div class="completeness-bar">
+      <span [style.width.%]="readiness.completeness"></span>
+    </div>
+  </div>
+
+  @if (readiness.recommendations.length > 0) {
+    <ul class="readiness-recommendations">
+      @for (code of readiness.recommendations; track code) {
+        <li>
+          <mat-icon>trending_up</mat-icon>
+          <span>{{ readinessLabel(code) }}</span>
+          @if (readinessActionLabel(code); as action) {
+            <button mat-button class="readiness-action" type="button" (click)="runReadinessAction(code)">
+              {{ action }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+}
+
 <section class="verification-note">
   <mat-icon>verified_user</mat-icon>
   <div>
@@ -101,6 +168,20 @@
           @if (form.controls.city.hasError('required')) {
           <mat-error>Base city is required</mat-error>
           }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="form-field">
+          <mat-label>Zone</mat-label>
+          <mat-select [formControl]="form.controls.zoneSlug">
+            <mat-option value="">No zone</mat-option>
+            @for (zone of zones(); track zone.slug) {
+            <mat-option [value]="zone.slug">{{ zone.name }} · {{ zone.city }}</mat-option>
+            }
+          </mat-select>
+          <mat-icon matPrefix>map</mat-icon>
+          <mat-hint>
+            Public zone. The profile appears there only when it is active and verified.
+          </mat-hint>
         </mat-form-field>
       </div>
 

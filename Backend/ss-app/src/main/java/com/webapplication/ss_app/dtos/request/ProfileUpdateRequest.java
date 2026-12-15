@@ -31,6 +31,7 @@ public class ProfileUpdateRequest implements Serializable {
 	private Orientation orientation;
 	private String country;
 	private String city;
+	private String zoneSlug;
 	private String phoneCountryCode;
 	private String phoneNumber;
 	private Boolean availableAllDay;

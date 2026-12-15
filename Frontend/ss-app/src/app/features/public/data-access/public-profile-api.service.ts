@@ -8,6 +8,7 @@ import {
   PublicProfileFilters,
   PublicProfilePageDto,
   PublicProfileSummary,
+  ZoneDto,
 } from '../models/public-profile.model';
 import {
   toPublicProfileDetail,
@@ -49,6 +50,9 @@ export class PublicProfileApiService {
     if (filters.modalityId) {
       params = params.set('modalityId', filters.modalityId);
     }
+    if (filters.zone?.trim()) {
+      params = params.set('zone', filters.zone.trim());
+    }
 
     return this.http
       .get<PublicProfilePageDto>(this.apiUrl, { params })
@@ -59,6 +63,24 @@ export class PublicProfileApiService {
     return this.http
       .get<PublicProfileDetailDto>(`${this.apiUrl}/${id}`)
       .pipe(map(toPublicProfileDetail));
+  }
+
+  getBySlug(slug: string): Observable<PublicProfileDetail> {
+    return this.http
+      .get<PublicProfileDetailDto>(`${this.apiUrl}/slug/${slug}`)
+      .pipe(map(toPublicProfileDetail));
+  }
+
+  contactUrl(id: string): string {
+    return `${this.apiUrl}/${id}/contact`;
+  }
+
+  recordView(id: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/${id}/view`, {});
+  }
+
+  zones(): Observable<ZoneDto[]> {
+    return this.http.get<ZoneDto[]>(`${environment.apiUrl}public/zones`);
   }
 
   report(id: string, reason: string, details?: string): Observable<unknown> {

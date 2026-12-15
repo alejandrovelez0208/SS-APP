@@ -50,6 +50,9 @@ export class PanelVerification implements OnInit {
   readonly selfie = signal<File | null>(null);
   readonly diditBusy = signal(false);
   readonly refreshingId = signal<number | null>(null);
+  readonly ageFile = signal<File | null>(null);
+  readonly ageChecking = signal(false);
+  readonly ageResult = signal<string | null>(null);
 
   readonly documentTypes: Array<{ value: VerificationDocumentType; label: string }> = [
     { value: 'CEDULA_CIUDADANIA', label: 'Cédula de ciudadanía' },
@@ -92,6 +95,42 @@ export class PanelVerification implements OnInit {
     if (kind === 'front') this.documentFront.set(file);
     if (kind === 'back') this.documentBack.set(file);
     if (kind === 'selfie') this.selfie.set(file);
+  }
+
+  onAgeFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.ageFile.set(input.files?.[0] ?? null);
+    this.ageResult.set(null);
+  }
+
+  checkAge(): void {
+    const file = this.ageFile();
+    if (!file || this.ageChecking()) {
+      this.notification.error('Select a selfie first.');
+      return;
+    }
+
+    const target = this.target();
+    this.ageChecking.set(true);
+    this.api.checkAge(file, target === 'ACCOUNT' ? undefined : target).subscribe({
+      next: (result) => {
+        this.ageChecking.set(false);
+        this.ageResult.set(result.result);
+        this.notification.success(
+          result.result === 'PASS'
+            ? 'Age verified. You can publish.'
+            : 'We need a document check. Continue with Didit.',
+        );
+        if (result.result === 'PASS') {
+          void this.state.load();
+        }
+      },
+      error: (error: unknown) => {
+        this.ageChecking.set(false);
+        console.error('Error checking age', error);
+        this.notification.error(this.errorMessage(error, 'Could not check the age.'));
+      },
+    });
   }
 
   startDidit(): void {
