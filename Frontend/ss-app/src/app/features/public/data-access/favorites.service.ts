@@ -38,6 +38,9 @@ export class FavoritesService {
   }
 
   private persist(ids: Set<string>): void {
+    if (typeof localStorage === 'undefined') {
+      return;
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]));
   }
 }

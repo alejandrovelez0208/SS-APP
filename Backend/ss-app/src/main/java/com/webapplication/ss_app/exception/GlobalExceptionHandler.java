@@ -13,6 +13,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
@@ -73,6 +74,13 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(HttpMessageNotReadableException.class)
 	public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
 		return buildResponse(HttpStatus.BAD_REQUEST, "Invalid request body");
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<Map<String, Object>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+		log.warn("MaxUploadSizeExceededException: {}", ex.getMessage());
+		return buildResponse(HttpStatus.PAYLOAD_TOO_LARGE,
+				"The file is too large. Maximum size is 5 MB per file.");
 	}
 
 	@ExceptionHandler(DataIntegrityViolationException.class)

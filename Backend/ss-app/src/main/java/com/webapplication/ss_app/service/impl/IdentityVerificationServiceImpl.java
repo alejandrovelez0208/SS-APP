@@ -286,6 +286,17 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 			account.setIdentity(identity);
 			request.setIdentity(identity);
 			accountRepository.save(account);
+
+			if (account.getType() == AccountType.INDEPENDENT) {
+				for (Profile ownedProfile : profileRepository
+						.findByAccountIdWithPhotos(account.getIdAccount())) {
+					ownedProfile.setVerificationStatus(VerificationStatus.VERIFIED);
+					ownedProfile.setVerificationLevel(
+							com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.IDENTITY_VERIFIED);
+					ownedProfile.setOwnerIdentity(identity);
+					profileRepository.save(ownedProfile);
+				}
+			}
 			return;
 		}
 

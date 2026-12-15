@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, afterNextRender, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 
@@ -11,10 +11,23 @@ const TERMS_VERSION = '2026-12-04';
   styleUrl: './terms-consent.css',
 })
 export class TermsConsent {
-  readonly accepted = signal(localStorage.getItem('ss.termsVersion') === TERMS_VERSION);
+  readonly accepted = signal(false);
+
+  constructor() {
+    afterNextRender(() => {
+      if (
+        typeof localStorage !== 'undefined' &&
+        localStorage.getItem('ss.termsVersion') === TERMS_VERSION
+      ) {
+        this.accepted.set(true);
+      }
+    });
+  }
 
   accept(): void {
-    localStorage.setItem('ss.termsVersion', TERMS_VERSION);
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem('ss.termsVersion', TERMS_VERSION);
+    }
     this.accepted.set(true);
   }
 }

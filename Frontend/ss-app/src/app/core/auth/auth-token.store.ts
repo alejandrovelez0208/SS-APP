@@ -3,13 +3,28 @@ import { Injectable } from '@angular/core';
 const ACCESS_TOKEN_KEY = 'ss.accessToken';
 const REFRESH_TOKEN_KEY = 'ss.refreshToken';
 
+function readStorage(key: string): string | null {
+  return typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
+}
+
+function writeStorage(key: string, value: string | null): void {
+  if (typeof localStorage === 'undefined') {
+    return;
+  }
+  if (value) {
+    localStorage.setItem(key, value);
+  } else {
+    localStorage.removeItem(key);
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthTokenStore {
-  private accessToken: string | null = localStorage.getItem(ACCESS_TOKEN_KEY);
-  private refreshTokenValue: string | null = localStorage.getItem(REFRESH_TOKEN_KEY);
+  private accessToken: string | null = readStorage(ACCESS_TOKEN_KEY);
+  private refreshTokenValue: string | null = readStorage(REFRESH_TOKEN_KEY);
 
   constructor() {
-    localStorage.removeItem('authToken');
+    writeStorage('authToken', null);
   }
 
   getAccess(): string | null {
@@ -31,15 +46,11 @@ export class AuthTokenStore {
   clear(): void {
     this.accessToken = null;
     this.refreshTokenValue = null;
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(REFRESH_TOKEN_KEY);
+    this.persist(ACCESS_TOKEN_KEY, null);
+    this.persist(REFRESH_TOKEN_KEY, null);
   }
 
   private persist(key: string, value: string | null): void {
-    if (value) {
-      localStorage.setItem(key, value);
-    } else {
-      localStorage.removeItem(key);
-    }
+    writeStorage(key, value);
   }
 }

@@ -21,7 +21,11 @@ public interface PublicProfileService {
 
 	List<PublicSitemapEntryDto> getSitemapEntries();
 
-	String recordContact(Long id, String ip, String userAgent);
+	default String recordContact(Long id, String ip, String userAgent) {
+		return recordContact(id, ip, userAgent, "WHATSAPP");
+	}
+
+	String recordContact(Long id, String ip, String userAgent, String channel);
 
 	void recordView(Long id, String ip, String userAgent);
 }

@@ -262,6 +262,7 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public LoginResponse currentUser(String email) {
 		User user = serviceUtils.getUserByEmailOrThrow(email);
 		Profile profile = profileRepository
@@ -325,7 +326,8 @@ public class AuthServiceImpl implements AuthService {
 				.fullName(user.getAccount() != null ? user.getAccount().getUserName() : null)
 				.role(user.getRole().name())
 				.profileId(profile != null ? profile.getId() : null)
-				.profileComplete(isMember || (profile != null && profile.getCompletedAt() != null))
+				.profileComplete(isMember || (profile != null && (profile.getCompletedAt() != null
+						|| com.webapplication.ss_app.util.ProfileCompleteness.isComplete(profile))))
 				.emailVerified(user.isEmailVerified())
 				.accountType(user.getAccount() != null ? user.getAccount().getType() : null)
 				.refreshToken(refreshToken)
