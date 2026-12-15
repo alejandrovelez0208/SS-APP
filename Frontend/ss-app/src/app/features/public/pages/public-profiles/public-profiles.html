@@ -24,20 +24,58 @@
   </header>
 
   <main class="discover-content">
-    <section class="discover-hero">
-      <span class="eyebrow">Verified directory</span>
-      <h1>Discover profiles near you</h1>
-      <p>
-        Explore independent and agency profiles. Filter by city, service and modality
-        to find exactly what you are looking for.
-      </p>
+    <nav class="zone-switcher" aria-label="Zonas">
+      @for (zone of zones(); track zone.slug) {
+        <a
+          class="zone-chip"
+          [class.active]="isActiveZone(zone.slug)"
+          [routerLink]="['/', zone.citySlug, zone.slug]"
+        >
+          {{ zone.name }}
+          @if (zone.profileCount < 5) {
+            <span class="zone-chip-tag">Nuevo</span>
+          }
+        </a>
+      }
+      <a class="zone-chip" routerLink="/profiles" [class.active]="!hasZone()">
+        Todas las zonas
+      </a>
+    </nav>
 
-      <div class="hero-stats" aria-label="Directory summary">
-        <span><strong>{{ total() }}</strong> profiles</span>
-        <span><mat-icon>verified</mat-icon> Verified only</span>
-        <span><mat-icon>bolt</mat-icon> Updated daily</span>
-      </div>
-    </section>
+    @if (zoneInfo(); as zone) {
+      <section class="discover-hero zone-hero">
+        <span class="eyebrow">Zona verificada</span>
+        <h1>Acompañantes verificadas en {{ zone.name }}</h1>
+        <p>{{ zone.introText || zone.seoDescription }}</p>
+
+        <div class="hero-stats" aria-label="Resumen de la zona">
+          <span><strong>{{ total() }}</strong> perfiles</span>
+          <span><mat-icon>verified</mat-icon> Solo verificados</span>
+          <span><mat-icon>location_on</mat-icon> {{ zone.city }}</span>
+        </div>
+      </section>
+
+      @if (total() < 5) {
+        <p class="zone-notice">
+          Estamos incorporando perfiles verificados en esta zona. Vuelve pronto.
+        </p>
+      }
+    } @else {
+      <section class="discover-hero">
+        <span class="eyebrow">Verified directory</span>
+        <h1>Discover profiles near you</h1>
+        <p>
+          Explore independent and agency profiles. Filter by city, service and modality
+          to find exactly what you are looking for.
+        </p>
+
+        <div class="hero-stats" aria-label="Directory summary">
+          <span><strong>{{ total() }}</strong> profiles</span>
+          <span><mat-icon>verified</mat-icon> Verified only</span>
+          <span><mat-icon>bolt</mat-icon> Updated daily</span>
+        </div>
+      </section>
+    }
 
     <section class="filter-bar" aria-label="Profile filters">
       <mat-form-field appearance="outline" class="filter-field">

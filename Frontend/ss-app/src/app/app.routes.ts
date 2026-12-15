@@ -5,7 +5,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'profiles',
+    redirectTo: 'medellin/el-poblado',
   },
   {
     path: 'welcome',
@@ -92,6 +92,20 @@ export const routes: Routes = [
       import('./features/admin/pages/access-restricted/access-restricted').then(
         (m) => m.AccessRestricted,
       ),
+  },
+  {
+    path: ':city/:zone',
+    loadComponent: () =>
+      import('./features/public/pages/public-profiles/public-profiles').then(
+        (m) => m.PublicProfiles,
+      ),
+  },
+  {
+    path: ':city/:zone/:profileSlug',
+    loadComponent: () =>
+      import(
+        './features/public/pages/public-profile-detail/public-profile-detail'
+      ).then((m) => m.PublicProfileDetailPage),
   },
   { path: '**', redirectTo: '', pathMatch: 'full' },
 ];

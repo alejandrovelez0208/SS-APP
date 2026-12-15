@@ -23,6 +23,8 @@ public class ProfileResponse implements Serializable {
 
 	private Long id;
 	private String profileName;
+	private String slug;
+	private String zoneSlug;
 	private Gender gender;
 	private Integer age;
 	private String hairColor;

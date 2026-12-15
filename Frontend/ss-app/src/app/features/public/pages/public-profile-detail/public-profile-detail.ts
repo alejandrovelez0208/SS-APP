@@ -1,9 +1,9 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
@@ -19,6 +19,7 @@ import { PublicProfileDetail } from '../../models/public-profile.model';
 })
 export class PublicProfileDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly api = inject(PublicProfileApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly title = inject(Title);
@@ -30,6 +31,10 @@ export class PublicProfileDetailPage implements OnInit {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly canBlock = this.auth.isLoggedIn();
+  readonly contactUrl = computed(() => {
+    const profile = this.profile();
+    return profile ? this.api.contactUrl(profile.id) : '';
+  });
 
   constructor() {
     effect(() => {
@@ -48,8 +53,11 @@ export class PublicProfileDetailPage implements OnInit {
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
+        const slug = params.get('profileSlug') ?? params.get('slug');
         const id = params.get('id');
-        if (id) {
+        if (slug) {
+          this.loadBySlug(slug);
+        } else if (id) {
           this.load(id);
         } else {
           this.error.set('Profile not found.');
@@ -97,6 +105,22 @@ export class PublicProfileDetailPage implements OnInit {
     });
   }
 
+  citySlug(value: string): string {
+    return (value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+  }
+
+  zoneLabel(slug: string): string {
+    return slug
+      .split('-')
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
+  }
+
   private updateJsonLd(profile: PublicProfileDetail): void {
     const data = {
       '@context': 'https://schema.org',
@@ -132,28 +156,75 @@ export class PublicProfileDetailPage implements OnInit {
     script.textContent = JSON.stringify(data);
   }
 
-  private load(id: string): void {    this.loading.set(true);
+  private load(id: string): void {
+    this.loading.set(true);
     this.error.set(null);
     this.profile.set(null);
 
     this.api.getById(id).subscribe({
-      next: (profile) => {
-        this.profile.set(profile);
-        this.title.setTitle(`${profile.profileName} | SweetScort`);
-        this.meta.updateTag({
-          name: 'description',
-          content:
-            profile.aboutShort ||
-            profile.headline ||
-            `View ${profile.profileName}'s profile on SweetScort.`,
-        });
-        this.loading.set(false);
-      },
+      next: (profile) => this.applyProfile(profile),
       error: (error: unknown) => {
         console.error('Error loading public profile', error);
         this.error.set('Profile not found or not available.');
         this.loading.set(false);
       },
+    });
+  }
+
+  private loadBySlug(slug: string): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.profile.set(null);
+
+    this.api.getBySlug(slug).subscribe({
+      next: (profile) => this.applyProfile(profile),
+      error: (error: unknown) => {
+        console.error('Error loading public profile', error);
+        this.error.set('Profile not found or not available.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  private applyProfile(profile: PublicProfileDetail): void {
+    this.profile.set(profile);
+    this.title.setTitle(`${profile.profileName} | SweetScort`);
+    this.meta.updateTag({
+      name: 'description',
+      content:
+        profile.aboutShort ||
+        profile.headline ||
+        `View ${profile.profileName}'s profile on SweetScort.`,
+    });
+    this.loading.set(false);
+    this.recordView(profile.id);
+    this.canonicalize(profile);
+  }
+
+  private recordView(id: string): void {
+    const key = `profile-viewed:${id}`;
+    if (sessionStorage.getItem(key)) {
+      return;
+    }
+    sessionStorage.setItem(key, '1');
+    this.api.recordView(id).subscribe({ error: () => undefined });
+  }
+
+  private canonicalize(profile: PublicProfileDetail): void {
+    if (this.route.snapshot.paramMap.get('profileSlug')) {
+      return;
+    }
+    if (!profile.slug || !profile.zoneSlug || !profile.city) {
+      return;
+    }
+    const citySlug = profile.city
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
+    void this.router.navigate(['/', citySlug, profile.zoneSlug, profile.slug], {
+      replaceUrl: true,
     });
   }
 }

@@ -79,6 +79,9 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 	@Value("${app.retention.verification-document-days:30}")
 	private long documentRetentionDays;
 
+	@Value("${app.verification.documents-enabled:false}")
+	private boolean documentsEnabled;
+
 	@Override
 	@Transactional(readOnly = true)
 	public VerificationOverviewDto getMyOverview(String email) {
@@ -105,6 +108,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 	@Transactional
 	public VerificationDto submitAccountVerification(String email, IdentityDocumentType documentType,
 			LocalDate birthDate, MultipartFile documentFront, MultipartFile documentBack, MultipartFile selfie) {
+		requireDocumentFlowEnabled();
 		User user = findUser(email);
 		Account account = user.getAccount();
 
@@ -133,6 +137,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 	public VerificationDto submitProfileVerification(String email, Long profileId, String consentVersion,
 			IdentityDocumentType documentType, LocalDate birthDate, MultipartFile documentFront,
 			MultipartFile documentBack, MultipartFile selfie) {
+		requireDocumentFlowEnabled();
 		User user = findUser(email);
 		Profile profile = findOwnedProfile(user, profileId);
 
@@ -178,6 +183,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 		consentRepository.save(consent);
 
 		profile.setVerificationStatus(VerificationStatus.PENDING);
+		profile.setVerificationLevel(com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.NONE);
 		if (profile.getStatus() == ProfileStatus.ACTIVE) {
 			profile.setStatus(ProfileStatus.PAUSED);
 		}
@@ -289,6 +295,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 		}
 		profile.setOwnerIdentity(identity);
 		profile.setVerificationStatus(VerificationStatus.VERIFIED);
+		profile.setVerificationLevel(com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.IDENTITY_VERIFIED);
 		profileRepository.save(profile);
 
 		ProfileConsent consent = consentRepository.findFirstByProfile_IdOrderByCreatedAtDesc(profile.getId())
@@ -313,6 +320,8 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 			Profile profile = request.getProfile();
 			if (profile.getVerificationStatus() != VerificationStatus.VERIFIED) {
 				profile.setVerificationStatus(VerificationStatus.REJECTED);
+				profile.setVerificationLevel(
+						com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.NONE);
 				profileRepository.save(profile);
 			}
 		}
@@ -469,5 +478,12 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 
 	private boolean isBlank(String value) {
 		return value == null || value.isBlank();
+	}
+
+	private void requireDocumentFlowEnabled() {
+		if (!documentsEnabled) {
+			throw new BusinessRuleException(
+					"Document verification is disabled. Use the Didit identity verification flow.");
+		}
 	}
 }

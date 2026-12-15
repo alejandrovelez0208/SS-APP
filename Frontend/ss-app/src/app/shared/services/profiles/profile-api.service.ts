@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from 'environments/environment';
@@ -23,6 +23,7 @@ export interface ProfileApiResponse {
   orientation: string | null;
   country: string | null;
   city: string | null;
+  zoneSlug: string | null;
   phoneCountryCode: string | null;
   phoneNumber: string | null;
   availableAllDay: boolean;
@@ -49,6 +50,21 @@ export interface ProfileApiResponse {
   photos: ProfileApiPhoto[];
 }
 
+export interface ProfileReadinessStep {
+  code: string;
+  done: boolean;
+  required: boolean;
+}
+
+export interface ProfileReadiness {
+  visible: boolean;
+  zoneVisible: boolean;
+  completeness: number;
+  blockers: string[];
+  recommendations: string[];
+  steps: ProfileReadinessStep[];
+}
+
 export interface ProfileUpdatePayload {
   profileName?: string;
   gender?: string;
@@ -59,6 +75,7 @@ export interface ProfileUpdatePayload {
   orientation?: string;
   country?: string;
   city?: string;
+  zoneSlug?: string;
   phoneCountryCode?: string;
   phoneNumber?: string;
   availableAllDay?: boolean;
@@ -90,6 +107,14 @@ export class ProfileApiService {
 
   getMe(): Observable<ProfileApiResponse> {
     return this.http.get<ProfileApiResponse>(`${this.apiUrl}/me`);
+  }
+
+  getReadiness(profileId?: string): Observable<ProfileReadiness> {
+    let params = new HttpParams();
+    if (profileId) {
+      params = params.set('profileId', profileId);
+    }
+    return this.http.get<ProfileReadiness>(`${this.apiUrl}/readiness`, { params });
   }
 
   getProfiles(): Observable<ProfileApiResponse[]> {

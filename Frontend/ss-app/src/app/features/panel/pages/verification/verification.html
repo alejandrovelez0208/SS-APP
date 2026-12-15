@@ -44,6 +44,11 @@
 <section class="data-panel verification-card">
   <h2 class="section-title">Submit a verification</h2>
 
+  <p class="field-hint">
+    Document upload is disabled for privacy. Use “Verify with Didit” above; we no
+    longer store identity documents.
+  </p>
+
   <form class="verification-form" (submit)="$event.preventDefault(); submit()">
     <mat-form-field appearance="outline" class="form-field">
       <mat-label>What are you verifying?</mat-label>
@@ -123,11 +128,35 @@
       </label>
     </div>
 
-    <button mat-flat-button class="btn-primary" type="submit" [disabled]="submitting()">
-      <mat-icon>upload</mat-icon>
-      {{ submitting() ? 'Submitting…' : 'Submit verification' }}
+    <button mat-flat-button class="btn-primary" type="submit" disabled>
+      <mat-icon>lock</mat-icon>
+      Manual upload disabled
     </button>
   </form>
+</section>
+
+<section class="data-panel verification-card">
+  <h2 class="section-title">Quick age check</h2>
+  <p class="field-hint">
+    Selfie only. An estimated age above 23 passes; 18–22 escalates to a document check.
+  </p>
+
+  <label class="file-field">
+    <span>Selfie</span>
+    <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onAgeFile($event)" />
+    @if (ageFile(); as file) {
+      <small>{{ file.name }}</small>
+    }
+  </label>
+
+  <button mat-flat-button class="btn-primary" type="button" [disabled]="ageChecking()" (click)="checkAge()">
+    <mat-icon>face</mat-icon>
+    {{ ageChecking() ? 'Checking…' : 'Check age' }}
+  </button>
+
+  @if (ageResult(); as result) {
+    <p class="field-hint">Result: <strong>{{ result }}</strong></p>
+  }
 </section>
 
 @if (overview()?.requests?.length) {

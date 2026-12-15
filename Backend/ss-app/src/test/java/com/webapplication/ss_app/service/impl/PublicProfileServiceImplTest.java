@@ -51,6 +51,7 @@ class PublicProfileServiceImplTest {
 		profile.setAccount(account);
 		profile.setStatus(ProfileStatus.ACTIVE);
 		profile.setVerificationStatus(VerificationStatus.VERIFIED);
+		profile.setVerificationLevel(com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.IDENTITY_VERIFIED);
 		profile.setCurrency("COP");
 		profile.setPhotos(List.of(
 				photo(1L, ModerationStatus.APPROVED, PhotoVisibility.PUBLIC, true),
