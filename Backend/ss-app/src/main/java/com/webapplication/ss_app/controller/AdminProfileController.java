@@ -113,6 +113,13 @@ public class AdminProfileController {
 				request.getReason(), authentication.getName()));
 	}
 
+	@PatchMapping("/{id:\\d+}/photos-verification")
+	public ResponseEntity<AdminProfileSummaryDto> updatePhotosVerification(@PathVariable Long id,
+			@RequestParam boolean verified, Authentication authentication) {
+		return ResponseEntity.ok(
+				adminProfileService.updatePhotosVerification(id, verified, authentication.getName()));
+	}
+
 	@GetMapping("/{id:\\d+}/verification-history")
 	public ResponseEntity<List<AdminProfileVerificationAuditDto>> getVerificationHistory(@PathVariable Long id) {
 		return ResponseEntity.ok(adminProfileService.getVerificationHistory(id));

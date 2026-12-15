@@ -67,6 +67,7 @@ export class ProfileHttpRepository extends ProfileRepository {
     if ('orientation' in patch) payload.orientation = patch.orientation;
     if ('country' in patch) payload.country = patch.country;
     if ('city' in patch) payload.city = patch.city;
+    if ('zoneSlug' in patch) payload.zoneSlug = patch.zoneSlug;
     if ('phoneCountryCode' in patch) payload.phoneCountryCode = patch.phoneCountryCode;
     if ('phoneNumber' in patch) payload.phoneNumber = patch.phoneNumber;
     if ('availableAllDay' in patch) payload.availableAllDay = patch.availableAllDay;

@@ -74,6 +74,18 @@ export class VerificationApiService {
     });
   }
 
+  checkAge(file: File, profileId?: number): Observable<{ result: string; age: number | null }> {
+    const form = new FormData();
+    form.append('file', file);
+    if (profileId) {
+      form.append('profileId', String(profileId));
+    }
+    return this.http.post<{ result: string; age: number | null }>(
+      `${this.apiUrl}/age`,
+      form,
+    );
+  }
+
   refreshDidit(requestId: number): Observable<VerificationRequest> {
     return this.http.post<VerificationRequest>(`${this.apiUrl}/didit/refresh`, { requestId });
   }

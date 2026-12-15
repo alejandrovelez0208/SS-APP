@@ -1,0 +1,143 @@
+<header class="page-header">
+  <div>
+    <h1>Boosts and credits</h1>
+    <p class="page-description">
+      Highlight a profile for 7 or 30 days. Boosts are paid with credits.
+    </p>
+  </div>
+</header>
+
+<section class="balance-card">
+  <span class="balance-label">Available credits</span>
+  <strong class="balance-value">{{ balance()?.balance ?? 0 }}</strong>
+  <span class="balance-hint">1 credit = 7 days · 3 credits = 30 days</span>
+</section>
+
+<section class="data-panel boost-form">
+  <h2>Activate a boost</h2>
+
+  <div class="form-row">
+    <mat-form-field appearance="outline" class="form-field">
+      <mat-label>Profile</mat-label>
+      <mat-select
+        [value]="selectedProfileId()"
+        (valueChange)="selectProfile($event)"
+      >
+        <mat-option value="">Select a profile</mat-option>
+        @for (profile of profiles(); track profile.id) {
+          <mat-option [value]="profile.id">{{ profile.profileName }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="form-field">
+      <mat-label>Duration</mat-label>
+      <mat-select [value]="days()" (valueChange)="days.set($event)">
+        <mat-option [value]="7">7 days · 1 credit</mat-option>
+        <mat-option [value]="30">30 days · 3 credits</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <button
+    mat-flat-button
+    class="btn-primary"
+    type="button"
+    [disabled]="busy()"
+    (click)="buy()"
+  >
+    <mat-icon>bolt</mat-icon>
+    {{ busy() ? 'Activating…' : 'Activate boost · ' + costFor(days()) + ' credits' }}
+  </button>
+</section>
+
+@if (loading()) {
+  <section class="data-panel empty-state"><p>Loading boosts…</p></section>
+} @else if (boosts().length > 0) {
+  <section class="data-panel boost-list">
+    <h2>Boost history</h2>
+    @for (boost of boosts(); track boost.id) {
+      <article class="boost-item" [class.expired]="!boost.active">
+        <div>
+          <strong>{{ boost.profileName ?? 'Profile' }}</strong>
+          <span class="boost-meta">
+            {{ boost.startsAt | date: 'short' }} → {{ boost.endsAt | date: 'short' }}
+          </span>
+        </div>
+        <span class="boost-status" [class.active]="boost.active">
+          {{ boost.active ? 'Active' : 'Expired' }}
+        </span>
+      </article>
+    }
+  </section>
+} @else {
+  <section class="data-panel empty-state">
+    <mat-icon>bolt</mat-icon>
+    <p>No boosts yet.</p>
+  </section>
+}
+
+<section class="data-panel info-panel">
+  <h2>Buy credits</h2>
+  <p class="balance-hint">
+    Transfer to Nequi or Bancolombia and attach the receipt. An admin approves it and
+    credits your balance.
+  </p>
+
+  <mat-form-field appearance="outline" class="form-field">
+    <mat-label>Credit pack</mat-label>
+    <mat-select [value]="selectedPackId()" (valueChange)="selectPack($event)">
+      <mat-option value="">Select a pack</mat-option>
+      @for (pack of packs(); track pack.id) {
+        <mat-option [value]="pack.id">
+          {{ pack.credits }} credits · {{ pack.priceCop }} COP
+        </mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <label class="file-field">
+    <span>Payment proof</span>
+    <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onProof($event)" />
+    @if (proofFile(); as file) {
+      <small>{{ file.name }}</small>
+    }
+  </label>
+
+  <button mat-flat-button class="btn-primary" type="button" [disabled]="ordering()" (click)="buyCredits()">
+    <mat-icon>upload</mat-icon>
+    {{ ordering() ? 'Sending…' : 'Send order' }}
+  </button>
+
+  @if (orders().length > 0) {
+    <div class="orders">
+      <h3>My orders</h3>
+      @for (order of orders(); track order.id) {
+        <p class="pack-line">
+          <strong>{{ order.credits }} credits · {{ order.amountCop }} COP</strong>
+          <span [class]="'order-status status-' + order.status.toLowerCase()">
+            {{ order.status }}
+          </span>
+        </p>
+      }
+    </div>
+  }
+</section>
+
+<section class="data-panel info-panel">
+  <h2>Pro guarantee</h2>
+  <p class="balance-hint">
+    If a Pro profile receives fewer than 10 contact clicks in 30 days, 3 credits are
+    returned automatically.
+  </p>
+</section>
+
+<section class="data-panel info-panel">
+  <h2>Plans</h2>
+  @for (plan of plans(); track plan.code) {
+    <p class="pack-line">
+      <strong>{{ plan.name }}</strong>
+      <span>{{ plan.features }}</span>
+    </p>
+  }
+</section>

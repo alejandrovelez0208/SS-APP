@@ -130,7 +130,6 @@ public class Profile {
 
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
-
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
@@ -158,6 +157,22 @@ public class Profile {
 	@Column(name = "hips_cm")
 	private Integer hipsCm;
 
+	@Column(name = "profile_slug", unique = true, length = 180)
+	private String profileSlug;
+
+	@Column(name = "zone_slug", length = 80)
+	private String zoneSlug;
+
+	@Column(name = "featured_until")
+	private Instant featuredUntil;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "verification_level", nullable = false, length = 30)
+	private com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel verificationLevel = com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.NONE;
+
+	@Column(name = "photos_verified_at")
+	private Instant photosVerifiedAt;
+
 	@PrePersist
 	void onCreate() {
 		createdAt = updatedAt = Instant.now();
@@ -169,6 +184,7 @@ public class Profile {
 	}
 
 	public boolean isVisible() {
-		return status == ProfileStatus.ACTIVE && verificationStatus == VerificationStatus.VERIFIED;
+		return status == ProfileStatus.ACTIVE && verificationStatus == VerificationStatus.VERIFIED
+				&& verificationLevel != null && verificationLevel.canPublish();
 	}
 }

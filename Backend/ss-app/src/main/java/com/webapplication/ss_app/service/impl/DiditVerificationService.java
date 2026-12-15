@@ -319,6 +319,7 @@ public class DiditVerificationService {
 		if (request.getLevel() == VerificationLevel.PROFILE && request.getProfile() != null) {
 			Profile profile = request.getProfile();
 			profile.setVerificationStatus(VerificationStatus.VERIFIED);
+			profile.setVerificationLevel(com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.IDENTITY_VERIFIED);
 			profileRepository.save(profile);
 		}
 	}
@@ -333,6 +334,8 @@ public class DiditVerificationService {
 			Profile profile = request.getProfile();
 			if (profile.getVerificationStatus() != VerificationStatus.VERIFIED) {
 				profile.setVerificationStatus(VerificationStatus.REJECTED);
+				profile.setVerificationLevel(
+						com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.NONE);
 				profileRepository.save(profile);
 			}
 		}

@@ -35,6 +35,15 @@ public class ProfileController {
 
 	private final ProfileService profileService;
 
+	private final com.webapplication.ss_app.service.impl.ProfileReadinessService readinessService;
+
+	@GetMapping("/readiness")
+	public ResponseEntity<com.webapplication.ss_app.dtos.response.ProfileReadinessDto> readiness(
+			Authentication authentication,
+			@RequestParam(required = false) Long profileId) {
+		return ResponseEntity.ok(readinessService.getReadiness(authentication.getName(), profileId));
+	}
+
 	@GetMapping
 	public ResponseEntity<List<ProfileResponse>> getMyProfiles(Authentication authentication) {
 		return ResponseEntity.ok(profileService.getMyProfiles(authentication.getName()));

@@ -239,6 +239,22 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 
 	@Override
 	@Transactional
+	public AdminProfileSummaryDto updatePhotosVerification(Long id, boolean verified, String changedBy) {
+		Profile profile = profileRepository.findByIdWithAccountAndPhotos(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Profile not found: " + id));
+
+		profile.setPhotosVerifiedAt(verified ? java.time.Instant.now() : null);
+		profileRepository.save(profile);
+
+		moderationAuditService.record(changedBy,
+				verified ? "PROFILE_PHOTOS_VERIFIED" : "PROFILE_PHOTOS_UNVERIFIED", "PROFILE",
+				String.valueOf(id), null);
+
+		return toSummary(profile, countsFor(id));
+	}
+
+	@Override
+	@Transactional
 	public AdminProfileSummaryDto updateVerification(Long id, VerificationStatus status, String reason,
 			String changedBy) {
 		if (status != VerificationStatus.VERIFIED && status != VerificationStatus.REJECTED) {

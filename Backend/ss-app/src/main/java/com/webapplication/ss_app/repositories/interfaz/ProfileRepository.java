@@ -49,7 +49,7 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			@Param("verificationStatus") VerificationStatus verificationStatus);
 
 	/**
-	 * Detalle de un perfil con cuenta, dueño y fotos cargadas.
+	 * Detalle de un perfil con cuenta, dueÃ±o y fotos cargadas.
 	 */
 	@Query("""
 			SELECT DISTINCT p
@@ -112,7 +112,7 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			@Param("verificationStatus") VerificationStatus verificationStatus, Pageable pageable);
 
 	/**
-	 * Carga completa de los perfiles de una página por IDs.
+	 * Carga completa de los perfiles de una pÃ¡gina por IDs.
 	 */
 	@Query("""
 			SELECT DISTINCT p
@@ -124,6 +124,33 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			""")
 	List<Profile> findByIdsWithAccountAndPhotos(@Param("ids") Collection<Long> ids);
 
+	@Query("""
+			SELECT DISTINCT p
+			FROM Profile p
+			JOIN FETCH p.account a
+			LEFT JOIN FETCH a.owner
+			LEFT JOIN FETCH p.photos
+			WHERE p.profileSlug = :slug
+			""")
+	Optional<Profile> findByProfileSlugWithDetails(@Param("slug") String slug);
+
+	@Query("""
+			SELECT p
+			FROM Profile p
+			JOIN p.account a
+			JOIN a.owner u
+			WHERE p.status = :activeStatus
+			  AND a.status = :accountStatus
+			  AND u.isEnabled = true
+			  AND p.verificationLevel <> 'NONE'
+			ORDER BY p.updatedAt DESC
+			""")
+	List<Profile> findPublicProfilesForSitemap(@Param("activeStatus") ProfileStatus activeStatus,
+			@Param("accountStatus") AccountStatus accountStatus);
+
+	long countByZoneSlugAndStatusAndVerificationStatus(String zoneSlug, ProfileStatus status,
+			VerificationStatus verificationStatus);
+
 	@Query("SELECT p.status, COUNT(p) FROM Profile p GROUP BY p.status")
 	List<Object[]> countProfilesByStatus();
 
@@ -133,36 +160,38 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			JOIN p.account a
 			JOIN a.owner u
 			WHERE p.status = :activeStatus
-			  AND p.verificationStatus = :verifiedStatus
 			  AND a.status = :accountStatus
 			  AND u.isEnabled = true
+			  AND p.verificationLevel <> 'NONE'
 			  AND LOWER(p.profileName) LIKE :searchPattern
 			  AND (:city = '' OR LOWER(p.city) = LOWER(:city))
+			  AND (:zone = '' OR p.zoneSlug = :zone)
 			  AND (:gender IS NULL OR p.gender = :gender)
 			  AND (:serviceId = -1 OR EXISTS (SELECT s.id FROM p.services s WHERE s.id = :serviceId))
 			  AND (:modalityId = -1 OR EXISTS (SELECT m.id FROM p.modalities m WHERE m.id = :modalityId))
-			ORDER BY p.updatedAt DESC
+			ORDER BY CASE WHEN p.featuredUntil > :now THEN 0 ELSE 1 END, p.updatedAt DESC
 			""", countQuery = """
 			SELECT COUNT(p)
 			FROM Profile p
 			JOIN p.account a
 			JOIN a.owner u
 			WHERE p.status = :activeStatus
-			  AND p.verificationStatus = :verifiedStatus
 			  AND a.status = :accountStatus
 			  AND u.isEnabled = true
+			  AND p.verificationLevel <> 'NONE'
 			  AND LOWER(p.profileName) LIKE :searchPattern
 			  AND (:city = '' OR LOWER(p.city) = LOWER(:city))
+			  AND (:zone = '' OR p.zoneSlug = :zone)
 			  AND (:gender IS NULL OR p.gender = :gender)
 			  AND (:serviceId = -1 OR EXISTS (SELECT s.id FROM p.services s WHERE s.id = :serviceId))
 			  AND (:modalityId = -1 OR EXISTS (SELECT m.id FROM p.modalities m WHERE m.id = :modalityId))
+			  AND (:now IS NULL OR :now IS NOT NULL)
 			""")
 	Page<Long> findPublicProfileIds(@Param("activeStatus") ProfileStatus activeStatus,
-			@Param("verifiedStatus") VerificationStatus verifiedStatus,
 			@Param("accountStatus") AccountStatus accountStatus,
 			@Param("searchPattern") String searchPattern, @Param("city") String city,
-			@Param("gender") Gender gender, @Param("serviceId") Long serviceId,
-			@Param("modalityId") Long modalityId, Pageable pageable);
+			@Param("zone") String zone, @Param("gender") Gender gender, @Param("serviceId") Long serviceId,
+			@Param("modalityId") Long modalityId, @Param("now") java.time.Instant now, Pageable pageable);
 
 	@Query("""
 			SELECT p.id
@@ -170,13 +199,12 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			JOIN p.account a
 			JOIN a.owner u
 			WHERE p.status = :activeStatus
-			  AND p.verificationStatus = :verifiedStatus
 			  AND a.status = :accountStatus
 			  AND u.isEnabled = true
+			  AND p.verificationLevel <> 'NONE'
 			ORDER BY p.updatedAt DESC
 			""")
 	List<Long> findPublicProfileIdsForSitemap(@Param("activeStatus") ProfileStatus activeStatus,
-			@Param("verifiedStatus") VerificationStatus verifiedStatus,
 			@Param("accountStatus") AccountStatus accountStatus);
 
 	/**

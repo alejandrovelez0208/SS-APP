@@ -51,7 +51,7 @@ public class SecurityConfig {
 
 	// ---- Públicos: consultas genéricas de lectura ----
 	private static final String[] PUBLIC_READ_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**", "/api/images/**",
-			"/api/public/**", "/sitemap.xml", "/api/subscriptions/plans" };
+			"/api/public/**", "/sitemap.xml", "/robots.txt", "/api/subscriptions/plans" };
 
 	// ---- Solo ADMIN: escritura en datos compartidos ----
 	private static final String[] ADMIN_WRITE_ENDPOINTS = { "/api/catalogs", "/api/catalogs/**",
@@ -64,8 +64,9 @@ public class SecurityConfig {
 	// ---- Públicos: documentación OpenAPI (se deshabilita por configuración en producción) ----
 	private static final String[] PUBLIC_DOCS_ENDPOINTS = { "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html" };
 
-	// ---- Públicos: reportes de perfiles ----
-	private static final String[] PUBLIC_REPORT_ENDPOINTS = { "/api/public/profiles/*/report" };
+	// ---- Públicos: reportes y eventos de perfiles ----
+	private static final String[] PUBLIC_PROFILE_POST_ENDPOINTS = { "/api/public/profiles/*/report",
+			"/api/public/profiles/*/view" };
 
 	// ---- Solo ADMIN: lecturas sensibles ----
 	private static final String[] ADMIN_READ_ENDPOINTS = { "/api/users", "/api/users/**", "/api/admin/**" };
@@ -92,7 +93,7 @@ public class SecurityConfig {
 		}).authorizeHttpRequests(auth -> auth.requestMatchers(PUBLIC_AUTH_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_DOCS_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_READ_ENDPOINTS).permitAll()
-				.requestMatchers(HttpMethod.POST, PUBLIC_REPORT_ENDPOINTS).permitAll()
+				.requestMatchers(HttpMethod.POST, PUBLIC_PROFILE_POST_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.POST, PUBLIC_PROVIDER_WEBHOOK_ENDPOINTS).permitAll()
 				.requestMatchers(HttpMethod.GET, PUBLIC_HEALTH_ENDPOINTS).permitAll()
 				.requestMatchers("/error").permitAll()

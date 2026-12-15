@@ -81,6 +81,16 @@ For Gmail use an **App Password**, not the normal account password. If `MAIL_USE
 **07-12-2026**: Verification reconciliation by polling, configurable expiry job, manual "refresh status" endpoint and explicit `ageVerified` flag.
 **07-12-2026**: Explicit storage mode (`auto|r2|local`) with startup R2 bucket validation; removed the manual image-upload test endpoint and `MyRunner`.
 **07-12-2026**: Recovered the original R2 credentials into `.env`, created the private verification bucket and validated image + document storage against Cloudflare.
+**09-12-2026**: Phase 1 — zones, profile slugs, measurable contact clicks/views, canonical sitemap and absolute robots.
+**09-12-2026**: Phase 2 backend — configurable plans, credit balance, boosts with featured ordering and admin credit grants.
+**09-12-2026**: Contact guarantee — automatic credit refund for Pro profiles below 10 contact clicks in 30 days.
+**09-12-2026**: Plan values now read from the `plan` table; manual payment orders with private proof upload and admin approval.
+**09-12-2026**: Profile verification level (`NONE`, `AGE_VERIFIED`, `IDENTITY_VERIFIED`) with public badge.
+**09-12-2026**: Public visibility now requires a non-NONE verification level.
+**09-12-2026**: Manual document verification disabled (P0-6); legacy documents scheduled for purge.
+**09-12-2026**: Age estimation endpoint (Didit `/v3/age-estimation/`) with 23/22 escalation and `AGE_VERIFIED` upgrade.
+**09-12-2026**: Admin photos verification flag and public "Fotos verificadas" badge.
+**09-12-2026**: Profile readiness endpoint explaining visibility blockers and required steps.
 **03-12-2026**: Auth, profile, catalog and admin profile tests added; admin endpoints covered with MockMvc and role checks.
 **02-12-2026**: Admin profile pagination endpoint and overview metrics implemented.
 **02-12-2026**: Admin profile detail, status transitions and `complete` flag implemented.

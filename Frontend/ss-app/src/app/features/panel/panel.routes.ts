@@ -37,6 +37,10 @@ export const panelRoutes: Routes = [
         loadComponent: () =>
           import('./pages/verification/verification').then((m) => m.PanelVerification),
       },
+      {
+        path: 'boosts',
+        loadComponent: () => import('./pages/boosts/boosts').then((m) => m.PanelBoosts),
+      },
     ],
   },
 ];
