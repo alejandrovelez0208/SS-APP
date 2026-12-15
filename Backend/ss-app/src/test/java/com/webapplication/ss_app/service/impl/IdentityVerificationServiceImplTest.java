@@ -91,6 +91,7 @@ class IdentityVerificationServiceImplTest {
 		service = new IdentityVerificationServiceImpl(userRepository, profileRepository, accountRepository,
 				identityRepository, requestRepository, consentRepository, storage, moderationAuditService,
 				new VerificationRoutingService());
+		org.springframework.test.util.ReflectionTestUtils.setField(service, "documentsEnabled", true);
 
 		account = new Account();
 		account.setIdAccount(10L);

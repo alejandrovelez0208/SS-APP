@@ -13,6 +13,7 @@ const verification: PanelNavItem = {
   route: 'verification',
   icon: 'verified_user',
 };
+const boosts: PanelNavItem = { label: 'Boosts', route: 'boosts', icon: 'bolt' };
 
 export function navFor(type: AccountType | undefined): PanelNavItem[] {
   if (type === AccountType.AGENCY) {
@@ -20,6 +21,7 @@ export function navFor(type: AccountType | undefined): PanelNavItem[] {
       overview,
       { label: 'My Profiles', route: 'profiles', icon: 'group' },
       verification,
+      boosts,
       settings,
     ];
   }
@@ -28,6 +30,7 @@ export function navFor(type: AccountType | undefined): PanelNavItem[] {
     overview,
     { label: 'My Profile', route: 'profiles', icon: 'person' },
     verification,
+    boosts,
     settings,
   ];
 }

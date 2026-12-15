@@ -19,7 +19,21 @@
     } @else if (profile(); as profile) {
       <header class="profile-hero">
         <div>
+          @if (profile.zoneSlug) {
+            <a class="zone-breadcrumb" [routerLink]="['/', citySlug(profile.city), profile.zoneSlug]">
+              <mat-icon>location_on</mat-icon>
+              {{ zoneLabel(profile.zoneSlug) }}
+            </a>
+          }
           <h1>{{ profile.profileName }}</h1>
+          @if (profile.verificationLevel === 'IDENTITY_VERIFIED') {
+            <span class="verification-badge">Identidad verificada</span>
+          } @else if (profile.verificationLevel === 'AGE_VERIFIED') {
+            <span class="verification-badge">Mayor de edad</span>
+          }
+          @if (profile.photosVerified) {
+            <span class="verification-badge">Fotos verificadas</span>
+          }
           @if (profile.headline) {
             <p>{{ profile.headline }}</p>
           }
@@ -83,7 +97,13 @@
 
         <section class="profile-card">
           <h2>Contact</h2>
-          <p class="public-contact">{{ profile.phoneCountryCode }} {{ profile.phoneNumber }}</p>
+          <a mat-flat-button class="public-contact-button" [href]="contactUrl()" target="_blank" rel="noopener">
+            <mat-icon>chat</mat-icon>
+            Contact on WhatsApp
+          </a>
+          <p class="public-contact-hint">
+            Contact clicks are counted anonymously so the profile owner can see its performance.
+          </p>
           @if (profile.website) {
             <p><a [href]="profile.website" target="_blank" rel="noopener">{{ profile.website }}</a></p>
           }

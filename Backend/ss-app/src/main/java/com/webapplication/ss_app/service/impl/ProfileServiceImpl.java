@@ -30,9 +30,11 @@ import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.repositories.interfaz.CatalogRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
+import com.webapplication.ss_app.repositories.interfaz.ZoneRepository;
 import com.webapplication.ss_app.service.interfaz.ProfileService;
 import com.webapplication.ss_app.service.interfaz.SubscriptionService;
 import com.webapplication.ss_app.util.ImageRules;
+import com.webapplication.ss_app.util.Slugs;
 import com.webapplication.ss_app.util.TextModeration;
 
 import lombok.RequiredArgsConstructor;
@@ -50,6 +52,8 @@ public class ProfileServiceImpl implements ProfileService {
 	private final R2Service r2Service;
 
 	private final SubscriptionService subscriptionService;
+
+	private final ZoneRepository zoneRepository;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -91,7 +95,9 @@ public class ProfileServiceImpl implements ProfileService {
 		profile.setStatus(ProfileStatus.DRAFT);
 		profile.setCity("Medellín");
 
-		return toResponse(profileRepository.save(profile));
+		Profile saved = profileRepository.save(profile);
+		ensureProfileSlug(saved);
+		return toResponse(profileRepository.save(saved));
 	}
 
 	@Override
@@ -366,6 +372,17 @@ public class ProfileServiceImpl implements ProfileService {
 
 			profile.setCity(city);
 		}
+		if (request.getZoneSlug() != null) {
+			String zoneSlug = request.getZoneSlug().trim();
+			if (zoneSlug.isEmpty()) {
+				profile.setZoneSlug(null);
+			} else {
+				if (zoneRepository.findBySlugAndActiveTrue(zoneSlug).isEmpty()) {
+					throw new BusinessRuleException("Zone is not available: " + zoneSlug);
+				}
+				profile.setZoneSlug(zoneSlug);
+			}
+		}
 		if (request.getPhoneCountryCode() != null) {
 			profile.setPhoneCountryCode(request.getPhoneCountryCode());
 		}
@@ -408,6 +425,14 @@ public class ProfileServiceImpl implements ProfileService {
 		}
 		if (request.getHipsCm() != null) {
 			profile.setHipsCm(request.getHipsCm());
+		}
+
+		ensureProfileSlug(profile);
+	}
+
+	private void ensureProfileSlug(Profile profile) {
+		if (profile.getProfileSlug() == null || profile.getProfileSlug().isBlank()) {
+			profile.setProfileSlug(Slugs.profileSlug(profile.getProfileName(), profile.getId()));
 		}
 	}
 
@@ -509,6 +534,7 @@ public class ProfileServiceImpl implements ProfileService {
 
 	private ProfileResponse toResponse(Profile profile) {
 		return ProfileResponse.builder().id(profile.getId()).profileName(profile.getProfileName())
+				.slug(profile.getProfileSlug()).zoneSlug(profile.getZoneSlug())
 				.gender(profile.getGender()).age(profile.getAge()).hairColor(profile.getHairColor())
 				.heightCm(profile.getHeightCm()).weightKg(profile.getWeightKg()).orientation(profile.getOrientation())
 				.country(profile.getCountry()).city(profile.getCity()).phoneCountryCode(profile.getPhoneCountryCode())

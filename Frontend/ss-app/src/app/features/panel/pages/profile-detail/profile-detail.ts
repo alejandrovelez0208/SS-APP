@@ -11,13 +11,20 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AuthApiService } from '@core/auth/auth-api.service';
+import { AuthSessionService } from '@core/auth/auth-session.service';
 import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { StaticDataService } from '@shared/data/static-data.service';
 import { ProfileStatusChip } from '../../components/profile-status-chip/profile-status-chip';
 import { ProfileStateService } from '../../data-access/profile-state.service';
 import { ProfilePrivacyApiService, ProfileTransfer } from '../../data-access/profile-privacy-api.service';
+import { Zone, ZoneApiService } from '@shared/services/zones/zone-api.service';
+import {
+  ProfileApiService,
+  ProfileReadiness,
+} from '@shared/services/profiles/profile-api.service';
 import {
   Profile,
   ProfileStatus,
@@ -62,6 +69,11 @@ export class ProfileDetail {
   private readonly dataService = inject(StaticDataService);
   private readonly privacyApi = inject(ProfilePrivacyApiService);
   private readonly dialog = inject(DialogService);
+  private readonly zoneApi = inject(ZoneApiService);
+  private readonly profileApi = inject(ProfileApiService);
+  private readonly router = inject(Router);
+  private readonly authApi = inject(AuthApiService);
+  private readonly auth = inject(AuthSessionService);
 
   readonly profile = this.state.selectedProfile;
   readonly isAgency = this.state.isAgency;
@@ -84,6 +96,8 @@ export class ProfileDetail {
 
   readonly transfersIn = signal<ProfileTransfer[]>([]);
   readonly transfersOut = signal<ProfileTransfer[]>([]);
+  readonly zones = signal<Zone[]>([]);
+  readonly readiness = signal<ProfileReadiness | null>(null);
   readonly transferReason = signal('');
   readonly privacyBusy = signal(false);
 
@@ -113,6 +127,7 @@ export class ProfileDetail {
       nonNullable: true,
       validators: [Validators.required],
     }),
+    zoneSlug: new FormControl('', { nonNullable: true }),
     headline: new FormControl('', { nonNullable: true }),
     aboutShort: new FormControl('', { nonNullable: true }),
     aboutLong: new FormControl('', { nonNullable: true }),
@@ -141,6 +156,10 @@ export class ProfileDetail {
 
   constructor() {
     this.catalogOptions.load();
+    this.zoneApi.getZones().subscribe({
+      next: (zones) => this.zones.set(zones),
+      error: (error: unknown) => console.error('Error loading zones', error),
+    });
     this.dataService.getNationalities().subscribe({
       next: (data) => {
         const names = data.map((country) => country.names.common).sort((a, b) => a.localeCompare(b));
@@ -162,7 +181,138 @@ export class ProfileDetail {
       }
     });
 
+    effect(() => {
+      const profile = this.profile();
+      if (profile) {
+        this.loadReadiness(profile.id);
+      }
+    });
+
     this.loadTransfers();
+  }
+
+  private loadReadiness(profileId: string): void {
+    this.profileApi.getReadiness(profileId).subscribe({
+      next: (readiness) => this.readiness.set(readiness),
+      error: (error: unknown) => console.error('Error loading readiness', error),
+    });
+  }
+
+  readinessActionLabel(code: string): string | null {
+    switch (code) {
+      case 'AGE_VERIFIED':
+      case 'IDENTITY_VERIFIED':
+        return 'Verify';
+      case 'ZONE':
+        return 'Choose zone';
+      case 'PHOTO_APPROVED':
+        return 'Add photo';
+      case 'ACTIVE':
+        return 'Activate';
+      case 'EMAIL':
+        return 'Resend email';
+      case 'PROFILE_COMPLETE':
+      case 'ZONE':
+        return 'Complete';
+      case 'MORE_PHOTOS':
+        return 'Add photos';
+      case 'RATE':
+        return 'Set rates';
+      case 'ABOUT':
+        return 'Write bio';
+      default:
+        return null;
+    }
+  }
+
+  runReadinessAction(code: string): void {
+    switch (code) {
+      case 'AGE_VERIFIED':
+      case 'IDENTITY_VERIFIED':
+        void this.router.navigate(['/panel/verification']);
+        break;
+      case 'ZONE':
+        this.activeTab.set(0);
+        break;
+      case 'PROFILE_COMPLETE':
+        this.activeTab.set(0);
+        break;
+      case 'PHOTO_APPROVED':
+      case 'MORE_PHOTOS':
+        this.activeTab.set(2);
+        break;
+      case 'RATE':
+        this.activeTab.set(3);
+        break;
+      case 'ABOUT':
+        this.activeTab.set(1);
+        break;
+      case 'ACTIVE':
+        this.activateProfile();
+        break;
+      case 'EMAIL':
+        this.resendVerificationEmail();
+        break;
+      default:
+        break;
+    }
+  }
+
+  private resendVerificationEmail(): void {
+    const email = this.auth.getCurrentUser()?.email;
+    if (!email) {
+      this.notification.error('No email found for this account.');
+      return;
+    }
+
+    this.authApi.resendVerificationEmail(email).subscribe({
+      next: () => {
+        this.notification.success('Verification email sent.');
+        this.loadReadiness(this.profile()?.id ?? '');
+      },
+      error: (error: unknown) => {
+        console.error('Error resending verification email', error);
+        this.notification.error('Could not send the verification email.');
+      },
+    });
+  }
+
+  private async activateProfile(): Promise<void> {
+    try {
+      await this.state.setStatus(ProfileStatus.ACTIVE);
+      this.notification.success('Profile activated.');
+      this.loadReadiness(this.profile()?.id ?? '');
+    } catch (error) {
+      console.error('Error activating profile', error);
+      this.notification.error('Could not activate the profile.');
+    }
+  }
+
+  readinessLabel(code: string): string {
+    switch (code) {
+      case 'EMAIL':
+        return 'Email verified';
+      case 'PROFILE_COMPLETE':
+        return 'Profile complete';
+      case 'AGE_VERIFIED':
+        return 'Age verified';
+      case 'IDENTITY_VERIFIED':
+        return 'Identity verified';
+      case 'ZONE':
+        return 'Zone selected';
+      case 'PHOTO_APPROVED':
+        return 'Approved photo';
+      case 'ACTIVE':
+        return 'Profile active';
+      case 'MORE_PHOTOS':
+        return 'More photos';
+      case 'RATE':
+        return 'Rates';
+      case 'ABOUT':
+        return 'Bio';
+      default:
+        return code;
+    }
   }
 
   loadTransfers(): void {
@@ -364,6 +514,7 @@ export class ProfileDetail {
         orientation: value.orientation,
         country: value.country,
         city: value.city,
+        zoneSlug: value.zoneSlug,
         headline: value.headline,
         aboutShort: value.aboutShort,
         aboutLong: value.aboutLong,
@@ -382,7 +533,23 @@ export class ProfileDetail {
         departureIds: profile.departureIds,
         modalityIds: profile.modalityIds,
       });
-      this.notification.success('Profile saved.');
+
+      this.profileApi.getReadiness(profile.id).subscribe({
+        next: (readiness) => {
+          this.readiness.set(readiness);
+          if (readiness.visible) {
+            this.notification.success('Profile saved and public.');
+          } else if (readiness.blockers.length > 0) {
+            this.notification.success(
+              'Profile saved. Not visible yet: ' +
+                readiness.blockers.map((code) => this.readinessLabel(code)).join(', '),
+            );
+          } else {
+            this.notification.success('Profile saved.');
+          }
+        },
+        error: () => this.notification.success('Profile saved.'),
+      });
     } catch (error) {
       console.error('Error saving profile', error);
       this.notification.error(this.resolveSaveError(error));
@@ -454,6 +621,7 @@ export class ProfileDetail {
       orientation: profile.orientation,
       country: validCountry,
       city: profile.city?.trim() || 'Medellín',
+      zoneSlug: profile.zoneSlug ?? '',
       headline: profile.headline,
       aboutShort: profile.aboutShort,
       aboutLong: profile.aboutLong,

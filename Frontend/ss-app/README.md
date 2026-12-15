@@ -59,6 +59,15 @@ npm run e2e
 **07-12-2026**: Verification wizard in the panel and "Studio" account label added; signup E2E updated.
 **07-12-2026**: "Verify with Didit" button added to the verification wizard; redirects to the hosted flow.
 **07-12-2026**: "Refresh status" button added for pending Didit requests; age-verified indicator in history.
+**09-12-2026**: Zone routes, canonical profile URLs, WhatsApp contact button with click tracking and noindex for filtered listings.
+**09-12-2026**: Zone layer UI: home defaults to El Poblado, zone switcher, zone hero, breadcrumbs and zone assignment in the panel.
+**09-12-2026**: Panel boosts page: credit balance, pack and plan info, boost purchase and history.
+**09-12-2026**: Panel credit purchase: pack selection, proof upload and order status.
+**09-12-2026**: Verification badge on public profile detail based on `verificationLevel`.
+**09-12-2026**: Quick age check in the verification panel (selfie, pass or escalate).
+**09-12-2026**: "Fotos verificadas" badge on public profile detail.
+**09-12-2026**: Fixed profile save ignoring the selected zone.
+**09-12-2026**: Visibility readiness card in the profile panel (why it is not public and what is missing).
 **02-12-2026**: Admin profiles view implemented with list, detail, filters and server-side pagination.
 **02-12-2026**: Profile status actions connected to the API; loading, error, 404 and stale-request handling added.
 **02-12-2026**: Email verification and reset password routes implemented.

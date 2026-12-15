@@ -14,10 +14,12 @@ import com.webapplication.ss_app.dtos.response.PlanDto;
 import com.webapplication.ss_app.dtos.response.SubscriptionDto;
 import com.webapplication.ss_app.entity.Account;
 import com.webapplication.ss_app.entity.AccountSubscription;
+import com.webapplication.ss_app.entity.Plan;
 import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.repositories.interfaz.AccountRepository;
 import com.webapplication.ss_app.repositories.interfaz.AccountSubscriptionRepository;
+import com.webapplication.ss_app.repositories.interfaz.PlanRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 import com.webapplication.ss_app.service.interfaz.SubscriptionService;
 
@@ -32,6 +34,11 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 	private final AccountRepository accountRepository;
 
 	private final UserRepository userRepository;
+
+	private final PlanRepository planRepository;
+
+	private record PlanValues(String name, long priceCop, int maxProfiles, int includedBoosts) {
+	}
 
 	@Override
 	public List<PlanDto> getPlans() {
@@ -92,39 +99,67 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
 	private SubscriptionDto defaultSubscription(Account account) {
 		PlanCode plan = defaultPlan(account.getType());
+		PlanValues values = valuesFor(plan);
 		return SubscriptionDto.builder()
 				.planCode(plan)
-				.planName(plan.getDisplayName())
+				.planName(values.name())
 				.status(SubscriptionStatus.TRIAL)
-				.monthlyPriceCop(plan.getMonthlyPriceCop())
-				.maxProfiles(plan.getMaxProfiles())
-				.includedBoosts(plan.getIncludedBoosts())
+				.monthlyPriceCop(values.priceCop())
+				.maxProfiles(values.maxProfiles())
+				.includedBoosts(values.includedBoosts())
 				.startsAt(Instant.now())
 				.build();
 	}
 
 	private SubscriptionDto toSubscriptionDto(AccountSubscription subscription) {
 		PlanCode plan = subscription.getPlanCode();
+		PlanValues values = valuesFor(plan);
 		return SubscriptionDto.builder()
 				.planCode(plan)
-				.planName(plan.getDisplayName())
+				.planName(values.name())
 				.status(subscription.getStatus())
-				.monthlyPriceCop(plan.getMonthlyPriceCop())
-				.maxProfiles(plan.getMaxProfiles())
-				.includedBoosts(plan.getIncludedBoosts())
+				.monthlyPriceCop(values.priceCop())
+				.maxProfiles(values.maxProfiles())
+				.includedBoosts(values.includedBoosts())
 				.startsAt(subscription.getStartsAt())
 				.endsAt(subscription.getEndsAt())
 				.build();
 	}
 
 	private PlanDto toPlanDto(PlanCode plan) {
+		PlanValues values = valuesFor(plan);
 		return PlanDto.builder()
 				.code(plan)
-				.name(plan.getDisplayName())
-				.monthlyPriceCop(plan.getMonthlyPriceCop())
-				.maxProfiles(plan.getMaxProfiles())
-				.includedBoosts(plan.getIncludedBoosts())
+				.name(values.name())
+				.monthlyPriceCop(values.priceCop())
+				.maxProfiles(values.maxProfiles())
+				.includedBoosts(values.includedBoosts())
 				.build();
+	}
+
+	/**
+	 * Lee los valores desde la tabla `plan`; el enum queda solo como
+	 * compatibilidad si la fila no existe.
+	 */
+	private PlanValues valuesFor(PlanCode plan) {
+		return planRepository.findByCodeIgnoreCaseAndActiveTrue(tableCode(plan))
+				.map(this::toValues)
+				.orElseGet(() -> new PlanValues(plan.getDisplayName(), plan.getMonthlyPriceCop(),
+						plan.getMaxProfiles(), plan.getIncludedBoosts()));
+	}
+
+	private PlanValues toValues(Plan plan) {
+		return new PlanValues(plan.getName(), plan.getPriceCop(), plan.getMaxProfiles(),
+				plan.getIncludedBoosts());
+	}
+
+	private String tableCode(PlanCode plan) {
+		return switch (plan) {
+			case INDEPENDENT_START -> "FREE";
+			case INDEPENDENT_PRO -> "PRO";
+			case AGENCY_3 -> "AGENCY_3";
+			case AGENCY_8 -> "AGENCY_8";
+		};
 	}
 
 	private PlanCode defaultPlan(AccountType accountType) {

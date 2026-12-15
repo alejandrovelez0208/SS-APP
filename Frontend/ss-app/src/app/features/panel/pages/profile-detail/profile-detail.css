@@ -243,3 +243,132 @@
   display: flex;
   gap: 8px;
 }
+
+.readiness-card {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid rgba(235, 87, 87, 0.35);
+  border-radius: 12px;
+  background: rgba(235, 87, 87, 0.06);
+}
+
+.readiness-card.is-visible {
+  border-color: rgba(111, 207, 151, 0.35);
+  background: rgba(111, 207, 151, 0.06);
+}
+
+.readiness-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.readiness-head div {
+  flex: 1;
+}
+
+.readiness-head strong {
+  display: block;
+  font-size: 15px;
+}
+
+.readiness-head span {
+  color: var(--gray);
+  font-size: 13px;
+}
+
+.readiness-head > mat-icon {
+  color: #eb5757;
+}
+
+.readiness-card.is-visible .readiness-head > mat-icon {
+  color: #6fcf97;
+}
+
+.readiness-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.readiness-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.readiness-steps li.done {
+  color: #6fcf97;
+}
+
+.readiness-steps mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+.readiness-action {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 11px;
+  color: var(--gold);
+}
+
+.completeness {
+  margin-top: 14px;
+}
+
+.completeness-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--gray);
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.completeness-head strong {
+  color: var(--gold);
+}
+
+.completeness-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.completeness-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), rgba(224, 194, 127, 0.5));
+}
+
+.readiness-recommendations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.readiness-recommendations li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.readiness-recommendations mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  color: var(--gold);
+}

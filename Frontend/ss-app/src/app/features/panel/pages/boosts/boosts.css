@@ -1,0 +1,168 @@
+.balance-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 20px;
+  border: 1px solid rgba(224, 194, 127, 0.3);
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(224, 194, 127, 0.1), rgba(255, 255, 255, 0.02));
+}
+
+.balance-label {
+  color: var(--gray);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.balance-value {
+  color: var(--gold);
+  font-size: 40px;
+  line-height: 1;
+}
+
+.balance-hint {
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.boost-form {
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+.boost-form h2,
+.boost-list h2,
+.info-panel h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.form-field {
+  width: 100%;
+}
+
+.boost-list {
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+.boost-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  margin-bottom: 10px;
+}
+
+.boost-item.expired {
+  opacity: 0.6;
+}
+
+.boost-meta {
+  display: block;
+  margin-top: 3px;
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.boost-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--gray);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.boost-status.active {
+  background: rgba(111, 207, 151, 0.14);
+  color: #6fcf97;
+}
+
+.info-panel {
+  padding: 18px;
+  margin-bottom: 18px;
+}
+
+.pack-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+}
+
+.pack-line span {
+  color: var(--gray);
+  text-align: right;
+}
+
+.file-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 14px;
+  padding: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.file-field input {
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.file-field small {
+  color: var(--gold);
+  word-break: break-all;
+}
+
+.orders {
+  margin-top: 16px;
+}
+
+.orders h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gray);
+}
+
+.order-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.status-pending {
+  background: rgba(240, 198, 116, 0.14);
+  color: #f0c674;
+}
+
+.status-approved {
+  background: rgba(111, 207, 151, 0.14);
+  color: #6fcf97;
+}
+
+.status-rejected {
+  background: rgba(235, 87, 87, 0.14);
+  color: #eb5757;
+}
