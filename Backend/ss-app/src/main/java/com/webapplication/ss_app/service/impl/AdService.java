@@ -258,6 +258,13 @@ public class AdService {
 	}
 
 	@Transactional
+	public void delete(String email, Long adId) {
+		User user = findUser(email);
+		OwnedAd owned = findOwnedAd(user, adId);
+		adRepository.delete(owned.ad());
+	}
+
+	@Transactional
 	public AdResponseDto duplicate(String email, Long adId) {
 		User user = findUser(email);
 		OwnedAd owned = findOwnedAd(user, adId);

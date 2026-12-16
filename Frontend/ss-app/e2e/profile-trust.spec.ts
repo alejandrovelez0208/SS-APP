@@ -288,7 +288,7 @@ test.describe('Panel - Mis anuncios (RF-30, RF-34)', () => {
     await expect(page.getByText('Aviso publico')).toBeVisible();
     await expect(page.getByText('Borrador', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: /Crear anuncio/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Editar', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Continuar borrador', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Duplicar/ })).toBeVisible();
 
     await page.getByRole('button', { name: /^Publicar$/ }).click();

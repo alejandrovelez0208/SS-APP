@@ -4,7 +4,7 @@
     @if (list(); as data) {
       <p class="page-description">
         Plan {{ data.planName }}: {{ data.activeCount }} de {{ data.activeLimit }} anuncios activos
-        · {{ data.draftCount }} de {{ data.draftLimit }} borradores
+        · {{ data.draftCount }} de {{ data.draftLimit }} borradores · {{ data.ads.length }} en total
       </p>
     }
   </div>
@@ -34,11 +34,11 @@
   @if (data.ads.length === 0) {
     <section class="data-panel empty-state onboarding-state">
       <mat-icon>campaign</mat-icon>
-      <h2>{{ guideTitle() }}</h2>
-      <p>{{ guideText() }}</p>
+      <h2>Tu perfil está listo, pero aún no es visible</h2>
+      <p>Tu cuenta no publica nada automáticamente. Crea tu primer anuncio, completa sus datos y publícalo para aparecer en el directorio.</p>
       <div class="guide-completion">
         <app-completion-card
-          [completion]="guideCompletion()"
+          [completion]="onboardingCompletion()"
           eyebrow="Qué necesita tu anuncio"
           doneMessage="Tu anuncio tiene todo lo necesario para publicarse."
         />
@@ -49,97 +49,136 @@
       </a>
     </section>
   } @else {
-    <section class="data-panel guide-card">
-      <div class="guide-head">
-        <mat-icon>campaign</mat-icon>
-        <div>
-          <strong>{{ guideTitle() }}</strong>
-          <span>{{ guideText() }}</span>
-        </div>
-        @if (guideAd(); as guide) {
-          <a mat-stroked-button class="btn-ghost" [routerLink]="['/panel/anuncios', guide.id, 'edit']">
-            <mat-icon>edit</mat-icon>
-            Editar anuncio
-          </a>
-        }
+    <section class="ads-summary data-panel" aria-label="Resumen de anuncios">
+      <mat-icon>campaign</mat-icon>
+      <div>
+        <strong>Resumen de tus anuncios</strong>
+        <span>{{ summaryText() }}</span>
       </div>
-      <div class="guide-completion">
-        <app-completion-card
-          [completion]="guideCompletion()"
-          eyebrow="Completitud del anuncio"
-          [doneMessage]="guideDoneMessage()"
-        />
-      </div>
+      <a mat-stroked-button class="btn-ghost" routerLink="/panel/anuncios/new" [class.disabled]="!data.canCreate"
+        [attr.aria-disabled]="!data.canCreate" (click)="!data.canCreate ? $event.preventDefault() : null">
+        <mat-icon>add</mat-icon>
+        Nuevo anuncio
+      </a>
     </section>
 
-    <section class="ads-grid">
-      @for (item of data.ads; track item.ad.id) {
-        <article class="data-panel ad-card">
-          <div class="ad-thumb">
-            @if (item.ad.coverUrl) {
-              <img [src]="coverUrl(item.ad)" [alt]="item.ad.title" />
-            } @else {
-              <mat-icon>image</mat-icon>
-            }
-          </div>
-          <div class="ad-body">
-            <div class="ad-head">
-              <h2>{{ item.ad.title }}</h2>
-              <span class="ad-chip" [class]="'status-' + item.ad.status.toLowerCase()">
-                {{ statusLabel(item.ad.status) }}
-              </span>
-            </div>
-            <p class="ad-meta">
-              <mat-icon>location_on</mat-icon>{{ item.ad.city || 'Sin ciudad' }}
-              @if (item.ad.zoneSlug) { · {{ item.ad.zoneSlug }} }
-            </p>
-            <p class="ad-visibility" [class.visible]="item.ad.status === 'ACTIVE'">
-              <mat-icon>{{ item.ad.status === 'ACTIVE' ? 'visibility' : 'visibility_off' }}</mat-icon>
-              {{ item.ad.status === 'ACTIVE' ? 'Visible públicamente' : 'No visible públicamente' }}
-            </p>
-            @if (item.ad.moderationReason) {
-              <p class="ad-reason">Motivo: {{ item.ad.moderationReason }}</p>
-            }
-            <div class="ad-metrics">
-              <span><strong>{{ item.viewsLast30Days }}</strong> vistas</span>
-              <span><strong>{{ item.contactClicksLast30Days }}</strong> clics</span>
-            </div>
-            <div class="ad-actions">
-              <a mat-stroked-button class="btn-ghost" [routerLink]="['/panel/anuncios', item.ad.id, 'edit']">
-                <mat-icon>edit</mat-icon>
-                Editar
-              </a>
-              <a mat-stroked-button class="btn-ghost" [routerLink]="['/preview/ads', item.ad.id]" target="_blank" rel="noopener">
-                <mat-icon>visibility</mat-icon>
-                Ver
-              </a>
-              @if (item.ad.status === 'DRAFT' || item.ad.status === 'REJECTED' || item.ad.status === 'PENDING_REVIEW') {
-                <button mat-flat-button class="btn-primary" type="button" [disabled]="busyId() === item.ad.id" (click)="publish(item.ad)">
-                  <mat-icon>rocket_launch</mat-icon>
-                  {{ item.ad.status === 'REJECTED' ? 'Corregir y reenviar' : 'Publicar' }}
-                </button>
-              }
-              @if (item.ad.status === 'ACTIVE') {
-                <button mat-stroked-button class="btn-ghost" type="button" [disabled]="busyId() === item.ad.id" (click)="pause(item.ad)">
-                  <mat-icon>pause</mat-icon>
-                  Pausar
-                </button>
-              }
-              @if (item.ad.status === 'PAUSED') {
-                <button mat-flat-button class="btn-primary" type="button" [disabled]="busyId() === item.ad.id" (click)="resume(item.ad)">
-                  <mat-icon>play_arrow</mat-icon>
-                  Reanudar
-                </button>
-              }
-              <button mat-stroked-button class="btn-ghost" type="button" [disabled]="busyId() === item.ad.id" (click)="duplicate(item.ad)">
-                <mat-icon>content_copy</mat-icon>
-                Duplicar
-              </button>
-            </div>
-          </div>
-        </article>
+    <nav class="ad-filters" aria-label="Filtrar anuncios por estado">
+      @for (option of filterOptions; track option.value) {
+        <button
+          type="button"
+          class="ad-filter-chip"
+          [class.active]="filter() === option.value"
+          [attr.aria-pressed]="filter() === option.value"
+          (click)="setFilter(option.value)"
+        >
+          {{ option.label }}
+          <span class="filter-count">{{ counts()[option.value] }}</span>
+        </button>
       }
-    </section>
+    </nav>
+
+    @if (filteredRows().length === 0) {
+      <section class="data-panel empty-state">
+        <mat-icon>filter_alt_off</mat-icon>
+        <p>No tienes anuncios en este estado.</p>
+        <button mat-stroked-button class="btn-ghost" type="button" (click)="setFilter('ALL')">
+          Ver todos
+        </button>
+      </section>
+    } @else {
+      <section class="ads-grid" aria-label="Lista de anuncios">
+        @for (row of filteredRows(); track row.ad.id) {
+          <article class="data-panel ad-card">
+            <div class="ad-thumb">
+              @if (row.ad.coverUrl) {
+                <img [src]="coverUrl(row.ad)" [alt]="row.ad.title" />
+              } @else {
+                <mat-icon>image</mat-icon>
+              }
+            </div>
+            <div class="ad-body">
+              <div class="ad-head">
+                <h2>{{ row.ad.title }}</h2>
+                <span class="ad-chip" [class]="'status-' + row.ad.status.toLowerCase()">
+                  {{ statusLabel(row.ad.status) }}
+                </span>
+              </div>
+              <p class="ad-meta">
+                <mat-icon>location_on</mat-icon>{{ row.ad.city || 'Sin ciudad' }}
+                @if (row.ad.zoneSlug) { · {{ row.ad.zoneSlug }} }
+              </p>
+              <p class="ad-visibility" [class.visible]="row.ad.status === 'ACTIVE'">
+                <mat-icon>{{ row.ad.status === 'ACTIVE' ? 'visibility' : 'visibility_off' }}</mat-icon>
+                {{ row.ad.status === 'ACTIVE' ? 'Visible públicamente' : 'No visible públicamente' }}
+              </p>
+              <div class="ad-completion">
+                <div class="ad-completion-bar" role="progressbar" [attr.aria-valuenow]="row.completion" aria-valuemin="0" aria-valuemax="100">
+                  <span [style.width.%]="row.completion"></span>
+                </div>
+                <span>{{ row.completion }}% completo</span>
+              </div>
+              @if (row.completion < 100 && row.nextHint) {
+                <p class="ad-next-step">Siguiente paso: {{ row.nextHint }}</p>
+              }
+              @if (row.ad.moderationReason) {
+                <p class="ad-reason">Motivo: {{ row.ad.moderationReason }}</p>
+              }
+              <div class="ad-metrics">
+                <span><strong>{{ row.viewsLast30Days }}</strong> vistas</span>
+                <span><strong>{{ row.contactClicksLast30Days }}</strong> clics</span>
+              </div>
+              <div class="ad-actions">
+                <a
+                  mat-stroked-button
+                  class="btn-ghost"
+                  [class.btn-primary]="isPrimaryEdit(row.ad.status)"
+                  [routerLink]="['/panel/anuncios', row.ad.id, 'edit']"
+                >
+                  <mat-icon>edit</mat-icon>
+                  {{ editLabel(row.ad.status) }}
+                </a>
+                <a mat-stroked-button class="btn-ghost" [routerLink]="['/preview/ads', row.ad.id]" target="_blank" rel="noopener">
+                  <mat-icon>visibility</mat-icon>
+                  Ver
+                </a>
+                @if (row.ad.status === 'DRAFT') {
+                  <button mat-flat-button class="btn-primary" type="button" [disabled]="busyId() === row.ad.id" (click)="publish(row.ad)">
+                    <mat-icon>rocket_launch</mat-icon>
+                    Publicar
+                  </button>
+                }
+                @if (row.ad.status === 'REJECTED') {
+                  <button mat-flat-button class="btn-primary" type="button" [disabled]="busyId() === row.ad.id" (click)="publish(row.ad)">
+                    <mat-icon>replay</mat-icon>
+                    Reenviar a revisión
+                  </button>
+                }
+                @if (row.ad.status === 'ACTIVE') {
+                  <button mat-stroked-button class="btn-ghost" type="button" [disabled]="busyId() === row.ad.id" (click)="pause(row.ad)">
+                    <mat-icon>pause</mat-icon>
+                    Pausar
+                  </button>
+                }
+                @if (row.ad.status === 'PAUSED') {
+                  <button mat-flat-button class="btn-primary" type="button" [disabled]="busyId() === row.ad.id" (click)="resume(row.ad)">
+                    <mat-icon>play_arrow</mat-icon>
+                    Reanudar
+                  </button>
+                }
+                <button mat-stroked-button class="btn-ghost" type="button" [disabled]="busyId() === row.ad.id" (click)="duplicate(row.ad)">
+                  <mat-icon>content_copy</mat-icon>
+                  Duplicar
+                </button>
+                <button mat-stroked-button class="btn-ghost delete-button" type="button" [disabled]="busyId() === row.ad.id" (click)="remove(row.ad)">
+                  <mat-icon>delete_outline</mat-icon>
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </section>
+    }
   }
 }
 

@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -272,6 +274,27 @@ class AdServiceTest {
 		assertEquals("Aviso (copia)", copy.getTitle());
 		assertEquals(1, copy.getPhotoIds().size());
 		assertNull(copy.getPublishedAt());
+	}
+
+	@Test
+	void deletesOwnedAdAndRejectsForeignAd() {
+		Ad ad = draftAd();
+		when(adRepository.findById(5L)).thenReturn(Optional.of(ad));
+
+		service.delete("owner@test.com", 5L);
+
+		verify(adRepository).delete(ad);
+
+		Ad foreignAd = draftAd();
+		foreignAd.setId(6L);
+		Account otherAccount = new Account();
+		otherAccount.setIdAccount(99L);
+		profile.setAccount(otherAccount);
+		when(adRepository.findById(6L)).thenReturn(Optional.of(foreignAd));
+
+		assertThrows(com.webapplication.ss_app.exception.ResourceNotFoundException.class,
+				() -> service.delete("owner@test.com", 6L));
+		verify(adRepository, never()).delete(foreignAd);
 	}
 
 	@Test

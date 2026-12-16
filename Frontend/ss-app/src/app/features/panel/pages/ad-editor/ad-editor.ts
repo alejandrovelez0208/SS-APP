@@ -3,7 +3,8 @@ import { Component, OnInit, computed, effect, inject, signal } from '@angular/co
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
+import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { resolveApiUrl } from '@shared/utils/api-url';
 import { Zone, ZoneApiService } from '@shared/services/zones/zone-api.service';
@@ -15,21 +16,35 @@ import {
   PanelAdApiService,
 } from '../../data-access/panel-ad-api.service';
 import { ProfileStateService } from '../../data-access/profile-state.service';
+import { clearLocalDraft, loadLocalDraft, saveLocalDraft } from './ad-editor-local-draft';
 
 const STEP_LABELS = ['Lo esencial', 'Tu anuncio', 'Fotos', 'Revisar y publicar'];
 
-const DESCRIPTION_TEMPLATES = [
+export interface DescriptionTemplate {
+  id: string;
+  title: string;
+  summary: string;
+  description: string;
+}
+
+const DESCRIPTION_TEMPLATES: DescriptionTemplate[] = [
   {
+    id: 'personalized',
+    title: 'Atención personalizada',
     summary: 'Atención personalizada y discreción en un ambiente cómodo.',
     description:
       'Comparto momentos con personas que buscan una experiencia agradable y sin prisas. Escríbeme para coordinar horario, lugar y detalles.',
   },
   {
+    id: 'events',
+    title: 'Cenas y eventos',
     summary: 'Acompañamiento para cenas, eventos y planes especiales.',
     description:
       'Te acompaño a cenas, eventos o planes fuera de casa con buena conversación y presencia. Cuéntame qué necesitas y lo organizamos.',
   },
   {
+    id: 'appointments',
+    title: 'Visitas con cita previa',
     summary: 'Disponible para visitas y encuentros con cita previa.',
     description:
       'Atiendo con cita previa en mi zona. Revisa mis servicios y modalidades, y escríbeme para confirmar disponibilidad y tarifa.',
@@ -50,6 +65,7 @@ export class PanelAdEditor implements OnInit {
   private readonly zoneApi = inject(ZoneApiService);
   private readonly catalogOptions = inject(CatalogOptionService);
   private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(DialogService);
 
   readonly stepLabels = STEP_LABELS;
   readonly profiles = this.state.profiles;
@@ -63,11 +79,16 @@ export class PanelAdEditor implements OnInit {
   readonly adStatus = signal('DRAFT');
   readonly step = signal(1);
   readonly saving = signal(false);
+  readonly saveState = signal<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  readonly lastSavedAt = signal<Date | null>(null);
   readonly loading = signal(false);
   readonly candidates = signal<AdPhotoCandidate[]>([]);
   readonly stepError = signal<string | null>(null);
   readonly showPreview = signal(false);
   readonly draggedPhotoId = signal<number | null>(null);
+  readonly selectedTemplateId = signal<string | null>(null);
+  readonly templateFeedback = signal<string | null>(null);
+  readonly undoSnapshot = signal<{ summary: string; description: string } | null>(null);
 
   readonly profileId = signal<number | null>(null);
   readonly title = signal('');
@@ -94,8 +115,63 @@ export class PanelAdEditor implements OnInit {
   readonly hipsCm = signal<number | null>(null);
 
   readonly isEditing = computed(() => this.adId() !== null);
+  readonly isPublished = computed(() => this.adStatus() === 'ACTIVE');
 
-  readonly primaryServiceId = computed(() => this.serviceIds()[0] ?? null);
+  private readonly lastSavedSnapshot = signal<string | null>(null);
+
+  private readonly formSnapshot = computed(() =>
+    JSON.stringify({
+      profileId: this.profileId(),
+      title: this.title().trim(),
+      city: this.city().trim(),
+      zoneSlug: this.zoneSlug(),
+      summary: this.summary(),
+      description: this.description(),
+      priceFrom: this.priceFrom(),
+      availableAllDay: this.availableAllDay(),
+      scheduleFrom: this.scheduleFrom(),
+      scheduleTo: this.scheduleTo(),
+      photoIds: this.photoIds(),
+      coverPhotoId: this.coverPhotoId(),
+      serviceIds: this.serviceIds(),
+      modalityIds: this.modalityIds(),
+      hairColor: this.hairColor(),
+      heightCm: this.heightCm(),
+      weightKg: this.weightKg(),
+      orientation: this.orientation(),
+      bustCm: this.bustCm(),
+      waistCm: this.waistCm(),
+      hipsCm: this.hipsCm(),
+    }),
+  );
+
+  readonly dirty = computed(
+    () => this.lastSavedSnapshot() !== null && this.formSnapshot() !== this.lastSavedSnapshot(),
+  );
+
+  readonly saveStatusText = computed(() => {
+    if (this.saving() || this.saveState() === 'saving') {
+      return 'Guardando…';
+    }
+    if (this.saveState() === 'error') {
+      return 'No se pudo guardar';
+    }
+    if (this.dirty() && this.isPublished()) {
+      return 'Cambios sin guardar · se enviarán a revisión';
+    }
+    if (this.dirty()) {
+      return 'Cambios sin guardar';
+    }
+    if (this.lastSavedAt()) {
+      return 'Guardado';
+    }
+    return this.isEditing() ? 'Sin cambios' : '';
+  });
+
+  readonly primaryServiceId = computed<string>(() => {
+    const id = this.serviceIds()[0];
+    return id != null ? String(id) : '';
+  });
 
   readonly sortedCandidates = computed(() => {
     const order = this.photoIds();
@@ -188,8 +264,53 @@ export class PanelAdEditor implements OnInit {
         if (this.hipsCm() === null) {
           this.hipsCm.set(profile.hipsCm);
         }
+        this.scheduleNewBaseline();
       }
     });
+
+    // Borrador local para no perder cambios al salir/volver (especialmente ACTIVE).
+    effect(() => {
+      const id = this.adId();
+      if (!id || !this.dirty() || this.loading()) {
+        return;
+      }
+      saveLocalDraft(id, this.buildPayload());
+    });
+
+    // Autoguardado del borrador solo para anuncios no publicados; un ACTIVE
+    // requiere confirmacion porque pasa a revision y deja de ser visible.
+    effect((onCleanup) => {
+      const id = this.adId();
+      const dirty = this.dirty();
+      const status = this.adStatus();
+      const title = this.title().trim();
+      if (!id || !dirty || status === 'ACTIVE' || this.loading() || this.saving()) {
+        return;
+      }
+      if (!title || title.length > 70) {
+        return;
+      }
+      const timer = setTimeout(() => {
+        void this.saveDraft(false);
+      }, 1200);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
+
+  private baselineTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private scheduleNewBaseline(): void {
+    if (this.adId()) {
+      return;
+    }
+    if (this.baselineTimer) {
+      clearTimeout(this.baselineTimer);
+    }
+    this.baselineTimer = setTimeout(() => {
+      if (!this.adId() && !this.saving()) {
+        this.lastSavedSnapshot.set(this.formSnapshot());
+      }
+    }, 150);
   }
 
   ngOnInit(): void {
@@ -222,8 +343,9 @@ export class PanelAdEditor implements OnInit {
         if (previous.scheduleTo) this.scheduleTo.set(previous.scheduleTo.slice(0, 5));
         if (this.serviceIds().length === 0) this.serviceIds.set(previous.serviceIds ?? []);
         if (this.modalityIds().length === 0) this.modalityIds.set(previous.modalityIds ?? []);
+        this.scheduleNewBaseline();
       },
-      error: () => undefined,
+      error: () => this.scheduleNewBaseline(),
     });
   }
 
@@ -263,11 +385,62 @@ export class PanelAdEditor implements OnInit {
     this.modalityIds.update((ids) => (checked ? [...new Set([...ids, id])] : ids.filter((item) => item !== id)));
   }
 
-  applyTemplate(index: number): void {
-    const template = DESCRIPTION_TEMPLATES[index];
-    if (!template) return;
+  useTemplate(template: DescriptionTemplate): void {
+    const hasText = !!this.summary().trim() || !!this.description().trim();
+    if (!hasText) {
+      this.applyTemplate(template);
+      return;
+    }
+    this.dialog
+      .openConfirmation(
+        '¿Reemplazar tu descripción?',
+        'Se reemplazarán la descripción corta y larga actuales por este ejemplo.',
+        'Reemplazar',
+        'Cancelar',
+        'warning',
+      )
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.applyTemplate(template);
+        }
+      });
+  }
+
+  private applyTemplate(template: DescriptionTemplate): void {
+    this.undoSnapshot.set({ summary: this.summary(), description: this.description() });
     this.summary.set(template.summary);
     this.description.set(template.description);
+    this.selectedTemplateId.set(template.id);
+    this.templateFeedback.set('Ejemplo aplicado. Puedes editarlo o deshacerlo.');
+    this.stepError.set(null);
+  }
+
+  undoTemplate(): void {
+    const snapshot = this.undoSnapshot();
+    if (!snapshot) {
+      return;
+    }
+    this.summary.set(snapshot.summary);
+    this.description.set(snapshot.description);
+    this.undoSnapshot.set(null);
+    this.selectedTemplateId.set(null);
+    this.templateFeedback.set('Se restauró tu descripción anterior.');
+  }
+
+  onSummaryInput(event: Event): void {
+    this.summary.set((event.target as HTMLTextAreaElement).value);
+    this.clearTemplateState();
+  }
+
+  onDescriptionInput(event: Event): void {
+    this.description.set((event.target as HTMLTextAreaElement).value);
+    this.clearTemplateState();
+  }
+
+  private clearTemplateState(): void {
+    this.selectedTemplateId.set(null);
+    this.templateFeedback.set(null);
+    this.undoSnapshot.set(null);
   }
 
   setHeightCm(event: Event): void {
@@ -376,7 +549,9 @@ export class PanelAdEditor implements OnInit {
       this.notification.error(error);
       return;
     }
-    if (!(await this.saveDraft(true))) {
+    // Un anuncio publicado no se guarda en servidor al avanzar: el guardado
+    // enviaria el anuncio a revision y lo ocultaria sin confirmacion.
+    if (!this.isPublished() && !(await this.saveDraft(true))) {
       return;
     }
     this.stepError.set(null);
@@ -390,6 +565,34 @@ export class PanelAdEditor implements OnInit {
     if (this.step() > 1) {
       this.step.update((value) => value - 1);
     }
+  }
+
+  private buildPayload(): AdPayload {
+    const priceText = this.priceFrom().trim();
+    return {
+      profileId: this.profileId(),
+      title: this.title().trim(),
+      city: this.city().trim() || undefined,
+      zoneSlug: this.zoneSlug().trim(),
+      summary: this.summary().trim(),
+      description: this.description().trim(),
+      priceFrom: priceText ? Number(priceText) : null,
+      currency: 'COP',
+      availableAllDay: this.availableAllDay(),
+      scheduleFrom: this.scheduleFrom() || null,
+      scheduleTo: this.scheduleTo() || null,
+      photoIds: this.photoIds(),
+      coverPhotoId: this.coverPhotoId(),
+      serviceIds: this.serviceIds(),
+      modalityIds: this.modalityIds(),
+      hairColor: this.hairColor(),
+      heightCm: this.heightCm(),
+      weightKg: this.weightKg(),
+      orientation: this.orientation(),
+      bustCm: this.bustCm(),
+      waistCm: this.waistCm(),
+      hipsCm: this.hipsCm(),
+    };
   }
 
   async saveDraft(showMessage: boolean): Promise<boolean> {
@@ -417,32 +620,11 @@ export class PanelAdEditor implements OnInit {
       this.step.set(2);
       return false;
     }
-    const payload: AdPayload = {
-      profileId: this.profileId(),
-      title,
-      city: this.city().trim() || undefined,
-      zoneSlug: this.zoneSlug().trim(),
-      summary: this.summary().trim(),
-      description: this.description().trim(),
-      priceFrom: price,
-      currency: 'COP',
-      availableAllDay: this.availableAllDay(),
-      scheduleFrom: this.scheduleFrom() || null,
-      scheduleTo: this.scheduleTo() || null,
-      photoIds: this.photoIds(),
-      coverPhotoId: this.coverPhotoId(),
-      serviceIds: this.serviceIds(),
-      modalityIds: this.modalityIds(),
-      hairColor: this.hairColor(),
-      heightCm: this.heightCm(),
-      weightKg: this.weightKg(),
-      orientation: this.orientation(),
-      bustCm: this.bustCm(),
-      waistCm: this.waistCm(),
-      hipsCm: this.hipsCm(),
-    };
+    const payload = this.buildPayload();
+    const wasActive = this.adStatus() === 'ACTIVE';
 
     this.saving.set(true);
+    this.saveState.set('saving');
     try {
       let ad: AdDto;
       const id = this.adId();
@@ -460,11 +642,24 @@ export class PanelAdEditor implements OnInit {
       if (!id) {
         this.loadCandidates(String(ad.id));
       }
+      this.lastSavedSnapshot.set(this.formSnapshot());
+      clearLocalDraft(String(ad.id));
+      this.saveState.set('saved');
+      this.lastSavedAt.set(new Date());
       if (showMessage) {
-        this.notification.success('Borrador guardado.');
+        if (wasActive && ad.status === 'PENDING_REVIEW') {
+          this.notification.success(
+            'Anuncio enviado a revisión. Dejará de ser visible hasta que lo aprobemos.',
+          );
+        } else if (ad.status === 'DRAFT') {
+          this.notification.success('Borrador guardado.');
+        } else {
+          this.notification.success('Cambios guardados.');
+        }
       }
       return true;
     } catch (error) {
+      this.saveState.set('error');
       this.notification.error(this.errorMessage(error, 'No se pudo guardar el anuncio.'));
       return false;
     } finally {
@@ -473,7 +668,7 @@ export class PanelAdEditor implements OnInit {
   }
 
   async openPreview(): Promise<void> {
-    if (!(await this.saveDraft(false))) {
+    if (!this.isPublished() && !(await this.saveDraft(false))) {
       return;
     }
     const id = this.adId();
@@ -485,8 +680,13 @@ export class PanelAdEditor implements OnInit {
   async goToProfile(): Promise<void> {
     const profileId = this.profileId();
     if (!profileId) return;
-    await this.saveDraft(false);
+    if (!this.isPublished()) {
+      await this.saveDraft(false);
+    } else if (this.adId() && this.dirty()) {
+      saveLocalDraft(this.adId()!, this.buildPayload());
+    }
     const adId = this.adId();
+    this.allowLeaveOnce = true;
     void this.router.navigate(['/panel', 'profiles', String(profileId)], {
       queryParams: adId ? { returnTo: `/panel/anuncios/${adId}/edit` } : {},
     });
@@ -498,24 +698,76 @@ export class PanelAdEditor implements OnInit {
       this.notification.error('Guarda el borrador antes de actualizar desde tu perfil.');
       return;
     }
+    const hadOtherChanges = this.dirty();
     this.api.refreshFromProfile(id).subscribe({
       next: (ad) => {
         this.applyAd(ad);
+        if (!hadOtherChanges) {
+          this.lastSavedSnapshot.set(this.formSnapshot());
+        }
         this.notification.success('Datos físicos actualizados desde tu perfil.');
       },
       error: () => this.notification.error('No se pudieron actualizar los datos del perfil.'),
     });
   }
 
-  async publish(): Promise<void> {
+  private hasRequiredSteps(): boolean {
     for (let step = 1; step <= 3; step += 1) {
       const error = this.validateStep(step);
       if (error) {
         this.step.set(step);
         this.stepError.set(error);
         this.notification.error(error);
-        return;
+        return false;
       }
+    }
+    return true;
+  }
+
+  saveActiveChanges(): void {
+    if (!this.hasRequiredSteps()) {
+      return;
+    }
+    this.dialog
+      .openConfirmation(
+        'Tu anuncio está publicado',
+        'Al guardar estos cambios, el anuncio dejará de ser visible mientras lo revisamos. Podrás seguirlo en Mis anuncios como En revisión.',
+        'Guardar y enviar a revisión',
+        'Cancelar',
+        'warning',
+      )
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          void this.saveDraft(true);
+        }
+      });
+  }
+
+  confirmLeave(): boolean | Observable<boolean> {
+    if (!this.dirty() || this.saving()) {
+      return true;
+    }
+    if (this.allowLeaveOnce) {
+      this.allowLeaveOnce = false;
+      return true;
+    }
+    const hasId = !!this.adId();
+    return this.dialog.openConfirmation(
+      '¿Salir sin guardar?',
+      hasId
+        ? 'Tienes cambios sin guardar. Se conservarán como borrador local en este dispositivo para que los recuperes al volver.'
+        : 'Tienes cambios sin guardar en este anuncio. Si sales ahora se perderán.',
+      'Salir sin guardar',
+      'Seguir editando',
+      'warning',
+    );
+  }
+
+  private allowLeaveOnce = false;
+
+  async publish(): Promise<void> {
+    if (!this.hasRequiredSteps()) {
+      return;
     }
     if (!(await this.saveDraft(false))) {
       return;
@@ -525,17 +777,25 @@ export class PanelAdEditor implements OnInit {
       return;
     }
     this.saving.set(true);
+    this.saveState.set('saving');
     try {
       const ad = await firstValueFrom(this.api.publish(id));
       this.adStatus.set(ad.status);
+      this.lastSavedSnapshot.set(this.formSnapshot());
+      clearLocalDraft(id);
+      this.saveState.set('saved');
+      this.lastSavedAt.set(new Date());
       this.notification.success(
         ad.status === 'ACTIVE' ? 'Anuncio publicado.' : 'Anuncio enviado a revisión.',
       );
+      this.allowLeaveOnce = true;
       void this.router.navigate(['/panel/anuncios']);
     } catch (error) {
+      this.saveState.set('error');
       const message = this.errorMessage(error, 'No se pudo publicar el anuncio.');
       if (message.toLowerCase().includes('verifica tu edad') || message.toLowerCase().includes('verify your age')) {
         this.notification.error(message);
+        this.allowLeaveOnce = true;
         void this.router.navigate(['/panel/verification']);
       } else {
         this.notification.error(message);
@@ -551,7 +811,10 @@ export class PanelAdEditor implements OnInit {
       next: (ad) => {
         this.loading.set(false);
         this.applyAd(ad);
+        this.lastSavedSnapshot.set(this.formSnapshot());
+        this.saveState.set('idle');
         this.loadCandidates(id);
+        this.promptRecoverLocalDraft(id);
       },
       error: (error: unknown) => {
         this.loading.set(false);
@@ -583,6 +846,57 @@ export class PanelAdEditor implements OnInit {
     this.bustCm.set(ad.bustCm ?? null);
     this.waistCm.set(ad.waistCm ?? null);
     this.hipsCm.set(ad.hipsCm ?? null);
+  }
+
+  private promptRecoverLocalDraft(id: string): void {
+    const local = loadLocalDraft(id);
+    if (!local) {
+      return;
+    }
+    this.dialog
+      .openConfirmation(
+        '¿Recuperar cambios sin guardar?',
+        'Encontramos cambios locales de este anuncio que no se guardaron. ¿Quieres recuperarlos?',
+        'Recuperar',
+        'Descartar',
+        'info',
+      )
+      .subscribe((recover) => {
+        if (recover) {
+          this.applyDraftPayload(local.payload);
+          this.templateFeedback.set('Cambios locales recuperados. Revísalos y guarda para conservarlos.');
+        } else {
+          clearLocalDraft(id);
+        }
+      });
+  }
+
+  private applyDraftPayload(payload: AdPayload): void {
+    if (payload.profileId != null) this.profileId.set(payload.profileId);
+    if (payload.title != null) this.title.set(payload.title);
+    if (payload.city !== undefined) this.city.set(payload.city ?? '');
+    if (payload.zoneSlug != null) this.zoneSlug.set(payload.zoneSlug);
+    if (payload.summary != null) this.summary.set(payload.summary);
+    if (payload.description != null) this.description.set(payload.description);
+    if (payload.priceFrom !== undefined) {
+      this.priceFrom.set(payload.priceFrom != null ? String(payload.priceFrom) : '');
+    }
+    if (payload.availableAllDay != null) this.availableAllDay.set(payload.availableAllDay);
+    if (payload.scheduleFrom !== undefined) this.scheduleFrom.set(payload.scheduleFrom ?? '');
+    if (payload.scheduleTo !== undefined) this.scheduleTo.set(payload.scheduleTo ?? '');
+    if (payload.photoIds) this.photoIds.set(payload.photoIds);
+    if (payload.coverPhotoId !== undefined) this.coverPhotoId.set(payload.coverPhotoId);
+    if (payload.serviceIds) this.serviceIds.set(payload.serviceIds);
+    if (payload.modalityIds) this.modalityIds.set(payload.modalityIds);
+    if (payload.hairColor !== undefined) this.hairColor.set(payload.hairColor ?? '');
+    if (payload.heightCm !== undefined) this.heightCm.set(payload.heightCm);
+    if (payload.weightKg !== undefined) this.weightKg.set(payload.weightKg);
+    if (payload.orientation != null) this.orientation.set(payload.orientation);
+    if (payload.bustCm !== undefined) this.bustCm.set(payload.bustCm);
+    if (payload.waistCm !== undefined) this.waistCm.set(payload.waistCm);
+    if (payload.hipsCm !== undefined) this.hipsCm.set(payload.hipsCm);
+    this.selectedTemplateId.set(null);
+    this.undoSnapshot.set(null);
   }
 
   private loadCandidates(id: string): void {
