@@ -26,6 +26,7 @@ import com.webapplication.ss_app.entity.Catalog;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.exception.CatalogAlreadyExistsException;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
+import com.webapplication.ss_app.repositories.interfaz.AdRepository;
 import com.webapplication.ss_app.repositories.interfaz.CatalogRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 
@@ -38,11 +39,14 @@ class CatalogServiceImplTest {
 	@Mock
 	private ProfileRepository profileRepository;
 
+	@Mock
+	private AdRepository adRepository;
+
 	private CatalogServiceImpl service;
 
 	@BeforeEach
 	void setUp() {
-		service = new CatalogServiceImpl(catalogRepository, profileRepository);
+		service = new CatalogServiceImpl(catalogRepository, profileRepository, adRepository);
 	}
 
 	@Test
@@ -115,7 +119,7 @@ class CatalogServiceImplTest {
 		Catalog catalog = new Catalog();
 		catalog.setId(4L);
 		when(catalogRepository.findById(4L)).thenReturn(Optional.of(catalog));
-		when(profileRepository.existsByServices_Id(4L)).thenReturn(true);
+		when(adRepository.existsByServices_Id(4L)).thenReturn(true);
 
 		assertThrows(BusinessRuleException.class, () -> service.deleteItem(4L));
 	}

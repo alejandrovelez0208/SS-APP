@@ -1,41 +1,24 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormGroup } from '@angular/forms';
-import { EMPTY } from 'rxjs';
-import { SignupCatalogStateService } from '@features/auth/signup/data-access/signup-catalog-state.service';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { of } from 'rxjs';
+import { SignupAccountService } from '@features/auth/signup/data-access/signup-account.service';
 import { AuthSessionService } from '@core/auth/auth-session.service';
-import { StaticDataService } from '@shared/data/static-data.service';
+import { NotificationService } from '@shared/services/notification/notification.service';
 import { EscortProfileStep } from './escort-profile-step';
+import { adultBirthDateValidator } from '../../signup';
 
-function createProfileForm(): FormGroup {
+function createMinimalProfileForm(): FormGroup {
   return new FormGroup({
     userName: new FormControl(''),
     email: new FormControl(''),
     password: new FormControl(''),
     confirmPassword: new FormControl(''),
-    nameCompanion: new FormControl(''),
-    gender: new FormControl(''),
-    age: new FormControl(18),
-    hairColor: new FormControl(''),
-    heightCm: new FormControl(160),
-    weight: new FormControl(60),
-    orientation: new FormControl('HETEROSEXUAL'),
-    nationality: new FormControl(''),
-    baseCity: new FormControl(''),
-    interCodePhone: new FormControl(''),
-    phone: new FormControl(''),
-    applications: new FormGroup({}),
-    serviceModality: new FormGroup({}),
-    serviceType: new FormGroup({}),
-    departures: new FormGroup({}),
-    availableAllDay: new FormControl(false),
-    scheduleFrom: new FormControl('09:00'),
-    scheduleTo: new FormControl('06:00'),
-    website: new FormControl(''),
-    basicRate: new FormControl(50000),
+    nameCompanion: new FormControl('', [Validators.required]),
+    birthDate: new FormControl('', [Validators.required, adultBirthDateValidator]),
   });
 }
 
-describe('EscortProfileStep', () => {
+describe('EscortProfileStep (registro mínimo RF-42)', () => {
   let component: EscortProfileStep;
   let fixture: ComponentFixture<EscortProfileStep>;
 
@@ -44,20 +27,12 @@ describe('EscortProfileStep', () => {
       imports: [EscortProfileStep],
       providers: [
         {
-          provide: StaticDataService,
-          useValue: {
-            getNationalities: () => EMPTY,
-            getInternationalCodes: () => EMPTY,
-            getCitiesColombia: () => EMPTY,
-          },
+          provide: SignupAccountService,
+          useValue: { register: () => of(null), saveProgress: () => of(null) },
         },
         {
-          provide: SignupCatalogStateService,
-          useValue: {
-            groupedServices: [],
-            getFormulaMap: () => new Map(),
-            search: () => EMPTY,
-          },
+          provide: NotificationService,
+          useValue: { success: () => undefined, error: () => undefined },
         },
         { provide: AuthSessionService, useValue: { finishSignup: () => undefined } },
       ],
@@ -65,7 +40,7 @@ describe('EscortProfileStep', () => {
 
     fixture = TestBed.createComponent(EscortProfileStep);
     component = fixture.componentInstance;
-    component.escortProfileform = createProfileForm();
+    component.escortProfileform = createMinimalProfileForm();
     fixture.detectChanges();
   });
 
@@ -73,28 +48,37 @@ describe('EscortProfileStep', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render credentials on the first step', () => {
+  it('should render credentials on the first steps', () => {
     expect(fixture.nativeElement.querySelector('app-credentials-step')).toBeTruthy();
   });
 
-  it('should render each profile section on its step', () => {
-    const sections = [
-      'app-basics-step',
-      'app-physical-step',
-      'app-contact-step',
-      'app-services-step',
-      'app-departures-step',
-      'app-photos-step',
-    ];
+  it('should render alias and birthDate on step 2 and no ad/profile section fields', () => {
+    const stepFixture = TestBed.createComponent(EscortProfileStep);
+    stepFixture.componentInstance.escortProfileform = createMinimalProfileForm();
+    stepFixture.componentInstance.currentStep = 2;
+    stepFixture.detectChanges();
 
-    sections.forEach((selector, index) => {
-      const stepFixture = TestBed.createComponent(EscortProfileStep);
-      stepFixture.componentInstance.escortProfileform = createProfileForm();
-      stepFixture.componentInstance.currentStep = index + 2;
-      stepFixture.detectChanges();
+    const el: HTMLElement = stepFixture.nativeElement;
+    expect(el.querySelector('input[formcontrolname="nameCompanion"]')).toBeTruthy();
+    expect(el.querySelector('input[formcontrolname="birthDate"]')).toBeTruthy();
+    expect(el.querySelector('app-basics-step')).toBeFalsy();
+    expect(el.querySelector('app-physical-step')).toBeFalsy();
+    expect(el.querySelector('app-contact-step')).toBeFalsy();
+    expect(el.querySelector('app-photos-step')).toBeFalsy();
+    expect(el.querySelector('input[formcontrolname="phone"]')).toBeFalsy();
+  });
 
-      expect(stepFixture.nativeElement.querySelector(selector)).toBeTruthy();
-      stepFixture.destroy();
-    });
+  it('should block under-18 birth dates', () => {
+    const form = createMinimalProfileForm();
+    form.get('nameCompanion')?.setValue('Valentina');
+
+    const today = new Date();
+    const underage = new Date(today.getFullYear() - 16, today.getMonth(), today.getDate());
+    form.get('birthDate')?.setValue(underage.toISOString().slice(0, 10));
+    expect(form.get('birthDate')?.hasError('underage')).toBe(true);
+
+    const adult = new Date(today.getFullYear() - 25, today.getMonth(), today.getDate());
+    form.get('birthDate')?.setValue(adult.toISOString().slice(0, 10));
+    expect(form.get('birthDate')?.valid).toBe(true);
   });
 });

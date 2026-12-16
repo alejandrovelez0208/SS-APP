@@ -20,6 +20,8 @@ public class SitemapController {
 
 	private final PublicProfileService publicProfileService;
 
+	private final com.webapplication.ss_app.service.impl.PublicAdService publicAdService;
+
 	@Value("${app.public.url:${app.frontend.url:http://localhost:4200}}")
 	private String publicUrl;
 
@@ -38,7 +40,7 @@ public class SitemapController {
 			appendUrl(xml, baseUrl + "/" + zone.getCitySlug() + "/" + zone.getSlug(), null);
 		}
 
-		for (PublicSitemapEntryDto entry : publicProfileService.getSitemapEntries()) {
+		for (PublicSitemapEntryDto entry : publicAdService.getSitemapEntries()) {
 			String url;
 			if (entry.getSlug() != null && entry.getZoneSlug() != null && entry.getCitySlug() != null) {
 				url = baseUrl + "/" + entry.getCitySlug() + "/" + entry.getZoneSlug() + "/" + entry.getSlug();

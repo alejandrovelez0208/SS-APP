@@ -3,22 +3,29 @@ import { AccountMapper } from './profile.mapper';
 import { ProfileApiResponse } from '@shared/services/profiles/profile-api.service';
 
 describe('AccountMapper.toProfile', () => {
-  it('maps ad fields, availability, i18n and photo moderation state', () => {
+  it('maps profile identity, birthDate, physical defaults, contact and photos', () => {
     const dto = {
       id: 1,
       profileName: 'Real Name',
-      adTitle: 'Aviso publico',
-      adSlug: 'aviso-publico',
-      adStatus: 'ACTIVE',
-      adPublishedAt: '2026-12-15T10:00:00Z',
-      availableNowUntil: '2026-12-15T12:00:00Z',
-      headline: 'Headline',
-      headlineEn: 'English headline',
-      aboutShort: 'Short',
-      aboutShortEn: 'Short EN',
+      gender: 'FEMALE',
+      age: 27,
+      birthDate: '1999-05-10',
+      birthDateEstimated: false,
+      hairColor: 'Brown',
+      heightCm: 170,
+      weightKg: 58,
+      orientation: 'HETEROSEXUAL',
       country: 'Colombia',
-      city: 'Medellín',
-      zoneSlug: 'el-poblado',
+      phoneCountryCode: '+57',
+      phoneNumber: '3000000000',
+      website: '',
+      channelIds: [1],
+      bustCm: 90,
+      waistCm: 70,
+      hipsCm: 95,
+      status: 'ACTIVE',
+      verificationStatus: 'VERIFIED',
+      updatedAt: '2026-12-15T10:00:00Z',
       photos: [
         {
           id: 3,
@@ -33,12 +40,12 @@ describe('AccountMapper.toProfile', () => {
 
     const profile = AccountMapper.toProfile(dto);
 
-    expect(profile.adTitle).toBe('Aviso publico');
-    expect(profile.adSlug).toBe('aviso-publico');
-    expect(profile.adStatus).toBe('ACTIVE');
-    expect(profile.availableNowUntil).toBe('2026-12-15T12:00:00Z');
-    expect(profile.headlineEn).toBe('English headline');
-    expect(profile.aboutShortEn).toBe('Short EN');
+    expect(profile.profileName).toBe('Real Name');
+    expect(profile.birthDate).toBe('1999-05-10');
+    expect(profile.age).toBe(27);
+    expect(profile.hairColor).toBe('Brown');
+    expect(profile.heightCm).toBe(170);
+    expect(profile.channelIds).toEqual([1]);
     expect(profile.photos[0].moderationStatus).toBe('APPROVED');
     expect(profile.photos[0].url).toBe('http://localhost:8080/api/images/photo.png');
   });

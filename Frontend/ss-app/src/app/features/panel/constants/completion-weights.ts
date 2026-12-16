@@ -15,69 +15,51 @@ export interface CompletionResult {
 }
 
 /**
- * Pesos de la barra de completitud (suman 100).
- * "Recomendado" nunca bloquea guardar; solo alimenta la barra y el checklist.
+ * Completitud de los datos de la persona (Mi perfil). La barra publica del
+ * anuncio se calcula en `ad-completion.ts`.
  */
 export function computeCompletion(profile: Profile | null): CompletionResult {
   if (!profile) {
     return { percent: 0, sections: [], nextStep: null };
   }
 
+  const age = profile.age ?? 0;
   const sections: CompletionSection[] = [
     {
       key: 'identity',
-      label: 'Identity',
-      weight: 20,
+      label: 'Identidad',
+      weight: 30,
       complete:
         !!profile.profileName &&
         !!profile.gender &&
-        profile.age >= 18 &&
-        !!profile.city &&
+        age >= 18 &&
         !!profile.country,
-      hint: 'Add your name, gender, age and base city.',
+      hint: 'Completa tu nombre, género, fecha de nacimiento y país.',
     },
     {
-      key: 'photos',
-      label: 'Photos',
+      key: 'physical',
+      label: 'Datos físicos',
       weight: 20,
-      complete: profile.photos.length >= 3,
-      hint: `Upload at least 3 photos (${profile.photos.length}/3).`,
-    },
-    {
-      key: 'about',
-      label: 'About',
-      weight: 15,
-      complete: !!profile.aboutShort && !!profile.aboutLong,
-      hint: 'Write a short headline and a longer description.',
-    },
-    {
-      key: 'rates',
-      label: 'Rates',
-      weight: 15,
-      complete: profile.basicRate > 0,
-      hint: 'Set your basic rate.',
-    },
-    {
-      key: 'services',
-      label: 'Services',
-      weight: 10,
-      complete: profile.serviceIds.length >= 1,
-      hint: 'Choose at least one service you offer.',
-    },
-    {
-      key: 'schedule',
-      label: 'Schedule',
-      weight: 10,
       complete:
-        profile.availableAllDay || (!!profile.scheduleFrom && !!profile.scheduleTo),
-      hint: 'Define your availability.',
+        profile.heightCm > 0 &&
+        profile.weightKg > 0 &&
+        !!profile.orientation &&
+        !!profile.hairColor,
+      hint: 'Agrega estatura, peso, orientación y color de pelo.',
     },
     {
       key: 'contact',
-      label: 'Contact',
-      weight: 10,
+      label: 'Contacto',
+      weight: 25,
       complete: !!profile.phoneNumber && profile.channelIds.length >= 1,
-      hint: 'Add a phone number and at least one contact channel.',
+      hint: 'Agrega un teléfono y al menos un canal de contacto.',
+    },
+    {
+      key: 'photos',
+      label: 'Fotos',
+      weight: 25,
+      complete: profile.photos.some((photo) => photo.moderationStatus === 'APPROVED'),
+      hint: 'Sube al menos una foto aprobada.',
     },
   ];
 

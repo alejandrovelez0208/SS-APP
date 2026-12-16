@@ -62,3 +62,10 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - Ad fields (Fase 1 del modelo anuncio): ad_title, ad_slug, ad_status, ad_published_at; ad_slug_history para 301.
 - i18n: headline_en, about_short_en; selector ES/EN en detalle publico.
 - Variables relevantes: SUPPORT_WHATSAPP, BRAND_NAME, WHATSAPP_MESSAGE_TEMPLATE, AVAILABLE_NOW_TTL_MINUTES, ANALYTICS_PERIOD_DAYS, BENCHMARK_MIN_PROFILES, VIDEO_MAX_BYTES, VIDEO_MAX_DURATION_SECONDS, WEEKLY_CRON.
+
+## Bloque G - Perfil vs anuncio definitivo
+
+- profile: identidad personal, birth_date privada, atributos fisicos por defecto, contacto/canales, libreria de fotos y verificacion.
+- d: titulo, slug, zona/ciudad, descripciones, tarifa, horario, servicios/modalidades, fotos seleccionadas, atributos fisicos editables, portada, featured_until, available_now_until, estado/moderacion. El anuncio es la unica fuente del contenido publico.
+- PublicProfileServiceImpl legacy delega en PublicAdService; AdminProfileServiceImpl conserva el shape del panel admin sin leer campos eliminados de profile.
+- Alta de anuncio en 4 pasos con vista previa en vivo y defaults copiados del perfil; boton explicito "Actualizar desde mi perfil".

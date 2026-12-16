@@ -36,20 +36,20 @@
     <mat-icon>{{ readiness.visible ? 'visibility' : 'visibility_off' }}</mat-icon>
     <div>
       <strong>
-        {{ readiness.visible ? 'Your profile is public' : 'Your profile is not visible yet' }}
+        {{ readiness.visible ? 'Tu anuncio es visible' : 'Tu anuncio no es visible todavía' }}
       </strong>
       <span>
         @if (readiness.visible) {
           {{ readiness.zoneVisible
-            ? 'Visitors can find you in your zone.'
-            : 'You are listed globally. Choose a zone to appear locally.' }}
+            ? 'Los clientes pueden encontrarte en el directorio de tu zona.'
+            : 'Tu anuncio aparece en el directorio general, pero aún no tiene zona.' }}
         } @else {
-          Complete the required steps to publish your profile.
+          Completa los datos de tu anuncio y publícalo para aparecer en el directorio.
         }
       </span>
     </div>
     @if (!readiness.visible) {
-      <a mat-stroked-button class="btn-ghost" routerLink="/panel/verification">Verify</a>
+      <a mat-stroked-button class="btn-ghost" routerLink="/panel/anuncios">Ir a Mis anuncios</a>
     }
   </div>
 
@@ -71,7 +71,7 @@
 
   <div class="completeness">
     <div class="completeness-head">
-      <span>Profile quality</span>
+      <span>Completitud del anuncio</span>
       <strong>{{ readiness.completeness }}%</strong>
     </div>
     <div class="completeness-bar">
@@ -98,17 +98,22 @@
 }
 
 <section class="verification-note">
-  <mat-icon>verified_user</mat-icon>
+  <mat-icon>campaign</mat-icon>
   <div>
-    <strong>Identity verification</strong>
+    <strong>Perfil y anuncio separados</strong>
     <span>
-      Each profile verifies the person who appears in it. Current status:
-      {{ current.verificationStatus }}. Manage consent and transfers in the Privacy tab.
+      Aquí editas tus datos personales, fotos, verificación y contacto.
+      <a routerLink="/panel/anuncios">En Mis anuncios</a> editas título, zona, descripción, tarifa,
+      servicios, modalidades, horario y publicación.
     </span>
+    @if (returnTo(); as target) {
+      <a mat-stroked-button class="btn-ghost" [routerLink]="target">Volver al anuncio</a>
+    }
   </div>
 </section>
 
-<mat-tab-group class="profile-tabs" [selectedIndex]="activeTab()" (selectedIndexChange)="activeTab.set($event)"
+
+  <mat-tab-group class="profile-tabs" [selectedIndex]="activeTab()" (selectedIndexChange)="activeTab.set($event)"
   animationDuration="150ms">
   <!-- BASICS -->
   <mat-tab label="Basics">
@@ -118,16 +123,6 @@
           <mat-label>Profile name (privado)</mat-label>
           <input matInput [formControl]="form.controls.profileName" />
           <mat-icon matPrefix>person</mat-icon>
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Título del anuncio (público)</mat-label>
-          <input matInput [formControl]="form.controls.adTitle" maxlength="70" />
-          <mat-icon matPrefix>campaign</mat-icon>
-          <mat-hint align="end">{{ form.controls.adTitle.value.length }}/70</mat-hint>
-          @if (form.controls.adTitle.hasError('maxlength')) {
-            <mat-error>Máximo 70 caracteres</mat-error>
-          }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="form-field">
@@ -169,42 +164,12 @@
           <mat-error>Country is required</mat-error>
           }
         </mat-form-field>
-
-        <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Base city</mat-label>
-          <mat-select [formControl]="form.controls.city">
-            @for (city of cities(); track city.id) {
-            <mat-option [value]="city.label">{{ city.label }}</mat-option>
-            }
-          </mat-select>
-          <mat-icon matPrefix>location_city</mat-icon>
-          <mat-hint>Select the city where you operate.</mat-hint>
-          @if (form.controls.city.hasError('required')) {
-          <mat-error>Base city is required</mat-error>
-          }
-        </mat-form-field>
-
-        <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Zone</mat-label>
-          <mat-select [formControl]="form.controls.zoneSlug">
-            <mat-option value="">No zone</mat-option>
-            @for (zone of zones(); track zone.slug) {
-            <mat-option [value]="zone.slug">{{ zone.name }} · {{ zone.city }}</mat-option>
-            }
-          </mat-select>
-          <mat-icon matPrefix>map</mat-icon>
-          <mat-hint>
-            Public zone. The profile appears there only when it is active and verified.
-          </mat-hint>
-        </mat-form-field>
       </div>
-
-      <div class="slider-group">
-        <span class="slider-label">Age: {{ form.controls.age.value }}</span>
-        <mat-slider min="18" max="99" step="1">
-          <input matSliderThumb [formControl]="form.controls.age" />
-        </mat-slider>
-      </div>
+      <mat-form-field appearance="outline" class="form-field">
+        <mat-label>Fecha de nacimiento (privada)</mat-label>
+        <input matInput type="date" [formControl]="form.controls.birthDate" />
+        <mat-hint>Se usa para calcular la edad pública (18+). Nunca se muestra en el anuncio.</mat-hint>
+      </mat-form-field>
 
       <div class="form-grid">
         <div class="slider-group">
@@ -221,63 +186,28 @@
           </mat-slider>
         </div>
       </div>
-    </div>
-  </mat-tab>
 
-  <!-- ABOUT -->
-  <mat-tab label="About">
-    <div class="tab-body">
-      <mat-form-field appearance="outline" class="form-field">
-        <mat-label>Headline</mat-label>
-        <input matInput [formControl]="form.controls.headline" maxlength="80" />
-        <mat-hint align="end">{{ form.controls.headline.value.length }}/80 Â· Recommended</mat-hint>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="form-field">
-        <mat-label>Headline (English, optional)</mat-label>
-        <input matInput [formControl]="form.controls.headlineEn" maxlength="80" />
-        <mat-hint align="end">{{ form.controls.headlineEn.value.length }}/80</mat-hint>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="form-field">
-        <mat-label>Short description (English, optional)</mat-label>
-        <textarea matInput rows="3" [formControl]="form.controls.aboutShortEn" maxlength="280"></textarea>
-        <mat-hint align="end">{{ form.controls.aboutShortEn.value.length }}/280</mat-hint>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="form-field">
-        <mat-label>Short description</mat-label>
-        <textarea matInput rows="3" [formControl]="form.controls.aboutShort" maxlength="280"></textarea>
-        <mat-hint align="end">{{ form.controls.aboutShort.value.length }}/280 Â· Recommended</mat-hint>
-      </mat-form-field>
-
-      <mat-form-field appearance="outline" class="form-field">
-        <mat-label>About me</mat-label>
-        <textarea matInput rows="6" [formControl]="form.controls.aboutLong" maxlength="1500"></textarea>
-        <mat-hint align="end">{{ form.controls.aboutLong.value.length }}/1500 Â· Recommended</mat-hint>
-      </mat-form-field>
-
-      <h3 class="section-title">Measurements (optional)</h3>
+      <h3 class="section-title">Medidas (opcional)</h3>
       <div class="form-grid">
         <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Bust (cm)</mat-label>
+          <mat-label>Busto (cm)</mat-label>
           <input matInput type="number" [formControl]="form.controls.bustCm" />
           @if (form.controls.bustCm.hasError('min') || form.controls.bustCm.hasError('max')) {
-          <mat-error>Between 20 and 300 cm</mat-error>
+          <mat-error>Entre 20 y 300 cm</mat-error>
           }
         </mat-form-field>
         <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Waist (cm)</mat-label>
+          <mat-label>Cintura (cm)</mat-label>
           <input matInput type="number" [formControl]="form.controls.waistCm" />
           @if (form.controls.waistCm.hasError('min') || form.controls.waistCm.hasError('max')) {
-          <mat-error>Between 20 and 300 cm</mat-error>
+          <mat-error>Entre 20 y 300 cm</mat-error>
           }
         </mat-form-field>
         <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Hips (cm)</mat-label>
+          <mat-label>Cadera (cm)</mat-label>
           <input matInput type="number" [formControl]="form.controls.hipsCm" />
           @if (form.controls.hipsCm.hasError('min') || form.controls.hipsCm.hasError('max')) {
-          <mat-error>Between 20 and 300 cm</mat-error>
+          <mat-error>Entre 20 y 300 cm</mat-error>
           }
         </mat-form-field>
       </div>
@@ -373,95 +303,6 @@
         <p>No photos yet.</p>
       </div>
       }
-    </div>
-  </mat-tab>
-
-  <!-- RATES -->
-  <mat-tab label="Rates">
-    <div class="tab-body">
-      <div class="slider-group">
-        <span class="slider-label">Basic rate (COP): {{ form.controls.basicRate.value | number }}</span>
-        <mat-slider min="50000" max="1000000" step="5000">
-          <input matSliderThumb [formControl]="form.controls.basicRate" />
-        </mat-slider>
-        <span class="field-hint">Single rate for now. Service/duration tiers come later.</span>
-      </div>
-    </div>
-  </mat-tab>
-
-  <!-- SERVICES -->
-  <mat-tab label="Services">
-    <div class="tab-body">
-      <div class="checkbox-grid">
-        @for (service of services(); track service.id) {
-        <mat-checkbox [checked]="isServiceSelected(service.id)" (change)="selectService(service.id, $event.checked)">
-          {{ service.label }}
-        </mat-checkbox>
-        }
-      </div>
-
-      @if (services().length === 0) {
-      <p class="field-hint">No services available.</p>
-      }
-    </div>
-  </mat-tab>
-
-  <!-- MODALITIES -->
-  <mat-tab label="Modalities">
-    <div class="tab-body">
-      <p class="field-hint">How you offer your services.</p>
-      <div class="checkbox-grid">
-        @for (modality of modalities(); track modality.id) {
-        <mat-checkbox [checked]="isModalitySelected(modality.id)"
-          (change)="selectModality(modality.id, $event.checked)">
-          {{ modality.label }}
-        </mat-checkbox>
-        }
-      </div>
-
-      @if (modalities().length === 0) {
-      <p class="field-hint">No modalities available.</p>
-      }
-    </div>
-  </mat-tab>
-
-  <!-- SCHEDULE -->
-  <mat-tab label="Schedule">
-    <div class="tab-body">
-      <div class="schedule-toggle">
-        <span class="section-title">Available 24/7</span>
-        <mat-slide-toggle [formControl]="form.controls.availableAllDay" hideIcon />
-      </div>
-
-      @if (!availableAllDay) {
-      <div class="form-grid">
-        <mat-form-field appearance="outline" class="form-field">
-          <mat-label>From</mat-label>
-          <input matInput type="time" [formControl]="form.controls.scheduleFrom" />
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="form-field">
-          <mat-label>To</mat-label>
-          <input matInput type="time" [formControl]="form.controls.scheduleTo" />
-        </mat-form-field>
-      </div>
-      } @else {
-      <p class="field-hint">Your profile shows you as available 24/7.</p>
-      }
-    </div>
-  </mat-tab>
-
-  <!-- DEPARTURES -->
-  <mat-tab label="Departures">
-    <div class="tab-body">
-      <p class="field-hint">Places you are available for: events, parties, short trips, etc.</p>
-      <div class="checkbox-grid">
-        @for (departure of departures(); track departure.id) {
-        <mat-checkbox [checked]="isDepartureSelected(departure.id)"
-          (change)="selectDeparture(departure.id, $event.checked)">
-          {{ departure.label }}
-        </mat-checkbox>
-        }
-      </div>
     </div>
   </mat-tab>
 

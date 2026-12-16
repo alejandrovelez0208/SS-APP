@@ -1,10 +1,10 @@
 <header class="page-header">
   <div>
-    <h1>{{ isAgency() ? 'My Profiles' : 'My Profile' }}</h1>
+    <h1>{{ isAgency() ? 'Mis perfiles' : 'Mi perfil' }}</h1>
     <p class="page-description">
       {{ isAgency()
-      ? 'Manage every profile your agency publishes. Pause or edit them at any time.'
-      : 'This is the profile the public sees. Keep it complete and up to date.' }}
+      ? 'Gestiona los perfiles de tu agencia. Cada anuncio se publica desde Mis anuncios.'
+      : 'Aquí editas tus datos personales, fotos y contacto. Completa tu anuncio en Mis anuncios para aparecer en el directorio.' }}
     </p>
   </div>
 
@@ -23,7 +23,6 @@
       <tr>
         <th>Profile</th>
         <th>Status</th>
-        <th>Completion</th>
         <th>Photos</th>
         <th class="actions-col">Actions</th>
       </tr>
@@ -36,17 +35,11 @@
             <span class="avatar">{{ row.profile.profileName.charAt(0) }}</span>
             <div>
               <strong>{{ row.profile.profileName }}</strong>
-              <span>{{ row.profile.city }}, {{ row.profile.country }}</span>
+              <span>{{ row.profile.country || 'Sin país' }}</span>
             </div>
           </div>
         </td>
         <td><app-profile-status-chip [status]="row.profile.status" /></td>
-        <td>
-          <div class="completion-cell">
-            <div class="mini-bar"><span [style.width.%]="row.completion"></span></div>
-            <span>{{ row.completion }}%</span>
-          </div>
-        </td>
         <td>{{ row.photoCount }}</td>
         <td class="actions-col">
           <a mat-icon-button [routerLink]="['/panel', 'profiles', row.profile.id]" aria-label="Edit profile">
@@ -65,9 +58,7 @@
   </table>
 </section>
 
-<p class="plan-note">
-  {{ rows().length }} of {{ maxProfiles() }} profiles used.
-</p>
+<p class="plan-note">{{ rows().length }} perfiles de la cuenta.</p>
 } @else {
 <section class="section-grid">
   @for (row of rows(); track row.profile.id) {
@@ -76,11 +67,7 @@
       <span class="card-title">{{ row.profile.profileName }}</span>
       <app-profile-status-chip [status]="row.profile.status" />
     </div>
-    <span class="card-hint">{{ row.profile.city }}, {{ row.profile.country }}</span>
-    <div class="completion-cell">
-      <div class="mini-bar"><span [style.width.%]="row.completion"></span></div>
-      <span>{{ row.completion }}% complete</span>
-    </div>
+    <span class="card-hint">{{ row.profile.country || 'Sin país' }}</span>
     <div class="profile-card-actions">
       <a mat-flat-button class="btn-primary" [routerLink]="['/panel', 'profiles', row.profile.id]">
         <mat-icon>edit</mat-icon>

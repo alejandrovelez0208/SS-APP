@@ -135,3 +135,69 @@
     margin-left: 0;
   }
 }
+
+.visibility-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border: 1px solid rgba(224, 194, 127, 0.3);
+  border-radius: 12px;
+  background: rgba(224, 194, 127, 0.06);
+}
+
+.visibility-banner.visible {
+  border-color: rgba(111, 207, 151, 0.4);
+  background: rgba(111, 207, 151, 0.08);
+}
+
+.visibility-banner > mat-icon {
+  color: var(--gold);
+  font-size: 26px;
+  width: 26px;
+  height: 26px;
+}
+
+.visibility-banner.visible > mat-icon {
+  color: #6fcf97;
+}
+
+.visibility-banner div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.visibility-banner strong {
+  font: 600 14px 'Inter', sans-serif;
+}
+
+.visibility-banner span {
+  color: var(--gray);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.visibility-banner a {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.summary-hint {
+  margin: 0;
+  color: var(--gray);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .visibility-banner {
+    flex-wrap: wrap;
+  }
+
+  .visibility-banner a {
+    margin-left: 0;
+    width: 100%;
+  }
+}

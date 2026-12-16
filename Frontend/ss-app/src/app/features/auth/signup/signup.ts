@@ -1,6 +1,12 @@
-import { ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectorRef, Component } from '@angular/core';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { StepActions } from '@shared/components/step-actions/step-actions';
@@ -13,6 +19,33 @@ import { createCredentialsFormGroup } from './steps/credentials-step/credentials
 import { EscortStep } from './steps/escort-step/escort-step';
 import { MemberStep } from './steps/member-step/member-step';
 
+/** Valida que la fecha de nacimiento (privada) corresponda a una persona mayor de edad (18+). */
+export function adultBirthDateValidator(control: AbstractControl): ValidationErrors | null {
+  const value = control.value;
+  if (!value) {
+    return null;
+  }
+
+  const birth = new Date(value);
+  if (Number.isNaN(birth.getTime())) {
+    return { invalidDate: true };
+  }
+
+  const today = new Date();
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+
+  return age >= 18 ? null : { underage: true };
+}
+
+/**
+ * Registro minimo (RF-42): solo credenciales, alias y fecha de nacimiento.
+ * Los demas datos de la persona se completan en el panel ("Mi perfil") y los
+ * datos del anuncio en el asistente de "Mis anuncios".
+ */
 @Component({
   selector: 'app-signup',
   imports: [BrandLogo, EscortStep, MatCardModule, MemberStep, ReactiveFormsModule, StepActions],
@@ -29,7 +62,6 @@ export class Signup {
   currentStep = 0;
   selectedType: ProfileType | null = null;
 
-  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private readonly fb: FormBuilder,
@@ -45,34 +77,13 @@ export class Signup {
         accountType: ['', [Validators.required]],
         escortProfile: this.fb.group({
           ...createCredentialsFormGroup().controls,
-          nameCompanion: ['', Validators.required],
-          gender: ['', Validators.required],
-          age: [18, Validators.required],
-          hairColor: [''],
-          heightCm: [160],
-          weight: [60],
-          orientation: [{ value: 'HETEROSEXUAL', disabled: false }],
-          nationality: ['', Validators.required],
-          baseCity: ['Medellín', Validators.required],
-          interCodePhone: ['', [Validators.required]],
-          phone: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(10)]],
-          applications: this.fb.group({}),
-          serviceModality: this.fb.group({}),
-          serviceType: this.fb.group({}),
-          departures: this.fb.group({}),
-          availableAllDay: [false],
-          scheduleFrom: ['09:00'],
-          scheduleTo: ['06:00'],
-          website: [''],
-          basicRate: [50000, [Validators.required]],
+          nameCompanion: ['', [Validators.required, Validators.maxLength(70)]],
+          birthDate: ['', [Validators.required, adultBirthDateValidator]],
         }),
       }),
     });
   }
 
-  ngOnInit(): void {
-    this.initCareModalityListener();
-  }
 
   get memberForm(): FormGroup {
     return this.signupForm.get('member') as FormGroup;
@@ -108,20 +119,4 @@ export class Signup {
     return this.signupForm.get('escort.escortProfile') as FormGroup;
   }
 
-  private initCareModalityListener(): void {
-    this.escortProfileForm
-      .get('serviceModality')
-      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => {
-        if (!value) return;
-
-        const { own_location, hotels, customer_address } = value;
-
-        if (!own_location && !hotels && !customer_address) {
-          this.escortProfileForm
-            .get('serviceModality.own_location')
-            ?.setValue(true, { emitEvent: false });
-        }
-      });
-  }
 }

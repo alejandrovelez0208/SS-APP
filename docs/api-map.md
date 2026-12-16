@@ -106,3 +106,95 @@ Base: `/api/public`
 - account.weekly_summary_whatsapp_opt_in y POST /api/panel/notifications/weekly aceptan whatsappOptIn.
 - Envio WhatsApp solo si esta autorizado y WHATSAPP_API_URL esta configurado; si no, se omite sin romper el correo.
 - Tests unitarios de mappers publicos y de panel; E2E ampliado a 18 pruebas con revision movil del detalle.
+
+## Bloque F - Fase 1 y 2 (RF-27, RF-28, RF-29)
+
+- Tabla ad (1 perfil -> N anuncios), ad_photo, ad_service, ad_modality; ad_slug_history.ad_id.
+- Backfill V34: 1 anuncio por perfil conservando titulo, slug, estado, fotos, servicios, modalidades y plan.
+- Planes: FREE 3, PRO 3, AGENCY_3 6, AGENCY_8 12 anuncios activos (columna max_profiles como limite de anuncios activos).
+- AdService: borradores (max 10/cuenta), publicar (PENDING_REVIEW o ACTIVE segun app.ads.require-review), pausar, reanudar, editar (ACTIVE vuelve a PENDING_REVIEW), aprobar/rechazar con motivo, duplicar, y pausa masiva por cuenta/perfil.
+- Reglas: limite por plan, 1 activo por perfil y zona, sin duplicar portada+zona activa, portada APPROVED obligatoria, perfil verificado y cuenta activa.
+- Campos ad_* de profile se conservan temporalmente como compatibilidad hasta la fase 3/4 de endpoints y UI.
+
+## Bloque F - Fase 3 y 4 (RF-34, RF-30, RF-31, RF-32)
+
+- Panel: GET/POST /api/panel/ads, GET/PUT /api/panel/ads/{id}, POST /publish|/pause|/resume|/duplicate, GET /preview, /photos-candidates, /share-assets.
+- Publico: GET /api/public/ads, /api/public/ads/slug/{slug}, /by-profile/{profileId}, /{id}, POST /{id}/view, GET /{id}/contact.
+- La web publica y el SSR usan la tabla ad; 301 desde slugs historicos, profileSlug y /profiles/{id}.
+- Panel "Mis anuncios" (/panel/anuncios) sustituye a /panel/ad: contador de plan, estados, vistas/clics, editar/ver/publicar/pausar/reanudar/duplicar y aviso semanal.
+- Asistente /panel/anuncios/new y /panel/anuncios/{id}/edit: 8 pasos, titulo con sugerencias, zona, descripcion, servicios/modalidades, tarifa/horario, selector de fotos APPROVED (pendientes/rechazadas deshabilitadas con motivo), vista previa y publicar; guardado de borrador explicito y al avanzar.
+- profile_contact_event.ad_id (V35) para metricas por anuncio.
+
+## Bloque F - Fase 5 (RF-33)
+
+- Bloquear cuenta (PATCH /api/users/{id}/status enabled=false) pausa todos los anuncios ACTIVE de la cuenta.
+- Admin al pasar un perfil a PAUSED/INACTIVE y la anunciante al pausar el perfil pausan sus anuncios ACTIVE.
+- Desbloquear/activar no reanuda anuncios: quedan PAUSED hasta que la anunciante los reanude.
+- PublicAdService excluye perfiles INACTIVE ademas de cuentas no activas/usuarios deshabilitados.
+
+## Bloque F - Fase 6 (RF-35)
+
+- PublicProfileSummaryDto agrega featured, newAd, coverPhotosVerified y services (hasta 3).
+- Nueva configuracion app.ads.new-days (ADS_NEW_DAYS, default 7).
+- Tarjeta del listado: rejilla 2 columnas movil / 3 escritorio (max 1200px), tarjeta 260-380px, portada 4:5, chips Verificada/Mayor de edad, Destacada/Nueva, Disponible ahora, titulo 2 lineas sobre degradado, meta zona+edad, resumen 1 linea, hasta 3 etiquetas de servicio y tarifa Desde/Consultar.
+- Sin telefono ni WhatsApp en la tarjeta; skeleton y carga eager solo en la primera tarjeta.
+
+## Bloque F - Fase 7 (RF-36)
+
+- Migracion V36__plan_pricing_texts.sql fija precios y limites definitivos en la tabla plan: Free 3 anuncios / 0 boosts / 3 fotos; Pro 69.000 / 3 anuncios / 2 boosts / 12 fotos; Agency 3 149.000 / 6 anuncios / 4 boosts; Agency 8 299.000 / 12 anuncios / 12 boosts. max_profiles sigue siendo el limite de anuncios activos.
+- SubscriptionServiceImpl y PlanCatalogService leen precio y limite desde la tabla plan en cada consulta; cambiar un valor en la base (o via PATCH /api/admin/plans/{code} para precio/estado) se refleja sin desplegar. PlanCode queda solo como fallback alineado.
+- Nueva pagina publica /precios (PublicPlanApiService -> GET /api/public/plans) con los mismos limites y features que muestra el panel de anuncios; enlace "Planes" en la cabecera del directorio.
+- Panel: ProfileStateService carga la suscripcion para mostrar el limite real del plan; Overview, Profiles y Settings muestran "anuncios activos" en lugar de "profiles" y se elimino el maxProfiles hardcodeado (10/1) del mapper.
+- Textos de planes actualizados sin promesas de "1 perfil" o "3 perfiles".
+
+## Bloque F - Cierre (E2E y coherencia legacy)
+
+- E2E nuevos en e2e/ads-lifecycle.spec.ts: crear anuncio -> publicar -> ver en listado -> pausar -> detalle publico 404; limite de anuncios activos del plan; fotos PENDING/REJECTED deshabilitadas para seleccionar y portada; slug viejo redirige a URL canonica; desactivar cuenta en admin envia enabled=false (pausa de anuncios cubierta por UserServiceImplTest y AdServiceTest).
+- Panel legacy /panel/profiles/:id: el titulo publico del anuncio queda solo lectura y enlaza a /panel/anuncios; el guardado ya no envia adTitle, evitando desincronizar la tabla ad con los campos legados de profile.
+- PublicAdServiceTest cubre resolucion de slug viejo via ad_slug_history y 404 publico para anuncios pausados.
+- Suite completa en verde: backend mvnw test, frontend 58 pruebas, tsc, build SSR y Playwright 24/24.
+
+## Bloque F - Cierre de separacion perfil/anuncio y completitud
+
+- El registro sigue creando solo Account + Profile; no se crea Ad automaticamente. El perfil es ficha personal (identidad, fotos, verificacion, contacto) y el anuncio es la publicacion (titulo, zona, descripcion, tarifa, servicios, modalidades, horario, portada, estado).
+- Nuevo util AdCompleteness y DTOs AdResponseDto.completion/completionSteps: barra de completitud calculada sobre el anuncio (titulo 15, zona 15, resumen 10, descripcion 10, portada aprobada 25, tarifa 10, servicios 5, modalidades 5, horario 5).
+- ProfileReadinessService ahora se basa en el anuncio principal del perfil: blockers AD_EXISTS/TITLE/ZONE/PHOTO_APPROVED/AD_ACTIVE/AGE_VERIFIED/EMAIL/IDENTITY_VERIFIED; devuelve adId, completitud del anuncio y recomendaciones de secciones faltantes.
+- Frontend: Overview y Mis anuncios muestran "Completitud del anuncio", estado de visibilidad (borrador, en revision, pausado, publicado) y guia para crear/completar/publicar; al crear el primer anuncio se prellena titulo/zona desde el perfil sin persistirlo.
+- ProfileDetail ya no edita campos de anuncio (titulo, zona, descripcion, tarifa, servicios, modalidades, horario); muestra enlace a Mis anuncios. El guardado solo envia datos de perfil/contacto.
+- Tests: AdCompletenessTest, ProfileReadinessServiceTest, ad-completion.spec.ts y E2E de onboarding/completitud; suites en verde.
+
+## Bloque G - Limpieza del perfil y UX del alta de anuncio (RF-37..RF-41)
+
+- Migracion V37__profile_cleanup_birth_date_ad_defaults.sql:
+  - Copia a ad: featured_until, available_now_until, atributos fisicos (hair_color, height_cm, weight_kg, orientation, bust_cm, waist_cm, hips_cm) y textos EN.
+  - Anade profile.birth_date + birth_date_estimated, backfill aproximado desde age (1 de enero, marcado para revision).
+  - Elimina de profile los campos de anuncio (ad_title, ad_slug, ad_status, ad_published_at, profile_slug, zone_slug, city, headline*, about_*, basic_rate, currency, available_all_day, schedule*, featured_until, available_now_until, age) y las tablas puente profile_services/modalities/departures.
+- profile queda solo como "quien es": identidad, birthDate privada (nunca en API publica), datos fisicos por defecto, contacto/canales, fotos y verificacion. d es la unica fuente de verdad del anuncio y del estado publico.
+- Edad publica calculada desde birthDate (AgeCalculator, >=18 validado); ProfileResponse expone birthDate/age al usuario autenticado y la API publica solo age.
+- AdResponseDto incluye atributos fisicos del anuncio y featuredUntil/availableNowUntil. AdRequest permite editarlos; al crear se copian del perfil. Nuevo endpoint POST /api/panel/ads/{id}/refresh-from-profile para "Actualizar desde mi perfil" (cambio explicito; editar el perfil no modifica anuncios existentes).
+- Disponibilidad "Disponible ahora" y boosts ahora actualizan los anuncios del perfil (ad.available_now_until / ad.featured_until).
+- Panel: "Mi perfil" sin campos de anuncio ni contador de plan; "Mis anuncios" mantiene plan/limite. Asistente de anuncio en 4 pasos (Lo esencial, Tu anuncio, Fotos, Revisar y publicar) con vista previa en vivo, plantillas de descripcion, checklist, selector de fotos aprobadas con orden/portada, "Crear desde mi perfil" y enlace "Editar datos de la persona" con retorno al borrador. Signup usa birthDate en lugar de age.
+- Pruebas: AdServiceTest (defaults desde perfil y refresh explicito), PublicAdServiceTest (edad calculada y sin birthDate en DTO publico), ProfileServiceImplTest (rechazo <18), Playwright actualizado al flujo de 4 pasos.
+
+## Bloque G - Registro solo con datos de la persona
+
+- El registro (signup) ya no solicita ni envia campos del anuncio: se retiraron ciudad base, modalidades, disponibilidad/horario, servicios, salidas y tarifa.
+- El formulario de registro conserva: credenciales, alias/nombre del perfil, genero, fecha de nacimiento (18+), color de pelo, estatura, peso, orientacion, nacionalidad, telefono, canales de contacto, web y fotos de la libreria del perfil.
+- Los campos de anuncio (zona/ciudad, titulo, descripciones, servicios, modalidades, tarifa y horario) se completan exclusivamente en el asistente de 4 pasos de Mis anuncios, con precarga de los datos de la persona.
+
+## Bloque G - Registro minimo (RF-42)
+
+- El registro de anunciantes (independiente/agencia) pide solo: tipo de cuenta, usuario (userName), email, contrasena, alias publico (nameCompanion) y fecha de nacimiento privada (birthDate, validada 18+). No pide genero, datos fisicos, nacionalidad, telefono, canales, web ni fotos.
+- Flujo frontend: paso 0 userName -> paso 1 email+contrasena (crea cuenta y perfil borrador) -> paso 2 alias + fecha de nacimiento -> PATCH /api/profiles/me con { profileName, birthDate } -> finishSignup y entrada al panel.
+- El panel muestra el CTA para completar "Mi perfil" (datos de la persona, contacto, fotos) y para crear el primer anuncio en "Mis anuncios".
+- Los campos extendidos de la persona se completan exclusivamente en "Mi perfil"; el registro ya no envia phone, gender, country, website, channelIds ni datos fisicos.
+- Pruebas: escort-profile-step.spec.ts (solo credenciales y alias/birthDate; bloqueo de menores de 18; sin secciones antiguas) y suite completa de frontend en verde.
+- El flujo de miembro (visitante) no cambia.
+
+## Bloque G - Revision previa de anuncios retirada (auto-aprobacion)
+
+- La revision previa del anuncio se considera redundante cuando la persona ya tiene edad verificada y la portada/fotos estan APPROVED: `AdService.publish` pone el anuncio en ACTIVE directamente (con `publishedAt`) en lugar de PENDING_REVIEW.
+- `app.ads.require-review` pasa a valer `false` por defecto; si se activa `ADS_REQUIRE_REVIEW=true`, solo se revisaria a mano cuando el perfil no cumpla las condiciones de auto-aprobacion (`canAutoApprove`: edad verificada + portada APPROVED + todas las fotos del anuncio APPROVED).
+- `AdService.update` ya no devuelve a PENDING_REVIEW un anuncio ACTIVE al editarlo si cumple auto-aprobacion: sigue ACTIVE (antes desaparecia del sitio al editarlo).
+- Anuncios atascados en PENDING_REVIEW pueden activarse volviendo a pulsar "Publicar": `publish` valida y pasa a ACTIVE si son auto-aprobables.
+- Pruebas: AdServiceTest (publicar verificado -> ACTIVE; PENDING_REVIEW atascado -> ACTIVE; editar ACTIVE sigue ACTIVE; rechazado corregido y reenviado -> ACTIVE).

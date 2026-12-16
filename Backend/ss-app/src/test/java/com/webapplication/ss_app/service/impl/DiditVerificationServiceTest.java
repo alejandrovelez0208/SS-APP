@@ -62,6 +62,9 @@ class DiditVerificationServiceTest {
 	@Mock
 	private FunnelService funnelService;
 
+	@Mock
+	private AdService adService;
+
 	private DiditVerificationService service;
 
 	private User user;
@@ -71,7 +74,7 @@ class DiditVerificationServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new DiditVerificationService(userRepository, profileRepository, requestRepository,
-				moderationAuditService, diditClient, funnelService);
+				moderationAuditService, diditClient, funnelService, adService);
 		ReflectionTestUtils.setField(service, "frontendUrl", "http://localhost:4200");
 
 		account = new Account();
