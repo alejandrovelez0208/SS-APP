@@ -13,9 +13,11 @@ import com.webapplication.ss_app.dtos.enums.AccountStatus;
 import com.webapplication.ss_app.dtos.enums.AdStatus;
 import com.webapplication.ss_app.dtos.enums.ProfileStatus;
 import com.webapplication.ss_app.dtos.response.PanelAnalyticsOverviewDto;
+import com.webapplication.ss_app.entity.Ad;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
+import com.webapplication.ss_app.repositories.interfaz.AdRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileContactEventRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
@@ -29,6 +31,8 @@ public class PanelAnalyticsService {
 	private final UserRepository userRepository;
 
 	private final ProfileRepository profileRepository;
+
+	private final AdRepository adRepository;
 
 	private final ProfileContactEventRepository contactEventRepository;
 
@@ -51,8 +55,11 @@ public class PanelAnalyticsService {
 
 		Instant now = Instant.now();
 		Instant since = now.minus(periodDays, ChronoUnit.DAYS);
-		boolean visible = profile.getStatus() == ProfileStatus.ACTIVE
-				&& profile.getAdStatus() == AdStatus.ACTIVE
+		Ad activeAd = adRepository.findByProfile_IdOrderByUpdatedAtDesc(profileId).stream()
+				.filter(ad -> ad.getStatus() == AdStatus.ACTIVE)
+				.findFirst().orElse(null);
+		boolean visible = activeAd != null
+				&& profile.getStatus() != ProfileStatus.INACTIVE
 				&& profile.getVerificationLevel() != null
 				&& profile.getVerificationLevel().canPublish();
 
@@ -61,32 +68,33 @@ public class PanelAnalyticsService {
 		Double benchmarkAverage = null;
 		int benchmarkCount = 0;
 		boolean benchmarkAvailable = false;
+		String zoneSlug = activeAd == null ? null : activeAd.getZoneSlug();
 
-		if (visible && profile.getZoneSlug() != null && !profile.getZoneSlug().isBlank()) {
-			List<Long> ids = profileRepository.findPublicProfileIdsByZoneOrdered(profile.getZoneSlug(),
-					ProfileStatus.ACTIVE, AccountStatus.ACTIVE, now);
-			total = ids.size();
-			int index = ids.indexOf(profileId);
+		if (visible && zoneSlug != null && !zoneSlug.isBlank()) {
+			List<Long> adIds = adRepository.findPublicAdIdsByZoneOrdered(zoneSlug, AdStatus.ACTIVE,
+					AccountStatus.ACTIVE, now);
+			total = adIds.size();
+			int index = adIds.indexOf(activeAd.getId());
 			if (index >= 0) {
 				position = index + 1;
 			}
 
-			List<Long> comparableIds = new ArrayList<>(profileRepository.findPublicProfileIdsByZoneAndLevel(
-					profile.getZoneSlug(), profile.getVerificationLevel(), ProfileStatus.ACTIVE,
-					AccountStatus.ACTIVE));
-			comparableIds.remove(profileId);
-			if (comparableIds.size() >= minComparableProfiles) {
+			List<Long> comparableProfileIds = new ArrayList<>(adRepository
+					.findPublicProfileIdsByZoneAndLevel(zoneSlug, profile.getVerificationLevel(), AdStatus.ACTIVE,
+							AccountStatus.ACTIVE));
+			comparableProfileIds.remove(profileId);
+			if (comparableProfileIds.size() >= minComparableProfiles) {
 				long totalClicks = contactEventRepository.countByProfileIdsAndEventTypeAndOccurredAtAfter(
-						comparableIds, "CONTACT_CLICK", since);
-				benchmarkAverage = (double) totalClicks / comparableIds.size();
-				benchmarkCount = comparableIds.size();
+						comparableProfileIds, "CONTACT_CLICK", since);
+				benchmarkAverage = (double) totalClicks / comparableProfileIds.size();
+				benchmarkCount = comparableProfileIds.size();
 				benchmarkAvailable = true;
 			}
 		}
 
 		return PanelAnalyticsOverviewDto.builder()
 				.profileId(profileId)
-				.zoneSlug(profile.getZoneSlug())
+				.zoneSlug(zoneSlug)
 				.visible(visible)
 				.zonePosition(position)
 				.zoneTotal(total)

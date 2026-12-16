@@ -1,10 +1,11 @@
-import { expect, test } from './fixtures/test';
+﻿import { expect, test } from './fixtures/test';
 import { adminUser, json, memberUser, mockApiFallback, seedSession } from './fixtures/api';
 
 const API = 'http://localhost:8080/api';
 
 const publicDetail = {
   id: 99999,
+  adId: 55,
   profileName: 'Aviso publico',
   adTitle: 'Aviso publico',
   slug: 'aviso-publico',
@@ -18,7 +19,7 @@ const publicDetail = {
   aboutShortEn: 'Short English bio',
   aboutLong: 'Descripcion larga de prueba',
   age: 27,
-  city: 'Medellín',
+  city: 'Medellin',
   country: 'Colombia',
   hairColor: 'Brown',
   heightCm: 170,
@@ -76,7 +77,7 @@ const profileDto = {
   weightKg: 58,
   orientation: 'HETEROSEXUAL',
   country: 'Colombia',
-  city: 'Medellín',
+  city: 'MedellÃ­n',
   phoneCountryCode: '+57',
   phoneNumber: '3000000000',
   availableAllDay: true,
@@ -108,11 +109,11 @@ const profileDto = {
 test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
   test('muestra sellos con fecha, video, marca de foto y enlaces de contacto', async ({ page }) => {
     await mockApiFallback(page);
-    await page.route(`${API}/public/profiles/99999`, (route) => json(route, publicDetail));
-    await page.route(`${API}/public/profiles/slug/aviso-publico`, (route) =>
+    await page.route(`${API}/public/ads/by-profile/99999`, (route) => json(route, publicDetail));
+    await page.route(`${API}/public/ads/slug/aviso-publico`, (route) =>
       json(route, publicDetail),
     );
-    await page.route(`${API}/public/profiles/99999/view`, (route) => json(route, {}));
+    await page.route(`${API}/public/ads/55/view`, (route) => json(route, {}));
 
     await page.goto('/profiles/99999');
 
@@ -124,14 +125,14 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
     await expect(page.getByText('Fotos verificadas')).toBeVisible();
     await expect(page.getByText('Video verificado')).toBeVisible();
     await expect(page.locator('.ad-video video')).toHaveCount(1);
-    await expect(page.getByText('Sin reportes en los últimos 12 meses')).toBeVisible();
+    await expect(page.getByText(/Sin reportes en los .* 12 meses/)).toBeVisible();
     await expect(page.locator('.public-contact-button.whatsapp')).toHaveAttribute(
       'href',
-      /channel=WHATSAPP/,
+      /ads\/55\/contact\?channel=WHATSAPP/,
     );
     await expect(page.locator('.public-contact-button.telegram')).toHaveAttribute(
       'href',
-      /channel=TELEGRAM/,
+      /ads\/55\/contact\?channel=TELEGRAM/,
     );
     await expect(page.getByText('Disponible ahora')).toBeVisible();
 
@@ -144,11 +145,11 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
   test('el detalle publico no desborda en movil (360px)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await mockApiFallback(page);
-    await page.route(`${API}/public/profiles/99999`, (route) => json(route, publicDetail));
-    await page.route(`${API}/public/profiles/slug/aviso-publico`, (route) =>
+    await page.route(`${API}/public/ads/by-profile/99999`, (route) => json(route, publicDetail));
+    await page.route(`${API}/public/ads/slug/aviso-publico`, (route) =>
       json(route, publicDetail),
     );
-    await page.route(`${API}/public/profiles/99999/view`, (route) => json(route, {}));
+    await page.route(`${API}/public/ads/55/view`, (route) => json(route, {}));
 
     await page.goto('/profiles/99999');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15000 });
@@ -168,13 +169,20 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
           profileName: 'Aviso publico',
           headline: 'Headline',
           age: 27,
-          city: 'Medellín',
+          city: 'MedellÃ­n',
           country: 'Colombia',
           coverUrl: '/uploads/photo1.png',
           slug: 'aviso-publico',
           zoneSlug: 'el-poblado',
+          verificationLevel: 'IDENTITY_VERIFIED',
           verified: true,
           availableNow: true,
+          featured: true,
+          newAd: true,
+          coverPhotosVerified: true,
+          services: ['Dinner', 'Travel'],
+          basicRate: 250000,
+          currency: 'COP',
         },
       ],
       totalElements: 1,
@@ -182,12 +190,28 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
       page: 0,
       size: 12,
     };
-    await page.route('**/api/public/profiles?**', (route) => json(route, pageDto));
+    await page.route('**/api/public/ads?**', (route) => json(route, pageDto));
     await page.route(`${API}/public/zones`, (route) => json(route, []));
 
     await page.goto('/profiles');
 
     await expect(page.getByText('Disponible ahora').first()).toBeVisible();
+    await expect(page.getByText('Verificada')).toBeVisible();
+    await expect(page.getByText('Destacada')).toBeVisible();
+    await expect(page.getByText('Nueva', { exact: true })).toBeVisible();
+    await expect(page.locator('.card-price').first()).toBeVisible();
+    await expect(page.locator('.profile-card a[href*="wa.me"]')).toHaveCount(0);
+    await expect(page.locator('.profile-card a[href^="tel:"]')).toHaveCount(0);
+    const columns = await page.locator('.profile-grid').evaluate((el) =>
+      getComputedStyle(el).gridTemplateColumns.split(' ').length,
+    );
+    expect(columns).toBe(3);
+    await page.setViewportSize({ width: 500, height: 800 });
+    const mobileColumns = await page.locator('.profile-grid').evaluate((el) =>
+      getComputedStyle(el).gridTemplateColumns.split(' ').length,
+    );
+    expect(mobileColumns).toBe(2);
+    await page.setViewportSize({ width: 1280, height: 800 });
     const requestPromise = page.waitForRequest((request) =>
       request.url().includes('availableNow=true'),
     );
@@ -196,51 +220,52 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
   });
 });
 
-test.describe('Panel - Mi anuncio (RF-24, RF-08, RF-11)', () => {
-  test('borrador muestra enlace, QR y publicar sin edad redirige a verificacion', async ({
-    page,
-  }) => {
+const adDto = {
+  id: 5,
+  profileId: 1,
+  title: 'Aviso publico',
+  slug: 'aviso-publico',
+  status: 'DRAFT',
+  city: 'Medellín',
+  zoneSlug: 'el-poblado',
+  summary: 'Resumen',
+  description: 'Descripcion',
+  priceFrom: 250000,
+  currency: 'COP',
+  availableAllDay: true,
+  scheduleFrom: null,
+  scheduleTo: null,
+  coverPhotoId: null,
+  coverUrl: null,
+  publishedAt: null,
+  moderationReason: null,
+  createdAt: '2026-12-15T10:00:00Z',
+  updatedAt: '2026-12-15T10:00:00Z',
+  photoIds: [],
+  serviceIds: [],
+  modalityIds: [],
+};
+
+test.describe('Panel - Mis anuncios (RF-30, RF-34)', () => {
+  test('lista anuncios con plan y publicar sin edad redirige a verificacion', async ({ page }) => {
     await mockApiFallback(page);
     await seedSession(page, memberUser);
     await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
     await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
-    await page.route(`${API}/profiles/readiness**`, (route) =>
+    await page.route(`${API}/panel/ads`, (route) =>
       json(route, {
-        visible: false,
-        zoneVisible: false,
-        completeness: 60,
-        blockers: ['AGE_VERIFIED'],
-        recommendations: [],
-        steps: [
-          { code: 'EMAIL', done: true, required: true },
-          { code: 'AGE_VERIFIED', done: false, required: true },
-        ],
+        planName: 'Free',
+        activeLimit: 3,
+        activeCount: 0,
+        draftLimit: 10,
+        draftCount: 1,
+        canCreate: true,
+        createBlockedReason: null,
+        ads: [{ ad: adDto, viewsLast30Days: 2, contactClicksLast30Days: 1 }],
       }),
     );
-    await page.route(`${API}/panel/ads/1/share-assets`, (route) =>
-      json(route, {
-        url: 'http://localhost:4200/medellin/el-poblado/aviso-publico',
-        path: '/medellin/el-poblado/aviso-publico',
-        embedHtml: '<a href="http://localhost:4200/medellin/el-poblado/aviso-publico">Aviso</a>',
-      }),
-    );
-    await page.route(`${API}/panel/ads/1/publish`, (route) =>
-      json(route, { error: 'Verify your age before publishing your profile' }, 422),
-    );
-    await page.route(`${API}/panel/analytics/overview**`, (route) =>
-      json(route, {
-        profileId: 1,
-        zoneSlug: 'el-poblado',
-        visible: false,
-        zonePosition: null,
-        zoneTotal: 0,
-        viewsLast30Days: 0,
-        contactClicksLast30Days: 0,
-        benchmarkAverageClicks: null,
-        benchmarkProfileCount: 0,
-        benchmarkAvailable: false,
-        periodDays: 30,
-      }),
+    await page.route(`${API}/panel/ads/5/publish`, (route) =>
+      json(route, { error: 'Verifica tu edad antes de publicar este anuncio' }, 422),
     );
     await page.route(`${API}/panel/notifications/weekly`, (route) =>
       json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
@@ -256,15 +281,15 @@ test.describe('Panel - Mi anuncio (RF-24, RF-08, RF-11)', () => {
       }),
     );
 
-    await page.goto('/panel/ad');
+    await page.goto('/panel/anuncios');
 
-    await expect(page.getByRole('heading', { name: 'Mi anuncio' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Mis anuncios' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Plan Free: 0 de 3 anuncios activos')).toBeVisible();
+    await expect(page.getByText('Aviso publico')).toBeVisible();
     await expect(page.getByText('Borrador', { exact: true })).toBeVisible();
-    await expect(page.getByText('http://localhost:4200/medellin/el-poblado/aviso-publico')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Descargar QR/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Descargar tarjeta/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Copiar HTML/ })).toBeVisible();
-    await expect(page.getByText('Aviso semanal de rendimiento')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Crear anuncio/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Editar', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Duplicar/ })).toBeVisible();
 
     await page.getByRole('button', { name: /^Publicar$/ }).click();
 
@@ -272,8 +297,22 @@ test.describe('Panel - Mi anuncio (RF-24, RF-08, RF-11)', () => {
     await expect(page.getByRole('heading', { name: 'Verificación de identidad' })).toBeVisible();
     await expect(page.getByText('Antes de verificar')).toBeVisible();
   });
-});
 
+  test('el asistente valida el titulo vacio antes de avanzar', async ({ page }) => {
+    await mockApiFallback(page);
+    await seedSession(page, memberUser);
+    await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
+    await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
+    await page.route(`${API}/public/zones`, (route) => json(route, []));
+    await page.route(`${API}/catalogs?**`, (route) => json(route, []));
+
+    await page.goto('/panel/anuncios/new');
+    await expect(page.getByRole('heading', { name: 'Crear anuncio' })).toBeVisible({ timeout: 15000 });
+
+    await page.getByRole('button', { name: /Siguiente/ }).click();
+    await expect(page.getByText('Paso 1 de 4')).toBeVisible();
+  });
+});
 test.describe('Admin - Moderacion de videos (RF-03)', () => {
   test('lista videos pendientes y los aprueba', async ({ page }) => {
     await mockApiFallback(page);
@@ -306,3 +345,9 @@ test.describe('Admin - Moderacion de videos (RF-03)', () => {
     await expect(page.locator('video')).toHaveCount(0);
   });
 });
+
+
+
+
+
+

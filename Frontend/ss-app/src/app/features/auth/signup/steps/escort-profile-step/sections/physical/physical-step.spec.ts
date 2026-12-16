@@ -19,10 +19,8 @@ describe('PhysicalStep', () => {
       weight: new FormControl(60),
       orientation: new FormControl('HETEROSEXUAL'),
       nationality: new FormControl(''),
-      baseCity: new FormControl(''),
     });
     component.filteredNationalities = of([]);
-    component.baseCity = [];
     await fixture.whenStable();
   });
 

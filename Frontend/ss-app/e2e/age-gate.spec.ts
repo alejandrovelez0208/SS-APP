@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
+﻿import { expect, test } from '@playwright/test';
 import { json, mockApiFallback, publicProfilePage } from './fixtures/api';
 
-test('la raíz muestra la home detrás de la barrera de edad', async ({ page }) => {
+test('la raÃ­z muestra la home detrÃ¡s de la barrera de edad', async ({ page }) => {
   await mockApiFallback(page);
-  await page.route('**/api/public/profiles?**', (route) => json(route, publicProfilePage));
+  await page.route('**/api/public/ads?**', (route) => json(route, publicProfilePage));
 
   await page.goto('/');
 
@@ -14,3 +14,4 @@ test('la raíz muestra la home detrás de la barrera de edad', async ({ page }) 
   await expect(page).toHaveURL(/\/medellin\/el-poblado$/);
   await expect(page.getByRole('heading', { name: 'Discover profiles near you' })).toBeVisible();
 });
+

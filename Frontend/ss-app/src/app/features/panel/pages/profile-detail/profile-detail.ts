@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DecimalPipe, SlicePipe } from '@angular/common';
+import { SlicePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTabsModule } from '@angular/material/tabs';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthApiService } from '@core/auth/auth-api.service';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { DialogService } from '@shared/services/dialog/dialog.service';
@@ -40,7 +40,6 @@ import {
 @Component({
   selector: 'app-panel-profile-detail',
   imports: [
-    DecimalPipe,
     MatButtonModule,
     MatCheckboxModule,
     MatFormFieldModule,
@@ -72,6 +71,9 @@ export class ProfileDetail {
   private readonly zoneApi = inject(ZoneApiService);
   private readonly profileApi = inject(ProfileApiService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  readonly returnTo = signal<string | null>(this.route.snapshot.queryParamMap.get('returnTo'));
   private readonly authApi = inject(AuthApiService);
   private readonly auth = inject(AuthSessionService);
 
@@ -121,9 +123,8 @@ export class ProfileDetail {
 
   form = new FormGroup({
     profileName: new FormControl('', { nonNullable: true }),
-    adTitle: new FormControl('', { nonNullable: true }),
     gender: new FormControl<Profile['gender']>('FEMALE', { nonNullable: true }),
-    age: new FormControl(25, { nonNullable: true }),
+    birthDate: new FormControl('', { nonNullable: true }),
     hairColor: new FormControl('Brown', { nonNullable: true }),
     heightCm: new FormControl(168, { nonNullable: true }),
     weightKg: new FormControl(58, { nonNullable: true }),
@@ -134,16 +135,6 @@ export class ProfileDetail {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    city: new FormControl('Medellín', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-    zoneSlug: new FormControl('', { nonNullable: true }),
-    headline: new FormControl('', { nonNullable: true }),
-    headlineEn: new FormControl('', { nonNullable: true }),
-    aboutShort: new FormControl('', { nonNullable: true }),
-    aboutShortEn: new FormControl('', { nonNullable: true }),
-    aboutLong: new FormControl('', { nonNullable: true }),
     bustCm: new FormControl<number | null>(null, [
       Validators.min(20),
       Validators.max(300),
@@ -159,10 +150,6 @@ export class ProfileDetail {
     phoneCountryCode: new FormControl('+57', { nonNullable: true }),
     phoneNumber: new FormControl('', { nonNullable: true }),
     website: new FormControl('', { nonNullable: true }),
-    availableAllDay: new FormControl(true, { nonNullable: true }),
-    scheduleFrom: new FormControl('09:00', { nonNullable: true }),
-    scheduleTo: new FormControl('21:00', { nonNullable: true }),
-    basicRate: new FormControl(0, { nonNullable: true }),
   });
 
   private lastBuiltId: string | null = null;
@@ -215,23 +202,29 @@ export class ProfileDetail {
     switch (code) {
       case 'AGE_VERIFIED':
       case 'IDENTITY_VERIFIED':
-        return 'Verify';
+        return 'Verificar';
+      case 'AD_EXISTS':
+      case 'TITLE':
       case 'ZONE':
-        return 'Choose zone';
+      case 'SUMMARY':
+      case 'DESCRIPTION':
       case 'PHOTO_APPROVED':
-        return 'Add photo';
-      case 'ACTIVE':
-        return 'Activate';
+      case 'PHOTOS':
+      case 'PRICE':
+      case 'SERVICES':
+      case 'MODALITIES':
+      case 'SCHEDULE':
+        return 'Editar anuncio';
+      case 'AD_ACTIVE':
+        return 'Publicar anuncio';
       case 'EMAIL':
-        return 'Resend email';
+        return 'Reenviar correo';
       case 'PROFILE_COMPLETE':
-        return 'Complete';
+        return 'Completar datos';
       case 'MORE_PHOTOS':
-        return 'Add photos';
       case 'RATE':
-        return 'Set rates';
       case 'ABOUT':
-        return 'Write bio';
+        return 'Editar anuncio';
       default:
         return null;
     }
@@ -243,24 +236,31 @@ export class ProfileDetail {
       case 'IDENTITY_VERIFIED':
         void this.router.navigate(['/panel/verification']);
         break;
+      case 'AD_EXISTS':
+      case 'TITLE':
       case 'ZONE':
-        this.activeTab.set(0);
+      case 'SUMMARY':
+      case 'DESCRIPTION':
+      case 'PHOTO_APPROVED':
+      case 'PHOTOS':
+      case 'PRICE':
+      case 'SERVICES':
+      case 'MODALITIES':
+      case 'SCHEDULE':
+      case 'MORE_PHOTOS':
+      case 'RATE':
+      case 'ABOUT': {
+        const adId = this.readiness()?.adId;
+        void this.router.navigate(
+          adId ? ['/panel', 'anuncios', String(adId), 'edit'] : ['/panel', 'anuncios', 'new'],
+        );
+        break;
+      }
+      case 'AD_ACTIVE':
+        void this.router.navigate(['/panel', 'anuncios']);
         break;
       case 'PROFILE_COMPLETE':
         this.activeTab.set(0);
-        break;
-      case 'PHOTO_APPROVED':
-      case 'MORE_PHOTOS':
-        this.activeTab.set(2);
-        break;
-      case 'RATE':
-        this.activeTab.set(3);
-        break;
-      case 'ABOUT':
-        this.activeTab.set(1);
-        break;
-      case 'ACTIVE':
-        this.activateProfile();
         break;
       case 'EMAIL':
         this.resendVerificationEmail();
@@ -312,25 +312,43 @@ export class ProfileDetail {
   readinessLabel(code: string): string {
     switch (code) {
       case 'EMAIL':
-        return 'Email verified';
+        return 'Correo verificado';
+      case 'AD_EXISTS':
+        return 'Crear tu anuncio';
+      case 'TITLE':
+        return 'Título del anuncio';
+      case 'SUMMARY':
+        return 'Descripción corta';
+      case 'DESCRIPTION':
+        return 'Descripción larga';
+      case 'PHOTOS':
+        return 'Foto de portada';
+      case 'PRICE':
+        return 'Tarifa';
+      case 'SERVICES':
+        return 'Servicios';
+      case 'MODALITIES':
+        return 'Modalidades';
+      case 'SCHEDULE':
+        return 'Horario';
       case 'PROFILE_COMPLETE':
-        return 'Profile complete';
+        return 'Datos del perfil completos';
       case 'AGE_VERIFIED':
-        return 'Age verified';
+        return 'Edad verificada';
       case 'IDENTITY_VERIFIED':
-        return 'Identity verified';
+        return 'Identidad verificada';
       case 'ZONE':
-        return 'Zone selected';
+        return 'Zona del anuncio';
       case 'PHOTO_APPROVED':
-        return 'Approved photo';
-      case 'ACTIVE':
-        return 'Profile active';
+        return 'Foto de portada aprobada';
+      case 'AD_ACTIVE':
+        return 'Anuncio publicado';
       case 'MORE_PHOTOS':
-        return 'More photos';
+        return 'Más fotos';
       case 'RATE':
-        return 'Rates';
+        return 'Tarifa';
       case 'ABOUT':
-        return 'Bio';
+        return 'Sobre ti';
       default:
         return code;
     }
@@ -440,21 +458,6 @@ export class ProfileDetail {
     });
   }
 
-  get availableAllDay(): boolean {
-    return this.form.controls.availableAllDay.value;
-  }
-
-  selectService(id: number, checked: boolean): void {
-    const current = this.profile()?.serviceIds ?? [];
-    this.patchServices(
-      checked ? [...current, id] : current.filter((value) => value !== id),
-    );
-  }
-
-  isServiceSelected(id: number): boolean {
-    return this.profile()?.serviceIds.includes(id) ?? false;
-  }
-
   selectChannel(id: number, checked: boolean): void {
     const current = this.profile()?.channelIds ?? [];
     this.patchChannels(
@@ -466,28 +469,6 @@ export class ProfileDetail {
     return this.profile()?.channelIds.includes(id) ?? false;
   }
 
-  selectModality(id: number, checked: boolean): void {
-    const current = this.profile()?.modalityIds ?? [];
-    this.patchModalities(
-      checked ? [...current, id] : current.filter((value) => value !== id),
-    );
-  }
-
-  isModalitySelected(id: number): boolean {
-    return this.profile()?.modalityIds.includes(id) ?? false;
-  }
-
-  selectDeparture(id: number, checked: boolean): void {
-    const current = this.profile()?.departureIds ?? [];
-    this.patchDepartures(
-      checked ? [...current, id] : current.filter((value) => value !== id),
-    );
-  }
-
-  isDepartureSelected(id: number): boolean {
-    return this.profile()?.departureIds.includes(id) ?? false;
-  }
-
   async save(): Promise<void> {
     const profile = this.profile();
     if (!profile) {
@@ -497,14 +478,7 @@ export class ProfileDetail {
     const value = this.form.getRawValue();
     if (!value.country || !this.countries.includes(value.country)) {
       this.form.controls.country.markAsTouched();
-      this.notification.error('Please select a country from the list.');
-      return;
-    }
-
-    const cityNames = this.cities().map((city) => city.label);
-    if (!value.city || (cityNames.length > 0 && !cityNames.includes(value.city))) {
-      this.form.controls.city.markAsTouched();
-      this.notification.error('Please select a city from the list.');
+      this.notification.error('Selecciona un país de la lista.');
       return;
     }
 
@@ -519,7 +493,7 @@ export class ProfileDetail {
       )
     ) {
       measurementControls.forEach((control) => control.markAsTouched());
-      this.notification.error('Measurements must be between 20 and 300 cm.');
+      this.notification.error('Las medidas deben estar entre 20 y 300 cm.');
       return;
     }
 
@@ -527,57 +501,37 @@ export class ProfileDetail {
     try {
       await this.state.updateProfile({
         profileName: value.profileName,
-        adTitle: value.adTitle,
         gender: value.gender,
-        age: value.age,
+        birthDate: value.birthDate || undefined,
         hairColor: value.hairColor,
         heightCm: value.heightCm,
         weightKg: value.weightKg,
         orientation: value.orientation,
         country: value.country,
-        city: value.city,
-        zoneSlug: value.zoneSlug,
-        headline: value.headline,
-        headlineEn: value.headlineEn,
-        aboutShort: value.aboutShort,
-        aboutShortEn: value.aboutShortEn,
-        aboutLong: value.aboutLong,
         bustCm: value.bustCm,
         waistCm: value.waistCm,
         hipsCm: value.hipsCm,
         phoneCountryCode: value.phoneCountryCode,
         phoneNumber: value.phoneNumber,
         website: value.website,
-        availableAllDay: value.availableAllDay,
-        scheduleFrom: value.scheduleFrom,
-        scheduleTo: value.scheduleTo,
-        basicRate: value.basicRate,
-        serviceIds: profile.serviceIds,
         channelIds: profile.channelIds,
-        departureIds: profile.departureIds,
-        modalityIds: profile.modalityIds,
       });
 
       this.auth.refreshCurrentUser();
       this.profileApi.getReadiness(profile.id).subscribe({
         next: (readiness) => {
           this.readiness.set(readiness);
-          if (readiness.visible) {
-            this.notification.success('Profile saved and public.');
-          } else if (readiness.blockers.length > 0) {
-            this.notification.success(
-              'Profile saved. Not visible yet: ' +
-                readiness.blockers.map((code) => this.readinessLabel(code)).join(', '),
-            );
-          } else {
-            this.notification.success('Profile saved.');
-          }
+          this.notification.success(
+            readiness.visible
+              ? 'Perfil guardado. Tu anuncio está visible.'
+              : 'Perfil guardado. Recuerda completar tu anuncio en Mis anuncios para aparecer en el directorio.',
+          );
         },
-        error: () => this.notification.success('Profile saved.'),
+        error: () => this.notification.success('Perfil guardado.'),
       });
     } catch (error) {
       console.error('Error saving profile', error);
-      this.notification.error(this.resolveSaveError(error));
+      this.notification.error(this.resolveSaveError(error, 'No se pudo guardar el perfil.'));
     } finally {
       this.saving.set(false);
     }
@@ -682,48 +636,24 @@ export class ProfileDetail {
 
     this.form.patchValue({
       profileName: profile.profileName,
-      adTitle: profile.adTitle ?? profile.headline ?? profile.profileName,
       gender: profile.gender,
-      age: profile.age,
+      birthDate: profile.birthDate ?? '',
       hairColor: profile.hairColor,
       heightCm: profile.heightCm,
       weightKg: profile.weightKg,
       orientation: profile.orientation,
       country: validCountry,
-      city: profile.city?.trim() || 'Medellín',
-      zoneSlug: profile.zoneSlug ?? '',
-      headline: profile.headline,
-      headlineEn: profile.headlineEn ?? '',
-      aboutShort: profile.aboutShort,
-      aboutShortEn: profile.aboutShortEn ?? '',
-      aboutLong: profile.aboutLong,
       bustCm: profile.bustCm,
       waistCm: profile.waistCm,
       hipsCm: profile.hipsCm,
       phoneCountryCode: profile.phoneCountryCode,
       phoneNumber: profile.phoneNumber,
       website: profile.website,
-      availableAllDay: profile.availableAllDay,
-      scheduleFrom: profile.scheduleFrom,
-      scheduleTo: profile.scheduleTo,
-      basicRate: profile.basicRate,
     });
-  }
-
-  private patchServices(serviceIds: number[]): void {
-    void this.state.updateProfile({ serviceIds });
   }
 
   private patchChannels(channelIds: number[]): void {
     void this.state.updateProfile({ channelIds });
-  }
-
-  private patchDepartures(departureIds: number[]): void {
-    void this.state.updateProfile({ departureIds });
-  }
-
-  private patchModalities(modalityIds: number[]): void {
-    void this.state.updateProfile({ modalityIds });
   }
 
   private resolveSaveError(

@@ -83,6 +83,8 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 
 	private final FunnelService funnelService;
 
+	private final AdService adService;
+
 	@Value("${app.retention.verification-document-days:30}")
 	private long documentRetentionDays;
 
@@ -211,6 +213,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 			profile.setStatus(ProfileStatus.PAUSED);
 		}
 		profileRepository.save(profile);
+		adService.pauseAllForProfile(profileId);
 
 		moderationAuditService.record(email, "CONSENT_REVOKED", "PROFILE", String.valueOf(profileId), null);
 	}
@@ -402,6 +405,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 				profile.setVerificationLevel(
 						com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.NONE);
 				profileRepository.save(profile);
+				adService.pauseAllForProfile(profile.getId());
 			}
 		}
 	}

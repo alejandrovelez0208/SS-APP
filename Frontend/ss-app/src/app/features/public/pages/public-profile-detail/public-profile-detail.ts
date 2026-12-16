@@ -49,14 +49,14 @@ export class PublicProfileDetailPage implements OnInit {
   readonly canBlock = this.auth.isLoggedIn();
   readonly contactUrl = computed(() => {
     const profile = this.profile();
-    return profile ? this.api.contactUrl(profile.id) : '';
+    return profile ? this.api.contactUrl(profile.adId ?? profile.id) : '';
   });
   readonly telegramUrl = computed(() => {
     const profile = this.profile();
     if (!profile || !profile.channels.some((channel) => channel.toLowerCase().includes('telegram'))) {
       return '';
     }
-    return this.api.contactUrl(profile.id, 'TELEGRAM');
+    return this.api.contactUrl(profile.adId ?? profile.id, 'TELEGRAM');
   });
   readonly adHeading = computed(() => {
     const profile = this.profile();
@@ -425,7 +425,8 @@ export class PublicProfileDetailPage implements OnInit {
       return;
     }
     sessionStorage.setItem(key, '1');
-    this.api.recordView(id).subscribe({ error: () => undefined });
+    const adId = this.profile()?.adId ?? id;
+    this.api.recordView(adId).subscribe({ error: () => undefined });
   }
 
   private canonicalize(profile: PublicProfileDetail): void {

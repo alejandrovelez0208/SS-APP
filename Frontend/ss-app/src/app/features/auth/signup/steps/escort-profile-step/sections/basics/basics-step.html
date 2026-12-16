@@ -23,14 +23,16 @@
     }
   </mat-form-field>
 
-  <div class="slider-group">
-    <span class="step-title">Age: {{ form.get('age')?.value }}</span>
-    <div class="slider-container-wide">
-      <mat-slider min="18" max="99" step="1">
-        <input matSliderThumb formControlName="age" />
-      </mat-slider>
-    </div>
-  </div>
+  <mat-form-field appearance="outline" class="field">
+    <mat-label>Fecha de nacimiento (privada)</mat-label>
+    <input matInput type="date" formControlName="birthDate" />
+    <mat-icon matPrefix>cake</mat-icon>
+    <mat-hint>Se usa para calcular tu edad pública (18+).</mat-hint>
+
+    @if (form.get('birthDate')?.hasError('required')) {
+      <mat-error>La fecha de nacimiento es obligatoria</mat-error>
+    }
+  </mat-form-field>
 
   <mat-form-field appearance="outline" class="field">
     <mat-label>Hair color</mat-label>

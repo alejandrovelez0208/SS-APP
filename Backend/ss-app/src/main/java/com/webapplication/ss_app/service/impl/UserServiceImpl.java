@@ -51,6 +51,8 @@ public class UserServiceImpl implements UserService {
 
 	private final ProfileRepository profileRepository;
 
+	private final AdService adService;
+
 	@Override
 	public MessageResponse createUser(UserRequest request) {
 		if (userRepository.findByEmail(request.getEmail()).isPresent()) {
@@ -152,6 +154,9 @@ public class UserServiceImpl implements UserService {
 
 		user.setEnabled(Boolean.TRUE.equals(enabled));
 		userRepository.save(user);
+		if (!Boolean.TRUE.equals(enabled) && user.getAccount() != null) {
+			adService.pauseAllForAccount(user.getAccount().getIdAccount());
+		}
 		return toDto(user);
 	}
 
@@ -189,8 +194,7 @@ public class UserServiceImpl implements UserService {
 			summary.setId(profile.getId());
 			summary.setProfileName(profile.getProfileName());
 			summary.setGender(profile.getGender());
-			summary.setAge(profile.getAge());
-			summary.setCity(profile.getCity());
+			summary.setAge(com.webapplication.ss_app.util.AgeCalculator.age(profile.getBirthDate()));
 			summary.setCountry(profile.getCountry());
 			summary.setStatus(profile.getStatus());
 			summary.setVerificationStatus(profile.getVerificationStatus());

@@ -3,11 +3,6 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from 'environments/environment';
 
-export interface AvailableNowResponse {
-  availableNow: boolean;
-  availableNowUntil: string | null;
-}
-
 export interface ShareAssets {
   url: string;
   path: string;
@@ -20,52 +15,158 @@ export interface WeeklyPreference {
   email: string;
 }
 
-export interface PanelAnalyticsOverview {
+export type AdStatus = 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'PAUSED' | 'REJECTED';
+
+export interface AdCompletionStep {
+  code: string;
+  done: boolean;
+}
+
+export interface AdDto {
+  id: number;
   profileId: number;
+  title: string;
+  slug: string;
+  status: AdStatus;
+  city: string | null;
   zoneSlug: string | null;
-  visible: boolean;
-  zonePosition: number | null;
-  zoneTotal: number;
-  viewsLast30Days: number;
-  contactClicksLast30Days: number;
-  benchmarkAverageClicks: number | null;
-  benchmarkProfileCount: number;
-  benchmarkAvailable: boolean;
-  periodDays: number;
+  summary: string | null;
+  description: string | null;
+  priceFrom: number | null;
+  currency: string;
+  availableAllDay: boolean;
+  scheduleFrom: string | null;
+  scheduleTo: string | null;
+  coverPhotoId: number | null;
+  coverUrl?: string | null;
+  publishedAt: string | null;
+  moderationReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  photoIds: number[];
+  serviceIds: number[];
+  modalityIds: number[];
+  hairColor?: string | null;
+  heightCm?: number | null;
+  weightKg?: number | null;
+  orientation?: string | null;
+  bustCm?: number | null;
+  waistCm?: number | null;
+  hipsCm?: number | null;
+  completion?: number;
+  completionSteps?: AdCompletionStep[];
+}
+
+export interface PanelAdList {
+  planName: string;
+  activeLimit: number;
+  activeCount: number;
+  draftLimit: number;
+  draftCount: number;
+  canCreate: boolean;
+  createBlockedReason: string | null;
+  ads: Array<{
+    ad: AdDto;
+    viewsLast30Days: number;
+    contactClicksLast30Days: number;
+  }>;
+}
+
+export interface AdPhotoCandidate {
+  id: number;
+  url: string;
+  moderationStatus: 'PENDING' | 'APPROVED' | 'REJECTED';
+  rejectionReason: string | null;
+  sortOrder: number;
+  cover: boolean;
+  photosVerified: boolean;
+}
+
+export interface AdPayload {
+  profileId?: number | null;
+  title?: string;
+  city?: string;
+  zoneSlug?: string;
+  summary?: string;
+  description?: string;
+  priceFrom?: number | null;
+  currency?: string;
+  availableAllDay?: boolean;
+  scheduleFrom?: string | null;
+  scheduleTo?: string | null;
+  coverPhotoId?: number | null;
+  photoIds?: number[];
+  serviceIds?: number[];
+  modalityIds?: number[];
+  hairColor?: string | null;
+  heightCm?: number | null;
+  weightKg?: number | null;
+  orientation?: string | null;
+  bustCm?: number | null;
+  waistCm?: number | null;
+  hipsCm?: number | null;
+  refreshFromProfile?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
 export class PanelAdApiService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}panel/ads`;
-  private readonly publicApiUrl = `${environment.apiUrl}public/profiles`;
+  private readonly publicApiUrl = `${environment.apiUrl}public/ads`;
 
-  publish(profileId: string): Observable<unknown> {
-    return this.http.post(`${this.apiUrl}/${profileId}/publish`, {});
+  list(): Observable<PanelAdList> {
+    return this.http.get<PanelAdList>(this.apiUrl);
   }
 
-  pause(profileId: string): Observable<unknown> {
-    return this.http.post(`${this.apiUrl}/${profileId}/pause`, {});
+  create(payload: AdPayload): Observable<AdDto> {
+    return this.http.post<AdDto>(this.apiUrl, payload);
   }
 
-  resume(profileId: string): Observable<unknown> {
-    return this.http.post(`${this.apiUrl}/${profileId}/resume`, {});
+  get(id: string): Observable<AdDto> {
+    return this.http.get<AdDto>(`${this.apiUrl}/${id}`);
   }
 
-  shareAssets(profileId: string): Observable<ShareAssets> {
-    return this.http.get<ShareAssets>(`${this.apiUrl}/${profileId}/share-assets`);
+  update(id: string, payload: AdPayload): Observable<AdDto> {
+    return this.http.put<AdDto>(`${this.apiUrl}/${id}`, payload);
+  }
+
+  publish(id: string): Observable<AdDto> {
+    return this.http.post<AdDto>(`${this.apiUrl}/${id}/publish`, {});
+  }
+
+  pause(id: string): Observable<AdDto> {
+    return this.http.post<AdDto>(`${this.apiUrl}/${id}/pause`, {});
+  }
+
+  resume(id: string): Observable<AdDto> {
+    return this.http.post<AdDto>(`${this.apiUrl}/${id}/resume`, {});
+  }
+
+  duplicate(id: string): Observable<AdDto> {
+    return this.http.post<AdDto>(`${this.apiUrl}/${id}/duplicate`, {});
+  }
+
+  refreshFromProfile(id: string): Observable<AdDto> {
+    return this.http.post<AdDto>(`${this.apiUrl}/${id}/refresh-from-profile`, {});
+  }
+
+  photoCandidates(id: string): Observable<AdPhotoCandidate[]> {
+    return this.http.get<AdPhotoCandidate[]>(`${this.apiUrl}/${id}/photos-candidates`);
+  }
+
+  shareAssets(id: string): Observable<ShareAssets> {
+    return this.http.get<ShareAssets>(`${this.apiUrl}/${id}/share-assets`);
+  }
+
+  preview(id: string): Observable<unknown> {
+    return this.http.get(`${this.apiUrl}/${id}/preview`);
   }
 
   weeklyPreference(): Observable<WeeklyPreference> {
-    return this.http.get<WeeklyPreference>(
-      `${environment.apiUrl}panel/notifications/weekly`,
-    );
+    return this.http.get<WeeklyPreference>(`${environment.apiUrl}panel/notifications/weekly`);
   }
 
-  setWeeklyPreference(
-    optIn: boolean,
-    whatsappOptIn?: boolean,
-  ): Observable<WeeklyPreference> {
+  setWeeklyPreference(optIn: boolean, whatsappOptIn?: boolean): Observable<WeeklyPreference> {
     const payload: { optIn: boolean; whatsappOptIn?: boolean } = { optIn };
     if (whatsappOptIn !== undefined) {
       payload.whatsappOptIn = whatsappOptIn;
@@ -76,23 +177,16 @@ export class PanelAdApiService {
     );
   }
 
-  analytics(profileId: string): Observable<PanelAnalyticsOverview> {
-    return this.http.get<PanelAnalyticsOverview>(
-      `${environment.apiUrl}panel/analytics/overview`,
-      { params: { profileId } },
-    );
-  }
-
-  activateAvailableNow(profileId: string): Observable<AvailableNowResponse> {
-    return this.http.post<AvailableNowResponse>(
-      `${this.publicApiUrl}/${profileId}/available-now`,
+  activateAvailableNow(profileId: string): Observable<{ availableNow: boolean; availableNowUntil: string | null }> {
+    return this.http.post<{ availableNow: boolean; availableNowUntil: string | null }>(
+      `${environment.apiUrl}public/profiles/${profileId}/available-now`,
       {},
     );
   }
 
-  deactivateAvailableNow(profileId: string): Observable<AvailableNowResponse> {
-    return this.http.delete<AvailableNowResponse>(
-      `${this.publicApiUrl}/${profileId}/available-now`,
+  deactivateAvailableNow(profileId: string): Observable<{ availableNow: boolean; availableNowUntil: string | null }> {
+    return this.http.delete<{ availableNow: boolean; availableNowUntil: string | null }>(
+      `${environment.apiUrl}public/profiles/${profileId}/available-now`,
     );
   }
 }

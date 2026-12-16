@@ -87,30 +87,56 @@ export class SignupAccountService {
 
   buildPayload(form: FormGroup): ProfileUpdatePayload {
     const value = form.getRawValue();
+    const payload: ProfileUpdatePayload = {};
 
-    return {
-      profileName: value.nameCompanion?.trim(),
-      gender: value.gender,
-      age: value.age,
-      hairColor: value.hairColor,
-      heightCm: value.heightCm,
-      weightKg: value.weight,
-      orientation: value.orientation,
-      country: this.countryName(value.nationality),
-      city: value.baseCity,
-      phoneCountryCode: value.interCodePhone,
-      phoneNumber: value.phone,
-      availableAllDay: value.availableAllDay,
-      scheduleFrom: value.scheduleFrom,
-      scheduleTo: value.scheduleTo,
-      website: value.website,
-      basicRate: value.basicRate,
-      currency: 'COP',
-      serviceIds: this.selectedIds(form, 'serviceType', 'typeOfServices'),
-      departureIds: this.selectedIds(form, 'departures', 'departures'),
-      channelIds: this.selectedIds(form, 'applications', 'channels'),
-      modalityIds: this.selectedIds(form, 'serviceModality', 'modality'),
-    };
+    // Registro minimo (RF-42): solo alias y fecha de nacimiento. El resto de
+    // datos de la persona se completan en el panel ("Mi perfil").
+    if (form.contains('nameCompanion')) {
+      const name = value.nameCompanion?.trim();
+      if (name) {
+        payload.profileName = name;
+      }
+    }
+    if (form.contains('birthDate') && value.birthDate) {
+      payload.birthDate = value.birthDate;
+    }
+
+    // Compatibilidad con formularios que aun traigan los campos extendidos.
+    if (form.contains('gender') && value.gender) {
+      payload.gender = value.gender;
+    }
+    if (form.contains('hairColor') && value.hairColor) {
+      payload.hairColor = value.hairColor;
+    }
+    if (form.contains('heightCm') && value.heightCm != null) {
+      payload.heightCm = value.heightCm;
+    }
+    if (form.contains('weight') && value.weight != null) {
+      payload.weightKg = value.weight;
+    }
+    if (form.contains('orientation') && value.orientation) {
+      payload.orientation = value.orientation;
+    }
+    if (form.contains('nationality')) {
+      const country = this.countryName(value.nationality);
+      if (country) {
+        payload.country = country;
+      }
+    }
+    if (form.contains('interCodePhone') && value.interCodePhone) {
+      payload.phoneCountryCode = value.interCodePhone;
+    }
+    if (form.contains('phone') && value.phone) {
+      payload.phoneNumber = value.phone;
+    }
+    if (form.contains('website') && value.website) {
+      payload.website = value.website;
+    }
+    if (form.contains('applications')) {
+      payload.channelIds = this.selectedIds(form, 'applications', 'channels');
+    }
+
+    return payload;
   }
 
   private countryName(nationality: unknown): string | undefined {
