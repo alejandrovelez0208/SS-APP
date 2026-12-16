@@ -43,12 +43,15 @@ class PaymentOrderServiceTest {
 	@Mock
 	private ModerationAuditService moderationAuditService;
 
+	@Mock
+	private FunnelService funnelService;
+
 	private PaymentOrderService service;
 
 	@BeforeEach
 	void setUp() {
 		service = new PaymentOrderService(userRepository, packRepository, orderRepository, storage, creditService,
-				moderationAuditService);
+				moderationAuditService, funnelService);
 	}
 
 	@Test

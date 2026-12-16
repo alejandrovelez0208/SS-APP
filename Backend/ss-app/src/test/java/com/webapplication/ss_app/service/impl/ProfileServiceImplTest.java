@@ -61,6 +61,12 @@ class ProfileServiceImplTest {
 	@Mock
 	private ZoneRepository zoneRepository;
 
+	@Mock
+	private FunnelService funnelService;
+
+	@Mock
+	private com.webapplication.ss_app.repositories.interfaz.AdSlugHistoryRepository adSlugHistoryRepository;
+
 	private ProfileServiceImpl service;
 
 	private User user;
@@ -69,7 +75,7 @@ class ProfileServiceImplTest {
 	@BeforeEach
 	void setUp() {
 		service = new ProfileServiceImpl(userRepository, profileRepository, catalogRepository, r2Service,
-				subscriptionService, zoneRepository);
+				subscriptionService, zoneRepository, funnelService, adSlugHistoryRepository);
 
 		Account account = new Account();
 		account.setIdAccount(10L);
@@ -126,6 +132,23 @@ class ProfileServiceImplTest {
 	}
 
 	@Test
+	void changingAdTitleRegeneratesSlugAndStoresHistory() {
+		profile.setAdTitle("Rosita");
+		profile.setAdSlug("rosita-1");
+		ProfileUpdateRequest request = new ProfileUpdateRequest();
+		request.setAdTitle("Nuevo titulo");
+		when(profileRepository.existsByAdSlugAndIdNot("nuevo-titulo", 2L)).thenReturn(false);
+		when(profileRepository.save(profile)).thenAnswer(invocation -> invocation.getArgument(0));
+
+		ProfileResponse response = service.updateMyProfile("ava@test.com", request);
+
+		assertEquals("Nuevo titulo", response.getAdTitle());
+		assertEquals("nuevo-titulo", response.getAdSlug());
+		org.mockito.Mockito.verify(adSlugHistoryRepository)
+				.save(any(com.webapplication.ss_app.entity.AdSlugHistory.class));
+	}
+
+	@Test
 	void rejectsCitiesThatAreNotActiveCatalogs() {
 		ProfileUpdateRequest request = new ProfileUpdateRequest();
 		request.setCity("Unknown City");
@@ -142,6 +165,8 @@ class ProfileServiceImplTest {
 
 	@Test
 	void completesAndActivatesAReadyProfile() {
+		profile.setVerificationLevel(
+				com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.AGE_VERIFIED);
 		profile.setHeightCm(170);
 		profile.setWeightKg(58);
 		profile.setOrientation(Orientation.HETEROSEXUAL);
@@ -166,6 +191,12 @@ class ProfileServiceImplTest {
 
 		assertEquals(ProfileStatus.ACTIVE, response.getStatus());
 		assertEquals(true, response.isComplete());
+	}
+
+	@Test
+	void rejectsPublishingWithoutAgeVerification() {
+		assertThrows(BusinessRuleException.class,
+				() -> service.updateMyProfileStatus("ava@test.com", ProfileStatus.ACTIVE));
 	}
 
 	@Test

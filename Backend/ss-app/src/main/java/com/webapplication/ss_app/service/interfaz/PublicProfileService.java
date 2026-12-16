@@ -11,11 +11,15 @@ import com.webapplication.ss_app.dtos.response.ZoneDto;
 public interface PublicProfileService {
 
 	PublicProfilePageDto search(String search, String city, String zone, Gender gender, Long serviceId,
-			Long modalityId, int page, int size);
+			Long modalityId, boolean availableNow, int page, int size);
+
+	com.webapplication.ss_app.dtos.response.AvailableNowDto setAvailableNow(String email, Long id, boolean active);
 
 	PublicProfileDetailDto getById(Long id);
 
 	PublicProfileDetailDto getBySlug(String slug);
+
+	PublicProfileDetailDto getPreview(String email, Long id);
 
 	List<ZoneDto> getActiveZones();
 

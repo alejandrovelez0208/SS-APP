@@ -142,3 +142,9 @@ docker run -p 4000:4000 -e API_INTERNAL_URL=https://api.tu-dominio.com ss-app
 **07-08*2026**: Added account logic.
 **30-07*2026**: The login Page and signUp is created.
 **28-07*2026**: Landing Page is implemented.
+## Variables de entorno / configuracion reciente
+
+- SUPPORT_WHATSAPP, BRAND_NAME, WHATSAPP_MESSAGE_TEMPLATE
+- AVAILABLE_NOW_TTL_MINUTES, ANALYTICS_PERIOD_DAYS, BENCHMARK_MIN_PROFILES
+- VIDEO_MAX_BYTES, VIDEO_MAX_DURATION_SECONDS, WEEKLY_CRON
+- APP_PUBLIC_URL (URL publica para enlaces y sitemap)

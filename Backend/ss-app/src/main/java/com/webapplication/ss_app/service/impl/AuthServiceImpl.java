@@ -71,6 +71,8 @@ public class AuthServiceImpl implements AuthService {
 
 	private final LoginAttemptService loginAttemptService;
 
+	private final FunnelService funnelService;
+
 	@Override
 	@Transactional
 	public LoginResponse signup(UserRequest userRequest) {
@@ -122,6 +124,11 @@ public class AuthServiceImpl implements AuthService {
 		}
 
 		emailService.sendVerificationEmail(userRequest.getEmail(), verificationToken);
+		funnelService.record(FunnelService.SIGNUP_STARTED, account.getIdAccount(),
+				profile == null ? null : profile.getId());
+		if (profile != null) {
+			funnelService.recordOnce(FunnelService.PROFILE_CREATED, account.getIdAccount(), profile.getId());
+		}
 
 		final String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
 		final String refreshToken = refreshTokenService.createToken(user);
@@ -338,11 +345,16 @@ public class AuthServiceImpl implements AuthService {
 		return email == null ? null : email.trim().toLowerCase();
 	}
 
-	private void activateCompletedProfile(User user) {		profileRepository.findFirstByAccount_IdAccount(user.getAccount().getIdAccount())
-				.filter(profile -> profile.getCompletedAt() != null)
+	private void activateCompletedProfile(User user) {
+		profileRepository.findFirstByAccount_IdAccount(user.getAccount().getIdAccount())
+				.filter(profile -> profile.getCompletedAt() != null
+						&& profile.getVerificationLevel() != null
+						&& profile.getVerificationLevel().canPublish())
 				.ifPresent(profile -> {
 					profile.setStatus(ProfileStatus.ACTIVE);
 					profileRepository.save(profile);
+					funnelService.recordOnce(FunnelService.PROFILE_PUBLISHED,
+							user.getAccount().getIdAccount(), profile.getId());
 				});
 	}
 

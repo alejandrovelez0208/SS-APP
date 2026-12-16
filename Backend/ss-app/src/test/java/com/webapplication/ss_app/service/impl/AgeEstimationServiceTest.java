@@ -35,11 +35,14 @@ class AgeEstimationServiceTest {
 	@Mock
 	private ProfileRepository profileRepository;
 
+	@Mock
+	private FunnelService funnelService;
+
 	private AgeEstimationService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new AgeEstimationService(diditClient, userRepository, profileRepository);
+		service = new AgeEstimationService(diditClient, userRepository, profileRepository, funnelService);
 		ReflectionTestUtils.setField(service, "passMin", 23.0);
 	}
 

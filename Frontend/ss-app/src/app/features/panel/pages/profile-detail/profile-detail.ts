@@ -121,6 +121,7 @@ export class ProfileDetail {
 
   form = new FormGroup({
     profileName: new FormControl('', { nonNullable: true }),
+    adTitle: new FormControl('', { nonNullable: true }),
     gender: new FormControl<Profile['gender']>('FEMALE', { nonNullable: true }),
     age: new FormControl(25, { nonNullable: true }),
     hairColor: new FormControl('Brown', { nonNullable: true }),
@@ -139,7 +140,9 @@ export class ProfileDetail {
     }),
     zoneSlug: new FormControl('', { nonNullable: true }),
     headline: new FormControl('', { nonNullable: true }),
+    headlineEn: new FormControl('', { nonNullable: true }),
     aboutShort: new FormControl('', { nonNullable: true }),
+    aboutShortEn: new FormControl('', { nonNullable: true }),
     aboutLong: new FormControl('', { nonNullable: true }),
     bustCm: new FormControl<number | null>(null, [
       Validators.min(20),
@@ -287,6 +290,12 @@ export class ProfileDetail {
   }
 
   private async activateProfile(): Promise<void> {
+    const blockers = this.readiness()?.blockers ?? [];
+    if (blockers.includes('AGE_VERIFIED')) {
+      this.notification.error('Verifica tu edad antes de publicar tu perfil.');
+      void this.router.navigate(['/panel/verification']);
+      return;
+    }
     try {
       await this.state.setStatus(ProfileStatus.ACTIVE);
       this.auth.refreshCurrentUser();
@@ -294,7 +303,9 @@ export class ProfileDetail {
       this.loadReadiness(this.profile()?.id ?? '');
     } catch (error) {
       console.error('Error activating profile', error);
-      this.notification.error('Could not activate the profile.');
+      this.notification.error(
+        this.resolveSaveError(error, 'Could not activate the profile.'),
+      );
     }
   }
 
@@ -516,6 +527,7 @@ export class ProfileDetail {
     try {
       await this.state.updateProfile({
         profileName: value.profileName,
+        adTitle: value.adTitle,
         gender: value.gender,
         age: value.age,
         hairColor: value.hairColor,
@@ -526,7 +538,9 @@ export class ProfileDetail {
         city: value.city,
         zoneSlug: value.zoneSlug,
         headline: value.headline,
+        headlineEn: value.headlineEn,
         aboutShort: value.aboutShort,
+        aboutShortEn: value.aboutShortEn,
         aboutLong: value.aboutLong,
         bustCm: value.bustCm,
         waistCm: value.waistCm,
@@ -603,6 +617,29 @@ export class ProfileDetail {
     }
   }
 
+  uploadVideo(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    const profile = this.profile();
+    if (!file || !profile) {
+      return;
+    }
+    this.profileApi.uploadProfileVideo(profile.id, file).subscribe({
+      next: () => {
+        input.value = '';
+        this.notification.success(
+          'Video subido. Queda en revisión y se publicará cuando sea aprobado.',
+        );
+      },
+      error: (error: unknown) => {
+        input.value = '';
+        this.notification.error(
+          this.resolveSaveError(error, 'No se pudo subir el video (MP4, máximo 10 segundos).'),
+        );
+      },
+    });
+  }
+
   addPhoto(files: FileList | null): void {
     if (!files?.length) {
       return;
@@ -645,6 +682,7 @@ export class ProfileDetail {
 
     this.form.patchValue({
       profileName: profile.profileName,
+      adTitle: profile.adTitle ?? profile.headline ?? profile.profileName,
       gender: profile.gender,
       age: profile.age,
       hairColor: profile.hairColor,
@@ -655,7 +693,9 @@ export class ProfileDetail {
       city: profile.city?.trim() || 'Medellín',
       zoneSlug: profile.zoneSlug ?? '',
       headline: profile.headline,
+      headlineEn: profile.headlineEn ?? '',
       aboutShort: profile.aboutShort,
+      aboutShortEn: profile.aboutShortEn ?? '',
       aboutLong: profile.aboutLong,
       bustCm: profile.bustCm,
       waistCm: profile.waistCm,

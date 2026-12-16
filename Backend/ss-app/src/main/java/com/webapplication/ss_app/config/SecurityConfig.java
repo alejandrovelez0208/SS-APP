@@ -75,7 +75,8 @@ public class SecurityConfig {
 	private static final String[] MODERATION_ENDPOINTS = { "/api/admin/profiles", "/api/admin/profiles/**",
 			"/api/admin/photos", "/api/admin/photos/**", "/api/admin/reports", "/api/admin/reports/**",
 			"/api/admin/verifications", "/api/admin/verifications/**", "/api/admin/profile-transfers",
-			"/api/admin/profile-transfers/**", "/api/admin/audit", "/api/admin/audit/**" };
+			"/api/admin/profile-transfers/**", "/api/admin/audit", "/api/admin/audit/**",
+			"/api/admin/videos", "/api/admin/videos/**" };
 
 	// ---- Observabilidad: health público, métricas solo ADMIN ----
 	private static final String[] PUBLIC_HEALTH_ENDPOINTS = { "/actuator/health" };

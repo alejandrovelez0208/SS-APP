@@ -2,6 +2,7 @@ package com.webapplication.ss_app.dtos.response;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -18,10 +19,14 @@ public class PublicProfileDetailDto implements Serializable {
 
 	private Long id;
 	private String profileName;
+	private String adTitle;
 	private String slug;
 	private String zoneSlug;
 	private String verificationLevel;
 	private boolean photosVerified;
+	private Instant ageVerifiedAt;
+	private Instant identityVerifiedAt;
+	private Instant photosVerifiedAt;
 	private String headline;
 	private String aboutShort;
 	private String aboutLong;
@@ -38,6 +43,11 @@ public class PublicProfileDetailDto implements Serializable {
 	private BigDecimal basicRate;
 	private String currency;
 	private boolean availableAllDay;
+	private boolean availableNow;
+	private boolean cleanHistory;
+	private String headlineEn;
+	private String aboutShortEn;
+	private PublicVideoDto video;
 	private LocalTime scheduleFrom;
 	private LocalTime scheduleTo;
 	private List<String> services;

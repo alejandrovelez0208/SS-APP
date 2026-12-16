@@ -36,3 +36,29 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - Sin documentos persistidos (P0-6): la evidencia queda en Didit; se guarda proveedor, referencia, veredicto y fechas.
 - Configuración en datos: zonas y planes no se hardcodean.
 - URLs canónicas por zona: `/{citySlug}/{zoneSlug}/{profileSlug}`; `/profiles/:id` redirige en cliente (301 real requiere SSR).
+
+## Fase 1 - Verificacion sin friccion
+
+- profile_verification_event: embudo signup_started -> profile_published -> paid, sin datos personales.
+- verification_appeal: apelaciones de verificaciones rechazadas.
+- El registro no exige verificacion; pasar a ACTIVE exige AGE_VERIFIED o IDENTITY_VERIFIED.
+- Pantalla publica /como-verificamos y pantalla previa de transparencia en el panel.
+
+## Fase 2 - Perfil vs anuncio (Fase 1)
+
+- Campos de anuncio sobre profile: ad_title, ad_slug unico, ad_status, ad_published_at (migracion V27).
+- ad_slug_history guarda slugs anteriores para redirecciones 301.
+- El DTO publico expone adTitle/adSlug y ya no devuelve profileName real.
+- DRAFT/PAUSED no responden en la API publica; preview autenticada en /api/profiles/{id}/preview.
+
+## Fases 5-7 - Disponibilidad, analitica y confianza
+
+- available_now_until: estado Disponible ahora con TTL configurable (120 min).
+- profile_video: video MP4 <= 10s moderado antes de publicarse; sello Video verificado.
+- profile_verification_event: embudo interno sin datos personales; /api/admin/funnel.
+- verification_appeal: apelaciones de verificaciones rechazadas.
+- analytics del panel: vistas, clics, puesto en zona (mismo orden publico) y comparativa anonima con minimo de perfiles comparable.
+- weekly_summary_opt_in / weekly_unsubscribe_token: resumen semanal por email con baja de un clic (cron configurable).
+- Ad fields (Fase 1 del modelo anuncio): ad_title, ad_slug, ad_status, ad_published_at; ad_slug_history para 301.
+- i18n: headline_en, about_short_en; selector ES/EN en detalle publico.
+- Variables relevantes: SUPPORT_WHATSAPP, BRAND_NAME, WHATSAPP_MESSAGE_TEMPLATE, AVAILABLE_NOW_TTL_MINUTES, ANALYTICS_PERIOD_DAYS, BENCHMARK_MIN_PROFILES, VIDEO_MAX_BYTES, VIDEO_MAX_DURATION_SECONDS, WEEKLY_CRON.

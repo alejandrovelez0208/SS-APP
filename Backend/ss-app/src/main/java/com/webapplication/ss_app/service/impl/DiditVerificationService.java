@@ -59,6 +59,8 @@ public class DiditVerificationService {
 
 	private final DiditClient diditClient;
 
+	private final FunnelService funnelService;
+
 	private final ObjectMapper objectMapper = new ObjectMapper();
 
 	@Value("${app.frontend.url:http://localhost:4200}")
@@ -88,16 +90,25 @@ public class DiditVerificationService {
 			profile = findOwnedProfile(user, profileId);
 			level = VerificationLevel.PROFILE;
 
-			if (profile.getVerificationStatus() == VerificationStatus.VERIFIED) {
+			if (profile.getVerificationStatus() == VerificationStatus.VERIFIED
+					|| (profile.getVerificationLevel() != null && profile.getVerificationLevel() != com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.NONE)) {
 				throw new BusinessRuleException("This profile is already verified");
 			}
 			if (requestRepository.existsByProfile_IdAndLevelAndStatus(profileId, VerificationLevel.PROFILE,
 					VerificationRequestStatus.PENDING)) {
 				throw new BusinessRuleException("A verification request is already pending for this profile");
 			}
-		} else if (requestRepository.existsByAccount_IdAccountAndLevelAndStatus(account.getIdAccount(),
-				VerificationLevel.ACCOUNT, VerificationRequestStatus.PENDING)) {
-			throw new BusinessRuleException("A verification request is already pending for this account");
+		} else {
+			boolean accountVerified = account.getIdentity() != null
+					|| requestRepository.existsByAccount_IdAccountAndLevelAndStatus(account.getIdAccount(),
+							VerificationLevel.ACCOUNT, VerificationRequestStatus.APPROVED);
+			if (accountVerified) {
+				throw new BusinessRuleException("This account is already verified");
+			}
+			if (requestRepository.existsByAccount_IdAccountAndLevelAndStatus(account.getIdAccount(),
+					VerificationLevel.ACCOUNT, VerificationRequestStatus.PENDING)) {
+				throw new BusinessRuleException("A verification request is already pending for this account");
+			}
 		}
 
 		VerificationRequest request = new VerificationRequest();
@@ -117,6 +128,8 @@ public class DiditVerificationService {
 
 		moderationAuditService.record(email, "VERIFICATION_SESSION_CREATED", "VERIFICATION",
 				String.valueOf(request.getId()), PROVIDER + " " + session.getSessionId());
+		funnelService.record(FunnelService.AGE_CHECK_STARTED, account.getIdAccount(),
+				profile == null ? null : profile.getId());
 
 		return new VerificationSessionDto(session.getSessionId(), session.getUrl());
 	}
@@ -315,6 +328,9 @@ public class DiditVerificationService {
 		request.setReviewedAt(Instant.now());
 		request.setReviewedBy(ACTOR);
 		request.setAgeVerified(true);
+		funnelService.recordOnce(FunnelService.AGE_CHECK_PASSED,
+				request.getAccount() == null ? null : request.getAccount().getIdAccount(),
+				request.getProfile() == null ? null : request.getProfile().getId());
 
 		if (request.getLevel() == VerificationLevel.ACCOUNT && request.getAccount() != null) {
 			Account account = request.getAccount();
@@ -323,6 +339,7 @@ public class DiditVerificationService {
 					profile.setVerificationStatus(VerificationStatus.VERIFIED);
 					profile.setVerificationLevel(
 							com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.IDENTITY_VERIFIED);
+					markVerified(profile);
 					profileRepository.save(profile);
 				}
 			}
@@ -332,8 +349,17 @@ public class DiditVerificationService {
 			Profile profile = request.getProfile();
 			profile.setVerificationStatus(VerificationStatus.VERIFIED);
 			profile.setVerificationLevel(com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.IDENTITY_VERIFIED);
+			markVerified(profile);
 			profileRepository.save(profile);
 		}
+	}
+
+	private void markVerified(Profile profile) {
+		Instant now = Instant.now();
+		if (profile.getAgeVerifiedAt() == null) {
+			profile.setAgeVerifiedAt(now);
+		}
+		profile.setIdentityVerifiedAt(now);
 	}
 
 	private void reject(VerificationRequest request) {

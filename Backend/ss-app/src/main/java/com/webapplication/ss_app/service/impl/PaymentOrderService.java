@@ -38,6 +38,8 @@ public class PaymentOrderService {
 
 	private final ModerationAuditService moderationAuditService;
 
+	private final FunnelService funnelService;
+
 	@Transactional
 	public PaymentOrderDto create(String email, Long packId, MultipartFile proof, String note) {
 		User user = findUser(email);
@@ -100,6 +102,7 @@ public class PaymentOrderService {
 
 		if (approved) {
 			creditService.credit(order.getAccountId(), order.getCredits(), "PURCHASE", "order:" + order.getId());
+			funnelService.recordOnce(FunnelService.PAID, order.getAccountId(), null);
 		}
 
 		orderRepository.save(order);

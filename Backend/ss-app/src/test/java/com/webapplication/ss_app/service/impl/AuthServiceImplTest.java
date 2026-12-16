@@ -90,6 +90,9 @@ class AuthServiceImplTest {
 	@Mock
 	private LoginAttemptService loginAttemptService;
 
+	@Mock
+	private FunnelService funnelService;
+
 	@InjectMocks
 	private AuthServiceImpl service;
 
@@ -176,6 +179,7 @@ class AuthServiceImplTest {
 		user.setVerificationTokenExpiry(Instant.now().plusSeconds(60));
 		Profile profile = buildProfile();
 		profile.setCompletedAt(Instant.now());
+		profile.setVerificationLevel(com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.AGE_VERIFIED);
 
 		when(userRepository.findByVerificationToken("token")).thenReturn(Optional.of(user));
 		when(profileRepository.findFirstByAccount_IdAccount(10L)).thenReturn(Optional.of(profile));

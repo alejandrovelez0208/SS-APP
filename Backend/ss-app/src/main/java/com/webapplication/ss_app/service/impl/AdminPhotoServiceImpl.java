@@ -48,6 +48,9 @@ public class AdminPhotoServiceImpl implements AdminPhotoService {
 
 		photo.setModerationStatus(status);
 		photo.setRejectionReason(status == ModerationStatus.REJECTED ? reason : null);
+		boolean profilePhotosVerified = photo.getProfile() != null
+				&& photo.getProfile().getPhotosVerifiedAt() != null;
+		photo.setPhotosVerified(status == ModerationStatus.APPROVED && profilePhotosVerified);
 
 		AdminPhotoModerationDto dto = toDto(profilePhotoRepository.save(photo));
 		moderationAuditService.record(changedBy, "PHOTO_MODERATION", "PHOTO", String.valueOf(id),

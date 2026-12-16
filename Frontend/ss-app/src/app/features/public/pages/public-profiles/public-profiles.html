@@ -131,6 +131,17 @@
         </mat-select>
       </mat-form-field>
 
+      <button
+        mat-stroked-button
+        class="clear-button available-filter"
+        [class.active]="availableNow()"
+        type="button"
+        (click)="toggleAvailableNow()"
+      >
+        <span class="available-dot"></span>
+        Disponibles ahora
+      </button>
+
       <button mat-stroked-button class="clear-button" type="button" (click)="clearFilters()">
         <mat-icon>filter_alt_off</mat-icon>
         Clear
@@ -183,6 +194,12 @@
                   <span class="verified-badge">
                     <mat-icon>verified</mat-icon>
                     Verified
+                  </span>
+                }
+                @if (profile.availableNow) {
+                  <span class="available-badge">
+                    <span class="available-dot"></span>
+                    Disponible ahora
                   </span>
                 }
               </div>

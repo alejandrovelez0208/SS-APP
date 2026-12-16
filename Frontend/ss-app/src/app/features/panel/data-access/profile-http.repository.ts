@@ -59,6 +59,9 @@ export class ProfileHttpRepository extends ProfileRepository {
     const payload: ProfileUpdatePayload = {};
 
     if ('profileName' in patch) payload.profileName = patch.profileName;
+    if ('adTitle' in patch) payload.adTitle = patch.adTitle;
+    if ('headlineEn' in patch) payload.headlineEn = patch.headlineEn;
+    if ('aboutShortEn' in patch) payload.aboutShortEn = patch.aboutShortEn;
     if ('gender' in patch) payload.gender = patch.gender;
     if ('age' in patch) payload.age = patch.age;
     if ('hairColor' in patch) payload.hairColor = patch.hairColor;
