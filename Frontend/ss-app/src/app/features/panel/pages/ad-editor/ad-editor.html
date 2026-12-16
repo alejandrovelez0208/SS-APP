@@ -1,0 +1,366 @@
+<header class="page-header">
+  <div>
+    <a mat-icon-button routerLink="/panel/anuncios" aria-label="Volver a Mis anuncios">
+      <mat-icon>arrow_back</mat-icon>
+    </a>
+    <div>
+      <h1>{{ adId() ? 'Editar anuncio' : 'Crear anuncio' }}</h1>
+      <p class="page-description">Paso {{ step() }} de {{ stepLabels.length }} · {{ stepLabels[step() - 1] }}</p>
+    </div>
+  </div>
+  <div class="editor-actions">
+    <button mat-stroked-button class="btn-ghost" type="button" [disabled]="saving()" (click)="saveDraft(true)">
+      <mat-icon>save</mat-icon>
+      Guardar borrador
+    </button>
+    <a mat-stroked-button class="btn-ghost" routerLink="/panel/anuncios">Cancelar</a>
+  </div>
+</header>
+
+<nav class="step-bar" aria-label="Pasos del anuncio">
+  @for (label of stepLabels; track label; let i = $index) {
+    <span [class.active]="step() === i + 1" [class.done]="step() > i + 1">{{ i + 1 }}. {{ label }}</span>
+  }
+</nav>
+
+@if (loading()) {
+  <section class="data-panel empty-state"><p>Cargando anuncio…</p></section>
+} @else {
+<div class="editor-layout">
+  <section class="data-panel ad-step">
+    @switch (step()) {
+      @case (1) {
+        <h2 class="section-title">Lo esencial</h2>
+        <p class="hint">Con título y zona ya puedes avanzar. Este título será lo que verán los clientes en el listado público; evita tu nombre real si prefieres privacidad.</p>
+        @if (isAgency() && !adId()) {
+          <label class="field">
+            <span>Perfil</span>
+            <select [value]="profileId()" (change)="setProfile($any($event.target).value)">
+              @for (profile of profiles(); track profile.id) {
+                <option [value]="profile.id">{{ profile.profileName }}</option>
+              }
+            </select>
+          </label>
+        }
+        <label class="field">
+          <span>Título público (máx. 70)</span>
+          <input type="text" maxlength="70" [value]="title()" (input)="setTitle($event)" placeholder="Ej. Acompañante en El Poblado" />
+          <small class="counter" [class.error]="title().length > 70">{{ title().length }}/70</small>
+        </label>
+        @if (titleSuggestions().length > 0) {
+          <div class="suggestions">
+            <span>Sugerencias de palabras clave:</span>
+            @for (word of titleSuggestions(); track word) {
+              <button mat-stroked-button class="suggestion-chip" type="button" (click)="addSuggestion(word)">{{ word }}</button>
+            }
+          </div>
+        }
+        <label class="field">
+          <span>Zona del anuncio</span>
+          <select [value]="zoneSlug()" (change)="selectZone($any($event.target).value)">
+            <option value="">Selecciona una zona</option>
+            @for (zone of zones(); track zone.slug) {
+              <option [value]="zone.slug">{{ zone.name }} · {{ zone.city }}</option>
+            }
+          </select>
+        </label>
+        <label class="field">
+          <span>Ciudad</span>
+          <input type="text" [value]="city()" (input)="city.set($any($event.target).value)" />
+        </label>
+        <label class="field">
+          <span>Servicio principal</span>
+          <select [value]="primaryServiceId() ?? ''" (change)="setPrimaryService($any($event.target).value)">
+            <option value="">Selecciona un servicio principal</option>
+            @for (service of services(); track service.id) {
+              <option [value]="service.id">{{ service.label }}</option>
+            }
+          </select>
+          <small class="hint">Puedes elegir más servicios en el paso 2.</small>
+        </label>
+      }
+
+      @case (2) {
+        <h2 class="section-title">Tu anuncio</h2>
+        <p class="hint">Los datos físicos vienen precargados desde tu perfil. Puedes cambiarlos solo para este anuncio.</p>
+        <div class="template-row">
+          <span>Plantillas de descripción:</span>
+          @for (template of descriptionTemplates; track template.summary; let i = $index) {
+            <button mat-stroked-button class="suggestion-chip" type="button" (click)="applyTemplate(i)">
+              Plantilla {{ i + 1 }}
+            </button>
+          }
+        </div>
+        <label class="field">
+          <span>Descripción corta (máx. 200)</span>
+          <textarea rows="3" maxlength="200" [value]="summary()" (input)="summary.set($any($event.target).value)"></textarea>
+          <small class="counter">{{ summary().length }}/200</small>
+        </label>
+        <label class="field">
+          <span>Descripción larga (máx. 2000)</span>
+          <textarea rows="5" maxlength="2000" [value]="description()" (input)="description.set($any($event.target).value)"></textarea>
+        </label>
+        <p class="hint">Servicios</p>
+        <div class="checkbox-grid">
+          @for (service of services(); track service.id) {
+            <label class="check-item">
+              <input type="checkbox" [checked]="serviceIds().includes(service.id)" (change)="toggleService(service.id, $any($event.target).checked)" />
+              {{ service.label }}
+            </label>
+          }
+        </div>
+        <p class="hint">Modalidades</p>
+        <div class="checkbox-grid">
+          @for (modality of modalities(); track modality.id) {
+            <label class="check-item">
+              <input type="checkbox" [checked]="modalityIds().includes(modality.id)" (change)="toggleModality(modality.id, $any($event.target).checked)" />
+              {{ modality.label }}
+            </label>
+          }
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Tarifa desde (COP)</span>
+            <input type="number" min="0" [value]="priceFrom()" (input)="priceFrom.set($any($event.target).value)" />
+          </label>
+          <label class="check-item">
+            <input type="checkbox" [checked]="availableAllDay()" (change)="availableAllDay.set($any($event.target).checked)" />
+            Disponible todo el día
+          </label>
+        </div>
+        @if (!availableAllDay()) {
+          <div class="field-row">
+            <label class="field">
+              <span>Desde</span>
+              <input type="time" [value]="scheduleFrom()" (input)="scheduleFrom.set($any($event.target).value)" />
+            </label>
+            <label class="field">
+              <span>Hasta</span>
+              <input type="time" [value]="scheduleTo()" (input)="scheduleTo.set($any($event.target).value)" />
+            </label>
+          </div>
+        }
+
+        <div class="physical-head">
+          <h3 class="section-title">Datos físicos del anuncio</h3>
+          <span class="autofill-badge">Autocompletado desde tu perfil</span>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Color de pelo</span>
+            <input type="text" [value]="hairColor()" (input)="hairColor.set($any($event.target).value)" />
+          </label>
+          <label class="field">
+            <span>Orientación</span>
+            <select [value]="orientation()" (change)="orientation.set($any($event.target).value)">
+              <option value="HETEROSEXUAL">Heterosexual</option>
+              <option value="HOMOSEXUAL">Homosexual</option>
+              <option value="BISEXUAL">Bisexual</option>
+              <option value="ASEXUAL">Asexual</option>
+              <option value="PANSEXUAL">Pansexual</option>
+              <option value="QUEER">Queer</option>
+              <option value="QUESTIONING">Questioning</option>
+              <option value="OTHER">Otro</option>
+            </select>
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Estatura (cm)</span>
+            <input type="number" min="140" max="220" [value]="heightCm() ?? ''" (input)="setHeightCm($event)" />
+          </label>
+          <label class="field">
+            <span>Peso (kg)</span>
+            <input type="number" min="40" max="150" [value]="weightKg() ?? ''" (input)="setWeightKg($event)" />
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Busto (cm)</span>
+            <input type="number" min="20" max="300" [value]="bustCm() ?? ''" (input)="setBustCm($event)" />
+          </label>
+          <label class="field">
+            <span>Cintura (cm)</span>
+            <input type="number" min="20" max="300" [value]="waistCm() ?? ''" (input)="setWaistCm($event)" />
+          </label>
+          <label class="field">
+            <span>Cadera (cm)</span>
+            <input type="number" min="20" max="300" [value]="hipsCm() ?? ''" (input)="setHipsCm($event)" />
+          </label>
+        </div>
+        <div class="template-row">
+          @if (isEditing()) {
+            <button mat-stroked-button class="btn-ghost" type="button" (click)="refreshFromProfile()">
+              <mat-icon>sync</mat-icon>
+              Actualizar desde mi perfil
+            </button>
+          }
+          <button mat-stroked-button class="btn-ghost" type="button" (click)="goToProfile()">
+            <mat-icon>person</mat-icon>
+            Editar datos de la persona
+          </button>
+        </div>
+      }
+
+      @case (3) {
+        <h2 class="section-title">Fotos</h2>
+        <p class="hint">Solo las fotos aprobadas se pueden seleccionar o marcar como portada. Arrastra las fotos seleccionadas para ordenarlas.</p>
+        @if (candidates().length === 0) {
+          <p class="hint">No hay fotos en la librería del perfil. Súbelas desde Mi perfil.</p>
+        } @else {
+          <div class="candidate-grid">
+            @for (photo of sortedCandidates(); track photo.id) {
+              <article
+                class="candidate"
+                [class.disabled]="photo.moderationStatus !== 'APPROVED'"
+                [class.selected]="photoIds().includes(photo.id)"
+                [attr.draggable]="photoIds().includes(photo.id) ? 'true' : null"
+                (dragstart)="onDragStart(photo)"
+                (dragover)="$event.preventDefault()"
+                (drop)="onDropPhoto(photo)"
+              >
+                <img [src]="photo.url" [alt]="'Foto ' + photo.id" />
+                <div class="candidate-body">
+                  <label class="check-item">
+                    <input
+                      type="checkbox"
+                      [disabled]="photo.moderationStatus !== 'APPROVED'"
+                      [checked]="photoIds().includes(photo.id)"
+                      (change)="togglePhoto(photo, $any($event.target).checked)"
+                    />
+                    Usar foto
+                  </label>
+                  <label class="check-item">
+                    <input
+                      type="radio"
+                      name="coverPhoto"
+                      [disabled]="photo.moderationStatus !== 'APPROVED'"
+                      [checked]="coverPhotoId() === photo.id"
+                      (change)="setCover(photo.id)"
+                    />
+                    Portada
+                  </label>
+                  @if (photoIds().includes(photo.id)) {
+                    <div class="order-actions">
+                      <button mat-icon-button type="button" aria-label="Subir foto" (click)="movePhoto(photo.id, -1)">
+                        <mat-icon>arrow_upward</mat-icon>
+                      </button>
+                      <button mat-icon-button type="button" aria-label="Bajar foto" (click)="movePhoto(photo.id, 1)">
+                        <mat-icon>arrow_downward</mat-icon>
+                      </button>
+                    </div>
+                  }
+                  @if (photo.moderationStatus !== 'APPROVED') {
+                    <span class="candidate-reason">
+                      {{ photo.moderationStatus === 'PENDING' ? 'En revisión' : 'Rechazada' }}
+                      @if (photo.rejectionReason) { · {{ photo.rejectionReason }} }
+                    </span>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        }
+      }
+
+      @case (4) {
+        <h2 class="section-title">Revisar y publicar</h2>
+        <p class="hint">
+          Revisa la vista previa en vivo. Al publicar, el anuncio pasa a revisión (o se activa si la política no exige revisión).
+          Si falta verificar tu edad, te llevaremos a verificación.
+        </p>
+        <dl class="summary-list">
+          <div><dt>Título</dt><dd>{{ title() || '—' }}</dd></div>
+          <div><dt>Zona</dt><dd>{{ previewZoneLabel() }}</dd></div>
+          <div><dt>Ciudad</dt><dd>{{ city() || '—' }}</dd></div>
+          <div><dt>Resumen</dt><dd>{{ summary() || '—' }}</dd></div>
+          <div><dt>Tarifa</dt><dd>{{ priceFrom() ? ('$' + priceFrom()) : 'Consultar' }}</dd></div>
+          <div><dt>Fotos seleccionadas</dt><dd>{{ photoIds().length }}</dd></div>
+        </dl>
+        <ul class="publish-checklist">
+          @for (item of publishChecklist(); track item.label) {
+            <li [class.done]="item.done">
+              <mat-icon>{{ item.done ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              {{ item.label }}
+            </li>
+          }
+        </ul>
+        <div class="editor-actions">
+          <button mat-stroked-button class="btn-ghost preview-toggle" type="button" (click)="showPreview.set(!showPreview())">
+            <mat-icon>visibility</mat-icon>
+            Ver como visitante
+          </button>
+          <button mat-stroked-button class="btn-ghost" type="button" [disabled]="saving()" (click)="openPreview()">
+            <mat-icon>open_in_new</mat-icon>
+            Abrir vista previa
+          </button>
+          <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="publish()">
+            <mat-icon>rocket_launch</mat-icon>
+            {{ saving() ? 'Publicando…' : 'Publicar anuncio' }}
+          </button>
+        </div>
+      }
+    }
+
+    @if (stepError(); as error) {
+      <p class="validation-error">{{ error }}</p>
+    }
+
+    <footer class="step-footer">
+      <button mat-stroked-button class="btn-ghost" type="button" [disabled]="step() === 1" (click)="prev()">
+        <mat-icon>arrow_back</mat-icon>
+        Anterior
+      </button>
+      @if (step() < 4) {
+        <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="next()">
+          Siguiente
+          <mat-icon>arrow_forward</mat-icon>
+        </button>
+      }
+    </footer>
+  </section>
+
+  <aside class="live-preview" [class.show-mobile]="showPreview()" aria-label="Vista previa en vivo">
+    <p class="eyebrow">Vista previa en vivo</p>
+    <article class="live-card">
+      <div class="live-media">
+        @if (previewCoverUrl()) {
+          <img [src]="previewCoverUrl()" [alt]="title() || 'Foto de portada'" />
+        } @else {
+          <div class="live-placeholder"><mat-icon>image</mat-icon></div>
+        }
+        <div class="live-overlay">
+          <h3>{{ title() || 'Tu título público' }}</h3>
+        </div>
+      </div>
+      <div class="live-body">
+        <p class="live-meta">{{ previewZoneLabel() }} @if (city()) { · {{ city() }} }</p>
+        <p class="live-summary">{{ summary() || 'Tu descripción corta aparecerá aquí.' }}</p>
+        @if (previewServices().length > 0) {
+          <div class="live-tags">
+            @for (service of previewServices(); track service) {
+              <span>{{ service }}</span>
+            }
+          </div>
+        }
+        <p class="live-price">{{ priceFrom() ? ('Desde $' + priceFrom()) : 'Consultar' }}</p>
+      </div>
+    </article>
+    @if (description()) {
+      <div class="live-detail">
+        <h4>Descripción</h4>
+        <p>{{ description() }}</p>
+      </div>
+    }
+    @if (hairColor() || heightCm() || weightKg()) {
+      <div class="live-detail">
+        <h4>Datos físicos</h4>
+        <p>
+          @if (hairColor()) { Pelo {{ hairColor() }} } @if (heightCm()) { · {{ heightCm() }} cm }
+          @if (weightKg()) { · {{ weightKg() }} kg }
+        </p>
+      </div>
+    }
+  </aside>
+</div>
+}
