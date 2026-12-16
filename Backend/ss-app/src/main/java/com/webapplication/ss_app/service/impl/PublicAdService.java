@@ -1,0 +1,340 @@
+package com.webapplication.ss_app.service.impl;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.webapplication.ss_app.dtos.enums.AccountStatus;
+import com.webapplication.ss_app.dtos.enums.AdStatus;
+import com.webapplication.ss_app.dtos.enums.Gender;
+import com.webapplication.ss_app.dtos.enums.ModerationStatus;
+import com.webapplication.ss_app.dtos.enums.ReportStatus;
+import com.webapplication.ss_app.dtos.response.PublicProfileDetailDto;
+import com.webapplication.ss_app.dtos.response.PublicProfilePageDto;
+import com.webapplication.ss_app.dtos.response.PublicProfilePhotoDto;
+import com.webapplication.ss_app.dtos.response.PublicProfileSummaryDto;
+import com.webapplication.ss_app.dtos.response.PublicSitemapEntryDto;
+import com.webapplication.ss_app.dtos.response.PublicVideoDto;
+import com.webapplication.ss_app.entity.Account;
+import com.webapplication.ss_app.entity.Ad;
+import com.webapplication.ss_app.entity.AdPhoto;
+import com.webapplication.ss_app.entity.Catalog;
+import com.webapplication.ss_app.entity.Profile;
+import com.webapplication.ss_app.entity.ProfileContactEvent;
+import com.webapplication.ss_app.entity.User;
+import com.webapplication.ss_app.exception.ResourceNotFoundException;
+import com.webapplication.ss_app.exception.TooManyAttemptsException;
+import com.webapplication.ss_app.repositories.interfaz.AdRepository;
+import com.webapplication.ss_app.repositories.interfaz.AdSlugHistoryRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfileContactEventRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfileReportRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfileVideoRepository;
+import com.webapplication.ss_app.repositories.interfaz.UserRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class PublicAdService {
+
+	private static final String VIEW = "VIEW";
+	private static final String CONTACT_CLICK = "CONTACT_CLICK";
+
+	private final AdRepository adRepository;
+	private final AdSlugHistoryRepository adSlugHistoryRepository;
+	private final ProfileRepository profileRepository;
+	private final UserRepository userRepository;
+	private final ProfileContactEventRepository contactEventRepository;
+	private final ProfileReportRepository profileReportRepository;
+	private final ProfileVideoRepository profileVideoRepository;
+
+	@Value("${app.contact.ip-salt:change-me}")
+	private String ipSalt;
+	@Value("${app.contact.rate-limit-per-hour:30}")
+	private long contactRateLimit;
+	@Value("${app.contact.view-limit-per-hour:120}")
+	private long viewRateLimit;
+	@Value("${app.brand.name:SweetScort}")
+	private String brandName;
+	@Value("${app.contact.whatsapp-message-template:Hola, vi tu perfil en {brand}, ¿estás disponible?}")
+	private String whatsappMessageTemplate;
+
+	@Value("${app.ads.new-days:7}")
+	private long newAdDays;
+
+	@Transactional(readOnly = true)
+	public PublicProfilePageDto search(String search, String city, String zone, Gender gender, Long serviceId,
+			Long modalityId, boolean availableNow, int page, int size) {
+		int safePage = Math.max(page, 0);
+		int safeSize = Math.min(Math.max(size, 1), 24);
+		String searchPattern = "%" + (search == null ? "" : search.trim().toLowerCase()) + "%";
+		String cityFilter = city == null ? "" : city.trim();
+		String zoneFilter = zone == null ? "" : zone.trim();
+		Long serviceFilter = serviceId == null ? -1L : serviceId;
+		Long modalityFilter = modalityId == null ? -1L : modalityId;
+		Instant now = Instant.now();
+		Page<Long> idsPage = adRepository.findPublicAdIds(AdStatus.ACTIVE, AccountStatus.ACTIVE, searchPattern,
+				cityFilter, zoneFilter, gender, serviceFilter, modalityFilter, availableNow, now,
+				PageRequest.of(safePage, safeSize));
+		List<Long> ids = idsPage.getContent();
+		List<PublicProfileSummaryDto> content = List.of();
+		if (!ids.isEmpty()) {
+			List<Ad> ads = adRepository.findByIdsWithProfile(ids);
+			Map<Long, Ad> adsById = ads.stream()
+					.collect(Collectors.toMap(Ad::getId, Function.identity(), (a, b) -> a));
+			content = ids.stream().map(adsById::get).filter(Objects::nonNull).map(this::toSummary).toList();
+		}
+		return new PublicProfilePageDto(content, idsPage.getTotalElements(), idsPage.getTotalPages(), safePage,
+				safeSize);
+	}
+
+	@Transactional(readOnly = true)
+	public PublicProfileDetailDto getById(Long adId) {
+		Ad ad = findPublicAd(adId);
+		return toDetail(ad);
+	}
+
+	@Transactional(readOnly = true)
+	public PublicProfileDetailDto getBySlug(String slug) {
+		Ad ad = adRepository.findBySlugWithDetails(slug)
+				.or(() -> adSlugHistoryRepository.findFirstByOldSlugOrderByCreatedAtDesc(slug)
+						.flatMap(history -> adRepository.findByIdWithDetails(history.getAdId())))
+				.orElseThrow(() -> new ResourceNotFoundException("Anuncio no encontrado: " + slug));
+		if (!isPublic(ad)) {
+			throw new ResourceNotFoundException("Anuncio no encontrado: " + slug);
+		}
+		return toDetail(ad);
+	}
+
+	@Transactional(readOnly = true)
+	public PublicProfileDetailDto getCanonicalByProfileId(Long profileId) {
+		Ad ad = adRepository.findFirstByProfile_IdAndStatus(profileId, AdStatus.ACTIVE)
+				.flatMap(found -> adRepository.findByIdWithDetails(found.getId()))
+				.orElseThrow(() -> new ResourceNotFoundException("Anuncio no encontrado"));
+		if (!isPublic(ad)) {
+			throw new ResourceNotFoundException("Anuncio no encontrado");
+		}
+		return toDetail(ad);
+	}
+
+	@Transactional(readOnly = true)
+	public PublicProfileDetailDto getPreview(String email, Long adId) {
+		User user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
+		Ad ad = adRepository.findByIdWithDetails(adId)
+				.orElseThrow(() -> new ResourceNotFoundException("Anuncio no encontrado: " + adId));
+		Profile profile = ad.getProfile();
+		if (profile == null || profile.getAccount() == null || user.getAccount() == null
+				|| !profile.getAccount().getIdAccount().equals(user.getAccount().getIdAccount())) {
+			throw new ResourceNotFoundException("Anuncio no encontrado: " + adId);
+		}
+		return toDetail(ad);
+	}
+
+	@Transactional
+	public void recordView(Long adId, String ip, String userAgent) {
+		Ad ad = findPublicAd(adId);
+		registerEvent(ad, VIEW, ip, userAgent, viewRateLimit);
+	}
+
+	@Transactional
+	public String recordContact(Long adId, String ip, String userAgent, String channel) {
+		Ad ad = findPublicAd(adId);
+		Profile profile = ad.getProfile();
+		String phone = digits(profile.getPhoneCountryCode()) + digits(profile.getPhoneNumber());
+		if (phone.isBlank()) {
+			throw new ResourceNotFoundException("Profile has no contact number");
+		}
+		registerEvent(ad, CONTACT_CLICK, ip, userAgent, contactRateLimit);
+		if (channel != null && "telegram".equalsIgnoreCase(channel.trim())) {
+			return "https://t.me/+" + phone;
+		}
+		String message = whatsappMessageTemplate == null ? ""
+				: whatsappMessageTemplate.replace("{brand}", brandName == null ? "" : brandName);
+		String suffix = message.isBlank() ? ""
+				: "?text=" + java.net.URLEncoder.encode(message, StandardCharsets.UTF_8);
+		return "https://wa.me/" + phone + suffix;
+	}
+
+	@Transactional(readOnly = true)
+	public List<PublicSitemapEntryDto> getSitemapEntries() {
+		return adRepository.findByStatusWithProfile(AdStatus.ACTIVE).stream()
+				.filter(this::isPublic)
+				.map(ad -> PublicSitemapEntryDto.builder()
+						.id(ad.getProfile().getId())
+						.slug(ad.getSlug())
+						.zoneSlug(ad.getZoneSlug())
+						.citySlug(ad.getCity() == null ? null : com.webapplication.ss_app.util.Slugs.slugify(ad.getCity()))
+						.updatedAt(ad.getUpdatedAt())
+						.build())
+				.filter(entry -> entry.getZoneSlug() != null)
+				.toList();
+	}
+
+	private Ad findPublicAd(Long adId) {
+		Ad ad = adRepository.findByIdWithDetails(adId)
+				.orElseThrow(() -> new ResourceNotFoundException("Anuncio no encontrado: " + adId));
+		if (!isPublic(ad)) {
+			throw new ResourceNotFoundException("Anuncio no encontrado: " + adId);
+		}
+		return ad;
+	}
+
+	private boolean isPublic(Ad ad) {
+		if (ad.getStatus() != AdStatus.ACTIVE || ad.getProfile() == null) {
+			return false;
+		}
+		Profile profile = ad.getProfile();
+		Account account = profile.getAccount();
+		return profile.getVerificationLevel() != null && profile.getVerificationLevel().canPublish()
+				&& profile.getStatus() != com.webapplication.ss_app.dtos.enums.ProfileStatus.INACTIVE
+				&& account != null && account.getStatus() == AccountStatus.ACTIVE
+				&& account.getOwner() != null && account.getOwner().isEnabled();
+	}
+
+	private void registerEvent(Ad ad, String type, String ip, String userAgent, long limit) {
+		String ipHash = hash(ip);
+		long recent = contactEventRepository.countByProfileIdAndEventTypeAndIpHashAndOccurredAtAfter(
+				ad.getProfile().getId(), type, ipHash, Instant.now().minus(1, ChronoUnit.HOURS));
+		if (recent >= limit) {
+			throw new TooManyAttemptsException("Too many requests. Try again later.");
+		}
+		ProfileContactEvent event = new ProfileContactEvent();
+		event.setProfileId(ad.getProfile().getId());
+		event.setAdId(ad.getId());
+		event.setEventType(type);
+		event.setIpHash(ipHash);
+		event.setUserAgentHash(hash(userAgent));
+		contactEventRepository.save(event);
+	}
+
+	private PublicProfileDetailDto toDetail(Ad ad) {
+		Profile profile = ad.getProfile();
+		List<AdPhoto> photos = ad.getPhotos() == null ? List.of() : ad.getPhotos();
+		return PublicProfileDetailDto.builder()
+				.id(profile.getId())
+				.adId(ad.getId())
+				.profileName(ad.getTitle())
+				.adTitle(ad.getTitle())
+				.slug(ad.getSlug())
+				.zoneSlug(ad.getZoneSlug())
+				.verificationLevel(profile.getVerificationLevel().name())
+				.photosVerified(profile.getPhotosVerifiedAt() != null)
+				.ageVerifiedAt(profile.getAgeVerifiedAt())
+				.identityVerifiedAt(profile.getIdentityVerifiedAt())
+				.photosVerifiedAt(profile.getPhotosVerifiedAt())
+				.headlineEn(ad.getSummaryEn())
+				.aboutShortEn(ad.getSummaryEn())
+				.cleanHistory(profileReportRepository.countByProfile_IdAndStatusAndCreatedAtAfter(profile.getId(),
+						ReportStatus.REVIEWED, Instant.now().minus(365, ChronoUnit.DAYS)) == 0)
+				.video(profileVideoRepository
+						.findFirstByProfile_IdAndModerationStatusOrderByCreatedAtDesc(profile.getId(),
+								ModerationStatus.APPROVED)
+						.map(video -> PublicVideoDto.builder().id(video.getId()).url(video.getUrl())
+								.durationSeconds(video.getDurationSeconds()).build())
+						.orElse(null))
+				.headline(ad.getSummary())
+				.aboutShort(ad.getSummary())
+				.aboutLong(ad.getDescription())
+				.age(com.webapplication.ss_app.util.AgeCalculator.age(profile.getBirthDate()))
+				.city(ad.getCity())
+				.country(profile.getCountry())
+				.hairColor(ad.getHairColor())
+				.heightCm(ad.getHeightCm())
+				.weightKg(ad.getWeightKg())
+				.orientation(ad.getOrientation())
+				.phoneCountryCode(profile.getPhoneCountryCode())
+				.phoneNumber(profile.getPhoneNumber())
+				.website(profile.getWebsite())
+				.basicRate(ad.getPriceFrom())
+				.currency(ad.getCurrency())
+				.availableAllDay(ad.isAvailableAllDay())
+				.availableNow(ad.getAvailableNowUntil() != null
+						&& ad.getAvailableNowUntil().isAfter(Instant.now()))
+				.scheduleFrom(ad.getScheduleFrom())
+				.scheduleTo(ad.getScheduleTo())
+				.services(ad.getServices().stream().map(Catalog::getName).sorted().toList())
+				.departures(List.of())
+				.channels(profileRepository.findChannelsByProfileId(profile.getId()).stream().map(Catalog::getName)
+						.toList())
+				.modalities(ad.getModalities().stream().map(Catalog::getName).sorted().toList())
+				.photos(photos.stream().map(this::toPhoto).toList())
+				.build();
+	}
+
+	private PublicProfileSummaryDto toSummary(Ad ad) {
+		Profile profile = ad.getProfile();
+		AdPhoto cover = ad.getPhotos() == null ? null : ad.getPhotos().stream().findFirst().orElse(null);
+		Instant now = Instant.now();
+		boolean newAd = ad.getPublishedAt() != null
+				&& ad.getPublishedAt().isAfter(now.minus(newAdDays, ChronoUnit.DAYS));
+		com.webapplication.ss_app.entity.ProfilePhoto coverPhoto = ad.getCoverPhoto() != null
+				? ad.getCoverPhoto()
+				: (cover == null ? null : cover.getPhoto());
+		return PublicProfileSummaryDto.builder()
+				.id(profile.getId())
+				.adId(ad.getId())
+				.profileName(ad.getTitle())
+				.adTitle(ad.getTitle())
+				.slug(ad.getSlug())
+				.zoneSlug(ad.getZoneSlug())
+				.verificationLevel(profile.getVerificationLevel().name())
+				.headline(ad.getSummary())
+				.age(com.webapplication.ss_app.util.AgeCalculator.age(profile.getBirthDate()))
+				.city(ad.getCity())
+				.country(profile.getCountry())
+				.coverUrl(ad.getCoverPhoto() != null ? ad.getCoverPhoto().getUrl()
+						: (cover != null ? cover.getPhoto().getUrl() : null))
+				.basicRate(ad.getPriceFrom())
+				.currency(ad.getCurrency())
+				.verified(true)
+				.availableNow(ad.getAvailableNowUntil() != null
+						&& ad.getAvailableNowUntil().isAfter(Instant.now()))
+				.featured(ad.getFeaturedUntil() != null && ad.getFeaturedUntil().isAfter(now))
+				.newAd(newAd)
+				.coverPhotosVerified(coverPhoto != null && coverPhoto.isPhotosVerified())
+				.services(ad.getServices().stream().map(Catalog::getName).sorted().limit(3).toList())
+				.build();
+	}
+
+	private PublicProfilePhotoDto toPhoto(AdPhoto adPhoto) {
+		return PublicProfilePhotoDto.builder()
+				.id(adPhoto.getPhoto().getId())
+				.url(adPhoto.getPhoto().getUrl())
+				.cover(adPhoto.getPhoto().getId().equals(adPhoto.getAd().getCoverPhoto() == null ? null
+						: adPhoto.getAd().getCoverPhoto().getId()))
+				.sortOrder(adPhoto.getSortOrder())
+				.photosVerified(adPhoto.getPhoto().isPhotosVerified())
+				.build();
+	}
+
+	private String digits(String value) {
+		return value == null ? "" : value.replaceAll("[^0-9]", "");
+	}
+
+	private String hash(String value) {
+		if (value == null || value.isBlank()) {
+			return null;
+		}
+		try {
+			MessageDigest digest = MessageDigest.getInstance("SHA-256");
+			return HexFormat.of().formatHex(digest.digest((ipSalt + value).getBytes(StandardCharsets.UTF_8)));
+		} catch (Exception exception) {
+			return null;
+		}
+	}
+}

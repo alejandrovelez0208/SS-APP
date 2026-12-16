@@ -1,0 +1,96 @@
+<div class="pricing-page">
+  <header class="pricing-header">
+    <a class="brand" routerLink="/" aria-label="SweetScort inicio">
+      <app-brand-logo />
+    </a>
+    <a mat-stroked-button class="text-button" routerLink="/profiles">
+      <mat-icon>arrow_back</mat-icon>
+      Volver al directorio
+    </a>
+  </header>
+
+  <main class="pricing-content">
+    <span class="eyebrow">Planes</span>
+    <h1>Planes y precios</h1>
+    <p class="lead">
+      Publica y gestiona anuncios activos. Los límites y precios se cargan desde la
+      configuración vigente de planes.
+    </p>
+
+    @if (loading()) {
+      <section class="pricing-state" aria-label="Cargando planes">
+        <mat-icon>hourglass_empty</mat-icon>
+        <p>Cargando planes…</p>
+      </section>
+    } @else if (error()) {
+      <section class="pricing-state">
+        <mat-icon>error_outline</mat-icon>
+        <p>{{ error() }}</p>
+        <button mat-flat-button class="primary-button" type="button" (click)="load()">
+          Reintentar
+        </button>
+      </section>
+    } @else {
+      <section class="plan-grid" aria-label="Planes disponibles">
+        @for (plan of plans(); track plan.code) {
+          <article class="plan-card" [class.featured]="plan.code === 'PRO'">
+            <header>
+              <h2>{{ plan.name }}</h2>
+              <p class="plan-price">
+                @if (plan.priceCop === 0) {
+                  Gratis
+                } @else {
+                  {{ plan.priceCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} / mes
+                }
+              </p>
+            </header>
+
+            <p class="plan-limit">
+              <strong>{{ plan.maxProfiles }}</strong>
+              anuncios activos
+            </p>
+
+            <ul class="plan-features">
+              <li>
+                <mat-icon>photo_library</mat-icon>
+                {{ plan.maxPhotos }} fotos
+              </li>
+              @if (plan.analytics) {
+                <li>
+                  <mat-icon>insights</mat-icon>
+                  Analítica
+                </li>
+              }
+              @if (plan.includedBoosts > 0) {
+                <li>
+                  <mat-icon>bolt</mat-icon>
+                  {{ plan.includedBoosts }} boosts/mes incluidos
+                </li>
+              }
+              @for (feature of featureList(plan); track feature) {
+                <li>
+                  <mat-icon>check_circle</mat-icon>
+                  {{ feature }}
+                </li>
+              }
+            </ul>
+
+            <a
+              mat-flat-button
+              class="plan-action"
+              [class.primary-button]="plan.code === 'PRO'"
+              [routerLink]="plan.code === 'FREE' ? ['/signup'] : ['/panel/anuncios']"
+            >
+              {{ plan.code === 'FREE' ? 'Empezar gratis' : 'Elegir plan' }}
+            </a>
+          </article>
+        }
+      </section>
+
+      <p class="pricing-note">
+        Puedes comprar créditos y boosts adicionales con packs. Los precios están en pesos
+        colombianos (COP).
+      </p>
+    }
+  </main>
+</div>

@@ -1,0 +1,574 @@
+import { expect, test } from './fixtures/test';
+import {
+  adminUser,
+  json,
+  memberUser,
+  mockApiFallback,
+  seedSession,
+} from './fixtures/api';
+
+const API = 'http://localhost:8080/api';
+
+const profileDto = {
+  id: 1,
+  profileName: 'E2E Ava',
+  adTitle: 'Aviso publico',
+  adSlug: 'aviso-publico',
+  adStatus: 'ACTIVE',
+  adPublishedAt: '2026-12-15T10:00:00Z',
+  availableNowUntil: null,
+  slug: 'aviso-publico',
+  zoneSlug: 'el-poblado',
+  gender: 'FEMALE',
+  age: 27,
+  hairColor: 'Brown',
+  heightCm: 170,
+  weightKg: 58,
+  orientation: 'HETEROSEXUAL',
+  country: 'Colombia',
+  city: 'Medellín',
+  phoneCountryCode: '+57',
+  phoneNumber: '3000000000',
+  availableAllDay: true,
+  scheduleFrom: '09:00:00',
+  scheduleTo: '18:00:00',
+  website: null,
+  basicRate: 250000,
+  currency: 'COP',
+  serviceIds: [1],
+  departureIds: [],
+  channelIds: [1],
+  modalityIds: [1],
+  status: 'ACTIVE',
+  verificationStatus: 'VERIFIED',
+  completedAt: null,
+  complete: true,
+  updatedAt: '2026-12-15T10:00:00Z',
+  headline: 'Headline',
+  headlineEn: '',
+  aboutShort: 'Short',
+  aboutShortEn: '',
+  aboutLong: 'Long',
+  bustCm: null,
+  waistCm: null,
+  hipsCm: null,
+  photos: [],
+};
+
+const subscriptionDto = {
+  planCode: 'FREE',
+  planName: 'Free',
+  status: 'ACTIVE',
+  monthlyPriceCop: 0,
+  maxProfiles: 3,
+  includedBoosts: 0,
+  startsAt: '2026-12-15T10:00:00Z',
+  endsAt: null,
+};
+
+const zones = [
+  {
+    slug: 'el-poblado',
+    name: 'El Poblado',
+    city: 'Medellín',
+    citySlug: 'medellin',
+    profileCount: 12,
+  },
+];
+
+const approvedCandidate = {
+  id: 11,
+  url: '/uploads/e2e-ava.jpg',
+  moderationStatus: 'APPROVED',
+  rejectionReason: null,
+  sortOrder: 0,
+  cover: true,
+  photosVerified: true,
+};
+
+const publicDetail = (slug: string) => ({
+  id: 99999,
+  adId: 55,
+  profileName: 'Aviso publico',
+  adTitle: 'Aviso publico',
+  slug,
+  zoneSlug: 'el-poblado',
+  verificationLevel: 'IDENTITY_VERIFIED',
+  photosVerified: true,
+  cleanHistory: true,
+  headline: 'Headline',
+  headlineEn: '',
+  aboutShort: 'Descripcion corta',
+  aboutShortEn: '',
+  aboutLong: 'Descripcion larga',
+  age: 27,
+  city: 'Medellín',
+  country: 'Colombia',
+  hairColor: 'Brown',
+  heightCm: 170,
+  weightKg: 58,
+  orientation: 'HETEROSEXUAL',
+  phoneCountryCode: '+57',
+  phoneNumber: '3000000000',
+  website: null,
+  basicRate: 250000,
+  currency: 'COP',
+  availableAllDay: true,
+  availableNow: true,
+  scheduleFrom: '09:00:00',
+  scheduleTo: '18:00:00',
+  services: ['Dinner'],
+  departures: [],
+  channels: ['WhatsAPP'],
+  modalities: ['Own place'],
+  photos: [],
+  video: null,
+});
+
+const publicPageDto = {
+  content: [
+    {
+      id: 99999,
+      adId: 55,
+      profileName: 'Aviso publico',
+      adTitle: 'Aviso publico',
+      headline: 'Headline',
+      age: 27,
+      city: 'Medellín',
+      country: 'Colombia',
+      coverUrl: null,
+      slug: 'aviso-publico',
+      zoneSlug: 'el-poblado',
+      verificationLevel: 'IDENTITY_VERIFIED',
+      verified: true,
+      availableNow: true,
+      services: ['Dinner'],
+      basicRate: 250000,
+      currency: 'COP',
+    },
+  ],
+  totalElements: 1,
+  totalPages: 1,
+  page: 0,
+  size: 12,
+};
+
+const emptyPageDto = {
+  content: [],
+  totalElements: 0,
+  totalPages: 0,
+  page: 0,
+  size: 12,
+};
+
+test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
+  test('crear anuncio, publicar, ver en el listado, pausar y quedar en 404', async ({ page }) => {
+    await mockApiFallback(page);
+    await seedSession(page, memberUser);
+
+    let ad = {
+      id: 5,
+      profileId: 1,
+      title: '',
+      slug: 'aviso-publico',
+      status: 'DRAFT',
+      city: 'Medellín',
+      zoneSlug: '',
+      summary: '',
+      description: '',
+      priceFrom: null as number | null,
+      currency: 'COP',
+      availableAllDay: true,
+      scheduleFrom: null as string | null,
+      scheduleTo: null as string | null,
+      coverPhotoId: null as number | null,
+      coverUrl: null as string | null,
+      publishedAt: null as string | null,
+      moderationReason: null as string | null,
+      createdAt: '2026-12-15T10:00:00Z',
+      updatedAt: '2026-12-15T10:00:00Z',
+      photoIds: [] as number[],
+      serviceIds: [] as number[],
+      modalityIds: [] as number[],
+    };
+    let publishedActive = false;
+    let paused = false;
+
+    await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
+    await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
+    await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
+    await page.route(`${API}/public/zones`, (route) => json(route, zones));
+    await page.route(`${API}/catalogs?**`, (route) => json(route, []));
+    await page.route(`${API}/panel/notifications/weekly`, (route) =>
+      json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
+    );
+
+    await page.route(`${API}/panel/ads`, async (route) => {
+      if (route.request().method() !== 'GET') {
+        await route.fallback();
+        return;
+      }
+      await json(route, {
+        planName: 'Free',
+        activeLimit: 3,
+        activeCount: ad.status === 'ACTIVE' ? 1 : 0,
+        draftLimit: 10,
+        draftCount: ad.status === 'DRAFT' ? 1 : 0,
+        canCreate: true,
+        createBlockedReason: null,
+        ads: [{ ad: { ...ad }, viewsLast30Days: 0, contactClicksLast30Days: 0 }],
+      });
+    });
+
+    await page.route(`${API}/panel/ads`, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.fallback();
+        return;
+      }
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      ad = { ...ad, ...body } as typeof ad;
+      await json(route, ad);
+    });
+
+    await page.route(`${API}/panel/ads/5`, async (route) => {
+      if (route.request().method() === 'PUT') {
+        const body = route.request().postDataJSON() as Record<string, unknown>;
+        ad = { ...ad, ...body } as typeof ad;
+      }
+      await json(route, ad);
+    });
+    await page.route(`${API}/panel/ads/5/photos-candidates`, (route) =>
+      json(route, [approvedCandidate]),
+    );
+    await page.route(`${API}/panel/ads/5/publish`, async (route) => {
+      ad = { ...ad, status: 'ACTIVE', publishedAt: '2026-12-16T10:00:00Z' } as typeof ad;
+      publishedActive = true;
+      paused = false;
+      await json(route, ad);
+    });
+    await page.route(`${API}/panel/ads/5/pause`, async (route) => {
+      ad = { ...ad, status: 'PAUSED' } as typeof ad;
+      publishedActive = false;
+      paused = true;
+      await json(route, ad);
+    });
+
+    await page.route(`${API}/public/ads?**`, (route) =>
+      json(route, publishedActive ? publicPageDto : emptyPageDto),
+    );
+    await page.route(`${API}/public/ads/by-profile/99999`, (route) =>
+      publishedActive
+        ? json(route, publicDetail('aviso-publico'))
+        : json(route, { error: 'Anuncio no encontrado' }, 404),
+    );
+    await page.route(`${API}/public/ads/slug/aviso-publico`, (route) =>
+      publishedActive
+        ? json(route, publicDetail('aviso-publico'))
+        : json(route, { error: 'Anuncio no encontrado' }, 404),
+    );
+    await page.route(`${API}/public/ads/55/view`, (route) => json(route, {}));
+
+    await page.goto('/panel/anuncios/new');
+    await expect(page.getByRole('heading', { name: 'Crear anuncio' })).toBeVisible({
+      timeout: 15000,
+    });
+
+    await page.getByPlaceholder(/Ej\./).fill('Aviso publico');
+    await page.locator('.ad-step select').first().selectOption('el-poblado');
+    await page.getByRole('button', { name: /Siguiente/ }).click();
+
+    await expect(page.getByText('Paso 2 de 4')).toBeVisible();
+    await page.getByText('Plantilla 1').click();
+    await page.getByRole('button', { name: /Siguiente/ }).click();
+
+    await expect(page.getByText('Paso 3 de 4')).toBeVisible();
+    await expect(page.getByText('Fotos', { exact: true }).first()).toBeVisible();
+    await page.locator('.candidate input[type="checkbox"]').first().check();
+    await page.getByRole('button', { name: /Siguiente/ }).click();
+
+    await expect(page.getByText('Paso 4 de 4')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Publicar anuncio/ })).toBeVisible();
+    await page.getByRole('button', { name: /Publicar anuncio/ }).click();
+
+    await expect(page).toHaveURL(/\/panel\/anuncios$/);
+    await expect(page.getByText('Publicado', { exact: true })).toBeVisible();
+    expect(publishedActive).toBe(true);
+
+    await page.goto('/profiles');
+    await expect(page.getByText('Aviso publico').first()).toBeVisible();
+
+    await page.goto('/panel/anuncios');
+    await expect(page.getByRole('button', { name: /^Pausar$/ })).toBeVisible();
+    await page.getByRole('button', { name: /^Pausar$/ }).click();
+    await expect(page.getByText('Pausado', { exact: true })).toBeVisible();
+    expect(paused).toBe(true);
+
+    await page.goto('/profiles/99999');
+    await expect(page.getByText('Profile not found or not available.')).toBeVisible({
+      timeout: 15000,
+    });
+  });
+
+  test('bloquea la creacion cuando se alcanza el limite de anuncios activos del plan', async ({
+    page,
+  }) => {
+    await mockApiFallback(page);
+    await seedSession(page, memberUser);
+    await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
+    await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
+    await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
+    await page.route(`${API}/panel/notifications/weekly`, (route) =>
+      json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
+    );
+    await page.route(`${API}/panel/ads`, (route) =>
+      json(route, {
+        planName: 'Free',
+        activeLimit: 3,
+        activeCount: 3,
+        draftLimit: 10,
+        draftCount: 0,
+        canCreate: false,
+        createBlockedReason: 'Alcanzaste el límite de 3 anuncios activos de tu plan.',
+        ads: [],
+      }),
+    );
+
+    await page.goto('/panel/anuncios');
+
+    await expect(page.getByText('Plan Free: 3 de 3 anuncios activos')).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(
+      page.getByText('Alcanzaste el límite de 3 anuncios activos de tu plan.'),
+    ).toBeVisible();
+    const createLink = page.getByRole('link', { name: /Crear anuncio/ });
+    await expect(createLink).toHaveClass(/disabled/);
+    await createLink.dispatchEvent('click');
+    await expect(page).toHaveURL(/\/panel\/anuncios$/);
+  });
+
+  test('bloquea seleccionar o marcar portada con fotos no aprobadas', async ({ page }) => {
+    await mockApiFallback(page);
+    await seedSession(page, memberUser);
+
+    const editingAd = {
+      id: 5,
+      profileId: 1,
+      title: 'Aviso publico',
+      slug: 'aviso-publico',
+      status: 'DRAFT',
+      city: 'Medellín',
+      zoneSlug: 'el-poblado',
+      summary: 'Resumen',
+      description: 'Descripcion',
+      priceFrom: 250000,
+      currency: 'COP',
+      availableAllDay: true,
+      scheduleFrom: null,
+      scheduleTo: null,
+      coverPhotoId: 11,
+      coverUrl: null,
+      publishedAt: null,
+      moderationReason: null,
+      createdAt: '2026-12-15T10:00:00Z',
+      updatedAt: '2026-12-15T10:00:00Z',
+      photoIds: [11],
+      serviceIds: [],
+      modalityIds: [],
+    };
+
+    await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
+    await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
+    await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
+    await page.route(`${API}/public/zones`, (route) => json(route, zones));
+    await page.route(`${API}/catalogs?**`, (route) => json(route, []));
+    await page.route(`${API}/panel/ads/5`, (route) => json(route, editingAd));
+    await page.route(`${API}/panel/ads/5/photos-candidates`, (route) =>
+      json(route, [
+        approvedCandidate,
+        {
+          id: 12,
+          url: '/uploads/pending.jpg',
+          moderationStatus: 'PENDING',
+          rejectionReason: null,
+          sortOrder: 1,
+          cover: false,
+          photosVerified: false,
+        },
+        {
+          id: 13,
+          url: '/uploads/rejected.jpg',
+          moderationStatus: 'REJECTED',
+          rejectionReason: 'Foto borrosa',
+          sortOrder: 2,
+          cover: false,
+          photosVerified: false,
+        },
+      ]),
+    );
+
+    await page.goto('/panel/anuncios/5/edit');
+    await expect(page.getByRole('heading', { name: 'Editar anuncio' })).toBeVisible({
+      timeout: 15000,
+    });
+
+    for (let nextStep = 2; nextStep <= 3; nextStep += 1) {
+      await page.getByRole('button', { name: /Siguiente/ }).click();
+      await expect(page.getByText(`Paso ${nextStep} de 4`)).toBeVisible({ timeout: 15000 });
+    }
+    await expect(page.getByText('Solo las fotos aprobadas se pueden seleccionar')).toBeVisible({ timeout: 15000 });
+
+    const candidates = page.locator('.candidate');
+    await expect(candidates).toHaveCount(3);
+    await expect(candidates.nth(0).locator('input[type="checkbox"]')).toBeEnabled();
+    await expect(candidates.nth(1).locator('input[type="checkbox"]')).toBeDisabled();
+    await expect(candidates.nth(2).locator('input[type="checkbox"]')).toBeDisabled();
+    await expect(candidates.nth(1).locator('input[type="radio"]')).toBeDisabled();
+    await expect(candidates.nth(2).locator('input[type="radio"]')).toBeDisabled();
+    await expect(page.getByText(/En revisi/)).toBeVisible();
+    await expect(page.getByText(/Rechazada/)).toBeVisible();
+    await expect(page.getByText(/Foto borrosa/)).toBeVisible();
+  });
+
+  test('un slug viejo redirige a la URL canonica del anuncio', async ({ page }) => {
+    await mockApiFallback(page);
+    await page.route(`${API}/public/ads/slug/aviso-viejo`, (route) =>
+      json(route, publicDetail('aviso-nuevo')),
+    );
+    await page.route(`${API}/public/ads/slug/aviso-nuevo`, (route) =>
+      json(route, publicDetail('aviso-nuevo')),
+    );
+    await page.route(`${API}/public/ads/55/view`, (route) => json(route, {}));
+
+    await page.goto('/medellin/el-poblado/aviso-viejo');
+
+    await expect(page).toHaveURL(/\/medellin\/el-poblado\/aviso-nuevo$/, { timeout: 15000 });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Aviso publico');
+  });
+
+  test('desactivar una cuenta en admin envia enabled=false', async ({ page }) => {
+    await mockApiFallback(page);
+    await seedSession(page, adminUser);
+    await page.route(`${API}/auth/current-user`, (route) => json(route, adminUser));
+    await page.route(`${API}/users/overview`, (route) =>
+      json(route, { total: 1, active: 1, inactive: 0 }),
+    );
+
+    const directoryUser = {
+      id: 7,
+      email: 'owner@ss-app.test',
+      emailVerified: true,
+      enabled: true,
+      lastLoginAt: null,
+      createdAt: '2026-12-15T10:00:00Z',
+      role: 'USER',
+      userName: 'owner',
+      accountType: 'INDEPENDENT',
+      accountStatus: 'ACTIVE',
+    };
+
+    await page.route(`${API}/users/page?**`, (route) =>
+      json(route, {
+        content: [directoryUser],
+        totalElements: 1,
+        totalPages: 1,
+        number: 0,
+        size: 5,
+      }),
+    );
+
+    let statusPayload: { enabled?: boolean } | null = null;
+    await page.route(`${API}/users/7/status`, async (route) => {
+      statusPayload = route.request().postDataJSON() as { enabled?: boolean };
+      await json(route, { ...directoryUser, enabled: false });
+    });
+
+    await page.goto('/admin/user-control');
+    await expect(page.getByRole('heading', { name: 'User Control' })).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByText('owner@ss-app.test').first()).toBeVisible();
+
+    await page.getByRole('button', { name: 'Deactivate', exact: true }).first().click();
+    await page.locator('.confirm-dialog .confirm-btn').click();
+
+    await expect(page.getByText('Account deactivated.')).toBeVisible();
+    expect(statusPayload).toEqual({ enabled: false });
+  });
+
+  test('explica que el anuncio es lo que se publica y mide su completitud', async ({ page }) => {
+    await mockApiFallback(page);
+    await seedSession(page, memberUser);
+    await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
+    await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
+    await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
+    await page.route(`${API}/panel/notifications/weekly`, (route) =>
+      json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
+    );
+
+    const emptyList = {
+      planName: 'Free',
+      activeLimit: 3,
+      activeCount: 0,
+      draftLimit: 10,
+      draftCount: 0,
+      canCreate: true,
+      createBlockedReason: null,
+      ads: [],
+    };
+    await page.route(`${API}/panel/ads`, (route) => json(route, emptyList));
+
+    await page.goto('/panel/anuncios');
+
+    await expect(page.getByText('Tu perfil está listo, pero aún no es visible')).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByText('Qué necesita tu anuncio')).toBeVisible();
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+    await expect(page.getByRole('link', { name: /Crear desde mi perfil/ })).toBeVisible();
+
+    const draftAd = {
+      id: 5,
+      profileId: 1,
+      title: 'Aviso publico',
+      slug: 'aviso-publico',
+      status: 'DRAFT',
+      city: 'Medellín',
+      zoneSlug: null,
+      summary: null,
+      description: null,
+      priceFrom: null,
+      currency: 'COP',
+      availableAllDay: true,
+      scheduleFrom: null,
+      scheduleTo: null,
+      coverPhotoId: null,
+      coverUrl: null,
+      publishedAt: null,
+      moderationReason: null,
+      createdAt: '2026-12-15T10:00:00Z',
+      updatedAt: '2026-12-15T10:00:00Z',
+      photoIds: [],
+      serviceIds: [],
+      modalityIds: [],
+    };
+    await page.route(`${API}/panel/ads`, (route) =>
+      json(route, {
+        ...emptyList,
+        draftCount: 1,
+        ads: [{ ad: draftAd, viewsLast30Days: 0, contactClicksLast30Days: 0 }],
+      }),
+    );
+
+    await page.goto('/panel/overview');
+
+    await expect(page.getByText('Completitud del anuncio').first()).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(page.getByText('Tu anuncio no es visible todavía')).toBeVisible();
+    await expect(page.getByRole('progressbar').first()).toHaveAttribute('aria-valuenow', '20');
+    await expect(page.getByText(/Siguiente paso:/)).toBeVisible();
+    await expect(page.getByRole('link', { name: /Completar y publicar/ })).toBeVisible();
+  });
+});
+
