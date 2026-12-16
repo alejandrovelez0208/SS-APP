@@ -4,7 +4,7 @@
     @if (list(); as data) {
       <p class="page-description">
         Plan {{ data.planName }}: {{ data.activeCount }} de {{ data.activeLimit }} anuncios activos
-        · {{ data.draftCount }} de {{ data.draftLimit }} borradores
+        · {{ data.draftCount }} de {{ data.draftLimit }} borradores · {{ data.ads.length }} en total
       </p>
     }
   </div>
@@ -49,29 +49,8 @@
       </a>
     </section>
   } @else {
-    <section class="data-panel guide-card">
-      <div class="guide-head">
-        <mat-icon>campaign</mat-icon>
-        <div>
-          <strong>{{ guideTitle() }}</strong>
-          <span>{{ guideText() }}</span>
-        </div>
-        @if (guideAd(); as guide) {
-          <a mat-stroked-button class="btn-ghost" [routerLink]="['/panel/anuncios', guide.id, 'edit']">
-            <mat-icon>edit</mat-icon>
-            Editar anuncio
-          </a>
-        }
-      </div>
-      <div class="guide-completion">
-        <app-completion-card
-          [completion]="guideCompletion()"
-          eyebrow="Completitud del anuncio"
-          [doneMessage]="guideDoneMessage()"
-        />
-      </div>
-    </section>
-
+    <!-- La lista de anuncios va primero: cada anuncio se ve y se edita desde su
+         propia tarjeta; la guía de completitud queda como resumen debajo. -->
     <section class="ads-grid">
       @for (item of data.ads; track item.ad.id) {
         <article class="data-panel ad-card">
@@ -139,6 +118,29 @@
           </div>
         </article>
       }
+    </section>
+
+    <section class="data-panel guide-card">
+      <div class="guide-head">
+        <mat-icon>campaign</mat-icon>
+        <div>
+          <strong>{{ guideTitle() }}</strong>
+          <span>{{ guideText() }}</span>
+        </div>
+        @if (guideAd(); as guide) {
+          <a mat-stroked-button class="btn-ghost" [routerLink]="['/panel/anuncios', guide.id, 'edit']">
+            <mat-icon>edit</mat-icon>
+            Editar anuncio
+          </a>
+        }
+      </div>
+      <div class="guide-completion">
+        <app-completion-card
+          [completion]="guideCompletion()"
+          eyebrow="Completitud del anuncio"
+          [doneMessage]="guideDoneMessage()"
+        />
+      </div>
     </section>
   }
 }
