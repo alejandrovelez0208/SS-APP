@@ -18,6 +18,7 @@
     </mat-form-field>
 
     <div class="header-actions">
+      <a mat-stroked-button class="text-button" routerLink="/precios">Planes</a>
       <a mat-stroked-button class="text-button" routerLink="/signup">Publish profile</a>
       <a mat-flat-button class="primary-button" routerLink="/login">Sign in</a>
     </div>
@@ -153,8 +154,11 @@
         @for (item of [1, 2, 3, 4, 5, 6, 7, 8]; track item) {
           <article class="profile-card skeleton-card" aria-hidden="true">
             <div class="skeleton-media"></div>
-            <div class="skeleton-line"></div>
-            <div class="skeleton-line short"></div>
+            <div class="skeleton-body">
+              <div class="skeleton-line"></div>
+              <div class="skeleton-line short"></div>
+              <div class="skeleton-line"></div>
+            </div>
           </article>
         }
       </section>
@@ -169,19 +173,22 @@
       </section>
     } @else if (profiles().length > 0) {
       <section class="profile-grid" aria-label="Profiles">
-        @for (profile of profiles(); track profile.id) {
+        @for (profile of profiles(); track profile.adId || profile.id; let i = $index) {
           <article class="profile-card">
             <a
               class="card-main"
               [routerLink]="profile.demo ? null : ['/profiles', profile.id]"
               [attr.aria-disabled]="profile.demo ? 'true' : null"
+              [attr.aria-label]="'Ver anuncio de ' + profile.profileName"
             >
               <div class="card-media">
                 @if (!isImageFailed(profile.id) && imageFor(profile)) {
                   <img
                     [src]="imageFor(profile)"
-                    [alt]="profile.profileName"
-                    loading="lazy"
+                    [alt]="'Foto de portada de ' + profile.profileName"
+                    [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+                    [attr.fetchpriority]="i === 0 ? 'high' : null"
+                    decoding="async"
                     (error)="onImageError(profile)"
                   />
                 } @else {
@@ -190,69 +197,97 @@
                   </div>
                 }
 
-                @if (profile.verified) {
-                  <span class="verified-badge">
-                    <mat-icon>verified</mat-icon>
-                    Verified
-                  </span>
-                }
-                @if (profile.availableNow) {
-                  <span class="available-badge">
-                    <span class="available-dot"></span>
-                    Disponible ahora
-                  </span>
-                }
-              </div>
-
-              <div class="card-body">
-                <div class="card-title">
-                  <h2>{{ profile.profileName }}</h2>
-                  @if (profile.age) {
-                    <span class="age">{{ profile.age }}</span>
-                  }
-                </div>
-                @if (profile.headline) {
-                  <p class="headline">{{ profile.headline }}</p>
-                }
-                <div class="card-meta">
-                  <span class="location">
-                    <mat-icon>location_on</mat-icon>
-                    {{ profile.city }}{{ profile.country ? ', ' + profile.country : '' }}
-                  </span>
-                  @if (profile.basicRate != null) {
-                    <span class="price">
-                      From
-                      {{ profile.basicRate | currency: profile.currency : 'symbol-narrow' : '1.0-0' }}
+                <div class="card-chips-left">
+                  @if (profile.verificationLevel === 'IDENTITY_VERIFIED') {
+                    <span class="card-chip verification">
+                      <mat-icon>verified</mat-icon>
+                      Verificada
+                    </span>
+                  } @else if (profile.verificationLevel === 'AGE_VERIFIED') {
+                    <span class="card-chip verification">
+                      <mat-icon>task_alt</mat-icon>
+                      Mayor de edad
                     </span>
                   }
                 </div>
+
+                <div class="card-chips-right">
+                  @if (profile.featured) {
+                    <span class="card-chip featured">Destacada</span>
+                  }
+                  @if (profile.newAd) {
+                    <span class="card-chip is-new">Nueva</span>
+                  }
+                </div>
+
+                @if (profile.coverPhotosVerified) {
+                  <span class="cover-photo-verified" aria-label="Foto verificada">
+                    <mat-icon>verified</mat-icon>
+                  </span>
+                }
+
+                <div class="card-overlay">
+                  @if (profile.availableNow) {
+                    <span class="card-state">
+                      <span class="available-dot"></span>
+                      Disponible ahora
+                    </span>
+                  }
+                  <h2>{{ profile.profileName }}</h2>
+                </div>
+              </div>
+
+              <div class="card-body">
+                <p class="card-meta-line">
+                  {{ zoneLabel(profile.zoneSlug || profile.city) }}
+                  @if (profile.age) {
+                    · {{ profile.age }} años
+                  }
+                </p>
+                <p class="card-summary">{{ profile.headline || 'Sin descripción' }}</p>
+                @if ((profile.services?.length ?? 0) > 0) {
+                  <div class="card-tags">
+                    @for (service of profile.services; track service) {
+                      <span>{{ service }}</span>
+                    }
+                  </div>
+                }
+                <div class="card-footer">
+                  <span class="card-price">
+                    @if (profile.basicRate != null) {
+                      Desde {{ profile.basicRate | currency: profile.currency : 'symbol-narrow' : '1.0-0' }}
+                    } @else {
+                      Consultar
+                    }
+                  </span>
+                  <span class="card-footer-actions">
+                    <button
+                      mat-icon-button
+                      class="favorite-button"
+                      [class.active]="isFavorite(profile.id)"
+                      type="button"
+                      [attr.aria-label]="
+                        isFavorite(profile.id)
+                          ? 'Quitar ' + profile.profileName + ' de favoritos'
+                          : 'Agregar ' + profile.profileName + ' a favoritos'
+                      "
+                      (click)="toggleFavorite($event, profile)"
+                    >
+                      <mat-icon>{{ isFavorite(profile.id) ? 'favorite' : 'favorite_border' }}</mat-icon>
+                    </button>
+                    <button
+                      mat-icon-button
+                      class="share-button"
+                      type="button"
+                      [attr.aria-label]="'Compartir ' + profile.profileName"
+                      (click)="share($event, profile)"
+                    >
+                      <mat-icon>share</mat-icon>
+                    </button>
+                  </span>
+                </div>
               </div>
             </a>
-
-            <button
-              mat-icon-button
-              class="favorite-button"
-              [class.active]="isFavorite(profile.id)"
-              type="button"
-              [attr.aria-label]="
-                isFavorite(profile.id)
-                  ? 'Remove ' + profile.profileName + ' from favorites'
-                  : 'Add ' + profile.profileName + ' to favorites'
-              "
-              (click)="toggleFavorite($event, profile)"
-            >
-              <mat-icon>{{ isFavorite(profile.id) ? 'favorite' : 'favorite_border' }}</mat-icon>
-            </button>
-
-            <button
-              mat-icon-button
-              class="share-button"
-              type="button"
-              [attr.aria-label]="'Share ' + profile.profileName"
-              (click)="share($event, profile)"
-            >
-              <mat-icon>share</mat-icon>
-            </button>
           </article>
         }
       </section>

@@ -13,6 +13,7 @@ public class PublicProfileSummaryDto implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	private Long id;
+	private Long adId;
 	private String profileName;
 	private String adTitle;
 	private String slug;
@@ -27,4 +28,8 @@ public class PublicProfileSummaryDto implements Serializable {
 	private String currency;
 	private boolean verified;
 	private boolean availableNow;
+	private boolean featured;
+	private boolean newAd;
+	private boolean coverPhotosVerified;
+	private java.util.List<String> services;
 }

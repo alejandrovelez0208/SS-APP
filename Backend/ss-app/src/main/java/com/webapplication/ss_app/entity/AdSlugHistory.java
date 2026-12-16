@@ -23,6 +23,9 @@ public class AdSlugHistory {
 	@Column(name = "profile_id", nullable = false)
 	private Long profileId;
 
+	@Column(name = "ad_id")
+	private Long adId;
+
 	@Column(name = "old_slug", nullable = false, length = 180)
 	private String oldSlug;
 

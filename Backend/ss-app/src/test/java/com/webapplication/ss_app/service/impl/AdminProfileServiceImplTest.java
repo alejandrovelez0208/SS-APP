@@ -9,7 +9,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -58,29 +57,29 @@ class AdminProfileServiceImplTest {
 	@Mock
 	private ModerationAuditService moderationAuditService;
 
+	@Mock
+	private AdService adService;
+
 	private AdminProfileServiceImpl service;
 
 	@BeforeEach
 	void setUp() {
 		service = new AdminProfileServiceImpl(profileRepository, statusAuditRepository, verificationAuditRepository,
-				moderationAuditService);
+				moderationAuditService, adService);
 	}
 
 	@Test
 	void mapsProfileDetail() {
 		Profile profile = buildProfile(ProfileStatus.ACTIVE);
 		when(profileRepository.findByIdWithAccountAndPhotos(1L)).thenReturn(Optional.of(profile));
-		when(profileRepository.findServicesByProfileId(1L)).thenReturn(List.of());
-		when(profileRepository.findDeparturesByProfileId(1L)).thenReturn(List.of());
 		when(profileRepository.findChannelsByProfileId(1L)).thenReturn(List.of());
-		when(profileRepository.findModalitiesByProfileId(1L)).thenReturn(List.of());
 
 		AdminProfileDetailDto detail = service.getById(1L);
 
 		assertEquals(1L, detail.getId());
 		assertEquals("Ava", detail.getProfileName());
 		assertEquals("owner@test.com", detail.getAccountEmail());
-		assertEquals("COP", detail.getCurrency());
+		assertEquals(null, detail.getCurrency());
 	}
 
 	@Test
@@ -200,11 +199,8 @@ class AdminProfileServiceImplTest {
 		profile.setAccount(account);
 		profile.setProfileName("Ava");
 		profile.setGender(Gender.FEMALE);
-		profile.setAge(27);
-		profile.setCity("Medellín");
+		profile.setBirthDate(java.time.LocalDate.now().minusYears(27));
 		profile.setCountry("Colombia");
-		profile.setCurrency("COP");
-		profile.setBasicRate(BigDecimal.valueOf(250000));
 		profile.setStatus(status);
 		profile.setVerificationStatus(VerificationStatus.VERIFIED);
 		profile.setCompletedAt(status == ProfileStatus.DRAFT ? null : Instant.parse("2026-01-01T00:00:00Z"));

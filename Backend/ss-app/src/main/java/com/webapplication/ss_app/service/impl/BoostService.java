@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.webapplication.ss_app.dtos.response.BoostDto;
 import com.webapplication.ss_app.entity.AccountCredit;
+import com.webapplication.ss_app.entity.Ad;
 import com.webapplication.ss_app.entity.CreditTransaction;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.ProfileBoost;
@@ -16,6 +17,7 @@ import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.repositories.interfaz.AccountCreditRepository;
+import com.webapplication.ss_app.repositories.interfaz.AdRepository;
 import com.webapplication.ss_app.repositories.interfaz.CreditTransactionRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileBoostRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
@@ -34,6 +36,8 @@ public class BoostService {
 	private final UserRepository userRepository;
 
 	private final ProfileRepository profileRepository;
+
+	private final AdRepository adRepository;
 
 	private final AccountCreditRepository creditRepository;
 
@@ -73,12 +77,19 @@ public class BoostService {
 		transactionRepository.save(transaction);
 
 		Instant now = Instant.now();
-		Instant base = profile.getFeaturedUntil() != null && profile.getFeaturedUntil().isAfter(now)
-				? profile.getFeaturedUntil()
-				: now;
+		List<Ad> ads = adRepository.findByProfile_IdOrderByUpdatedAtDesc(profileId);
+		Instant base = ads.stream().map(Ad::getFeaturedUntil)
+				.filter(value -> value != null && value.isAfter(now))
+				.max(Instant::compareTo).orElse(now);
 		Instant endsAt = base.plus(days, ChronoUnit.DAYS);
-		profile.setFeaturedUntil(endsAt);
-		profileRepository.save(profile);
+		for (Ad ad : ads) {
+			ad.setFeaturedUntil(endsAt);
+		}
+		if (!ads.isEmpty()) {
+			adRepository.saveAll(ads);
+		} else {
+			throw new ResourceNotFoundException("Profile has no ads: " + profileId);
+		}
 
 		ProfileBoost boost = new ProfileBoost();
 		boost.setProfileId(profileId);

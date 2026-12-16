@@ -26,6 +26,9 @@ public class ProfileContactEvent {
 	@Column(name = "profile_id", nullable = false)
 	private Long profileId;
 
+	@Column(name = "ad_id")
+	private Long adId;
+
 	@Column(name = "event_type", nullable = false, length = 20)
 	private String eventType;
 

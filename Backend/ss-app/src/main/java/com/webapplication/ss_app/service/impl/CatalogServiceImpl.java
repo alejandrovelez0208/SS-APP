@@ -18,6 +18,7 @@ import com.webapplication.ss_app.entity.Catalog;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.exception.CatalogAlreadyExistsException;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
+import com.webapplication.ss_app.repositories.interfaz.AdRepository;
 import com.webapplication.ss_app.repositories.interfaz.CatalogRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.service.interfaz.CatalogService;
@@ -33,6 +34,8 @@ public class CatalogServiceImpl implements CatalogService {
 	private final CatalogRepository catalogRepository;
 
 	private final ProfileRepository profileRepository;
+
+	private final AdRepository adRepository;
 
 	@Override
 	@Transactional
@@ -120,9 +123,8 @@ public class CatalogServiceImpl implements CatalogService {
 	}
 
 	private boolean isCatalogInUse(Long catalogId) {
-		return profileRepository.existsByServices_Id(catalogId)
-				|| profileRepository.existsByDepartures_Id(catalogId)
-				|| profileRepository.existsByChannels_Id(catalogId)
-				|| profileRepository.existsByModalities_Id(catalogId);
+		return adRepository.existsByServices_Id(catalogId)
+				|| adRepository.existsByModalities_Id(catalogId)
+				|| profileRepository.existsByChannels_Id(catalogId);
 	}
 }

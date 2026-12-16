@@ -1,5 +1,5 @@
 <div class="escort-profile-step" [formGroup]="escortProfileform">
-  @if (currentStep === 0 || currentStep === 1) {
+  @if (currentStep <= 1) {
     <app-credentials-step
       [form]="escortProfileform"
       [stepIndex]="currentStep"
@@ -9,80 +9,47 @@
     />
   }
 
-  @if (currentStep > 1) {
+  @if (currentStep === 2) {
     <div class="title">
-      <span class="main-title">Complete your profile</span>
+      <span class="main-title">Tus datos</span>
 
       <div class="divider">
         <div class="line"></div>
       </div>
     </div>
-  }
 
-  @if (currentStep === 2) {
-    <app-basics-step [form]="escortProfileform" />
-    <app-step-actions
-      [nextDisabled]="!areGenderAndNameCompanionValid"
-      (back)="back()"
-      (next)="continue()"
-    />
-  }
+    <p class="signup-hint">
+      Solo necesitamos tu alias público y tu fecha de nacimiento. El resto de tu perfil lo
+      completas después desde el panel.
+    </p>
 
-  @if (currentStep === 3) {
-    <app-physical-step
-      [form]="escortProfileform"
-      [filteredNationalities]="filteredNationalities"
-      [baseCity]="baseCity"
-    />
-    <app-step-actions
-      [nextDisabled]="!areOrientationAndNationalityValid"
-      (back)="back()"
-      (next)="continue()"
-    />
-  }
+    <mat-form-field appearance="outline" class="field">
+      <mat-label>Nombre público (alias)</mat-label>
+      <input matInput formControlName="nameCompanion" autocomplete="nickname" maxlength="70" />
+      <mat-icon matPrefix>person</mat-icon>
 
-  @if (currentStep === 4) {
-    <app-contact-step
-      [form]="escortProfileform"
-      [internationalCodes]="internacionalCodePhone"
-      [serviceModalities]="serviceModality"
-    />
-    <app-step-actions
-      [nextDisabled]="!areGenderAndNameCompanionValid"
-      (back)="back()"
-      (next)="continue()"
-    />
-  }
+      @if (escortProfileform.get('nameCompanion')?.hasError('required')) {
+        <mat-error>El nombre público es obligatorio</mat-error>
+      }
+    </mat-form-field>
 
-  @if (currentStep === 5) {
-    <app-services-step [form]="escortProfileform" [channels]="channelsCommunication" />
-    <app-step-actions
-      [nextDisabled]="!areGenderAndNameCompanionValid"
-      (back)="back()"
-      (next)="continue()"
-    />
-  }
+    <mat-form-field appearance="outline" class="field">
+      <mat-label>Fecha de nacimiento (privada)</mat-label>
+      <input matInput type="date" formControlName="birthDate" />
+      <mat-icon matPrefix>cake</mat-icon>
+      <mat-hint>Se usa para calcular tu edad pública (18+). Nunca se muestra.</mat-hint>
 
-  @if (currentStep === 6) {
-    <app-departures-step [form]="escortProfileform" [departures]="departures" />
-    <app-step-actions
-      [nextDisabled]="!areGenderAndNameCompanionValid"
-      (back)="back()"
-      (next)="continue()"
-    />
-  }
+      @if (escortProfileform.get('birthDate')?.hasError('required')) {
+        <mat-error>La fecha de nacimiento es obligatoria</mat-error>
+      }
+      @if (escortProfileform.get('birthDate')?.hasError('underage')) {
+        <mat-error>Debes ser mayor de edad (18+) para registrarte</mat-error>
+      }
+    </mat-form-field>
 
-  @if (currentStep === 7) {
-    <app-photos-step
-      [photos]="photos()"
-      [minPhotos]="minPhotos"
-      [maxPhotos]="maxPhotos"
-      (photoAdded)="addPhoto($event)"
-      (photoRemoved)="removePhoto($event)"
-    />
     <app-step-actions
-      nextLabel="COMPLETE REGISTRATION"
-      [nextDisabled]="!hasRequiredPhotos"
+      nextLabel="CREAR CUENTA"
+      [nextDisabled]="!personDataValid || finishing()"
       (back)="back()"
       (next)="continue()"
     />

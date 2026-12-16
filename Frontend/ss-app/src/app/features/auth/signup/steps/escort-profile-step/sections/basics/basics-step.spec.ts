@@ -16,7 +16,7 @@ describe('BasicsStep', () => {
     component.form = new FormGroup({
       nameCompanion: new FormControl(''),
       gender: new FormControl(''),
-      age: new FormControl(18),
+      birthDate: new FormControl('2000-01-01'),
       hairColor: new FormControl(''),
     });
     await fixture.whenStable();

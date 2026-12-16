@@ -39,3 +39,35 @@
     flex-direction: column;
     align-content: center;
 }
+
+.signup-hint {
+    margin: 0 0 18px;
+    color: #b5b5b5;
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.field {
+    width: 100%;
+    padding: 5px;
+}
+
+.field .mat-mdc-input-element {
+    color: #fff;
+}
+
+.field input[type='date'] {
+    color-scheme: dark;
+}
+
+/* Fondo oscuro consistente para los campos de este paso (evita el gris
+   por defecto de Material sobre la pagina oscura). */
+:host ::ng-deep .escort-profile-step .mdc-text-field--outlined {
+    background-color: rgba(255, 255, 255, 0.04);
+    border-radius: 8px;
+}
+
+:host ::ng-deep .escort-profile-step .mat-mdc-form-field-focus-overlay {
+    background-color: transparent;
+}

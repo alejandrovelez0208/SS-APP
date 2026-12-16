@@ -239,6 +239,14 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     return name.charAt(0).toUpperCase();
   }
 
+  zoneLabel(value: string | null | undefined): string {
+    return (value || '')
+      .split('-')
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
+  }
+
   share(event: Event, profile: PublicProfileSummary): void {
     event.preventDefault();
     event.stopPropagation();

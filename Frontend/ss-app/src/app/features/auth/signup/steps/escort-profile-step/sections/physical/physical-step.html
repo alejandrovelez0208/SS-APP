@@ -47,23 +47,4 @@
       <mat-error>Select a country from the list</mat-error>
     }
   </mat-form-field>
-
-  <mat-form-field appearance="outline" class="field-city">
-    <mat-label>Base City</mat-label>
-    <input matInput [matAutocomplete]="autoCity" formControlName="baseCity" />
-    <mat-icon matPrefix>location_city</mat-icon>
-    <mat-autocomplete #autoCity="matAutocomplete">
-      @for (city of baseCity; track city.id) {
-        <mat-option [value]="city.name">{{ city.name }}</mat-option>
-      }
-    </mat-autocomplete>
-
-    @if (form.get('baseCity')?.hasError('required')) {
-      <mat-error>Base city is required</mat-error>
-    }
-    @if (form.get('baseCity')?.hasError('invalidCity')) {
-      <mat-error>Select a city from the list</mat-error>
-    }
-    <mat-hint>Select the city where you operate.</mat-hint>
-  </mat-form-field>
 </div>

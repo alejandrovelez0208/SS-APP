@@ -6,10 +6,10 @@ import { CompletionResult } from '../../constants/completion-weights';
   selector: 'app-completion-card',
   imports: [MatIconModule],
   template: `
-    <section class="completion" aria-label="Profile completion">
+    <section class="completion" [attr.aria-label]="eyebrow()">
       <div class="completion-head">
         <div>
-          <p class="eyebrow">Profile completion</p>
+          <p class="eyebrow">{{ eyebrow() }}</p>
           <strong class="percent">{{ completion().percent }}%</strong>
         </div>
         <mat-icon class="icon">insights</mat-icon>
@@ -23,12 +23,12 @@ import { CompletionResult } from '../../constants/completion-weights';
       @if (completion().nextStep; as next) {
       <p class="next-step">
         <mat-icon>arrow_circle_right</mat-icon>
-        Next step: {{ next.hint }}
+        Siguiente paso: {{ next.hint }}
       </p>
       } @else {
       <p class="next-step done">
         <mat-icon>verified</mat-icon>
-        Your profile is complete.
+        {{ doneMessage() }}
       </p>
       }
 
@@ -58,6 +58,13 @@ import { CompletionResult } from '../../constants/completion-weights';
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
+        gap: 12px;
+      }
+
+      .completion-head > div {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
 
       .eyebrow {
@@ -65,13 +72,16 @@ import { CompletionResult } from '../../constants/completion-weights';
         color: var(--gray);
         font: 600 11px 'Inter', sans-serif;
         letter-spacing: 0.08em;
+        line-height: 1.3;
         text-transform: uppercase;
       }
 
       .percent {
+        display: block;
         font-family: 'Cormorant Garamond', serif;
         font-size: 34px;
         font-weight: 700;
+        line-height: 1;
       }
 
       .icon {
@@ -153,4 +163,6 @@ import { CompletionResult } from '../../constants/completion-weights';
 })
 export class CompletionCard {
   readonly completion = input.required<CompletionResult>();
+  readonly eyebrow = input('Completitud del anuncio');
+  readonly doneMessage = input('Tu anuncio está completo.');
 }

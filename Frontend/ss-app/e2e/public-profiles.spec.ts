@@ -8,8 +8,8 @@ import {
 test.describe('CatÃ¡logo pÃºblico', () => {
   test('lista los perfiles pÃºblicos y permite abrir el detalle', async ({ page }) => {
     await mockApiFallback(page);
-    await page.route('**/api/public/profiles?**', (route) => json(route, publicProfilePage));
-    await page.route('**/api/public/profiles/1', (route) =>
+    await page.route('**/api/public/ads?**', (route) => json(route, publicProfilePage));
+    await page.route('**/api/public/ads/by-profile/1', (route) =>
       json(route, {
         id: 1,
         profileName: 'E2E Ava',
@@ -51,4 +51,5 @@ test.describe('CatÃ¡logo pÃºblico', () => {
     await expect(page.getByText('Long bio for E2E.')).toBeVisible();
   });
 });
+
 

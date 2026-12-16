@@ -87,6 +87,9 @@ class IdentityVerificationServiceImplTest {
 	@Mock
 	private FunnelService funnelService;
 
+	@Mock
+	private AdService adService;
+
 	private IdentityVerificationServiceImpl service;
 
 	private User user;
@@ -97,7 +100,7 @@ class IdentityVerificationServiceImplTest {
 	void setUp() {
 		service = new IdentityVerificationServiceImpl(userRepository, profileRepository, accountRepository,
 				identityRepository, requestRepository, consentRepository, storage, moderationAuditService,
-				new VerificationRoutingService(), appealRepository, funnelService);
+				new VerificationRoutingService(), appealRepository, funnelService, adService);
 		org.springframework.test.util.ReflectionTestUtils.setField(service, "documentsEnabled", true);
 
 		account = new Account();

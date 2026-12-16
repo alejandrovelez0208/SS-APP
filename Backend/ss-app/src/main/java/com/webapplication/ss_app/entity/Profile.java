@@ -1,8 +1,7 @@
 package com.webapplication.ss_app.entity;
 
-import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -34,6 +33,10 @@ import jakarta.persistence.Table;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+/**
+ * Perfil = "quien es": identidad, datos fisicos por defecto, contacto,
+ * libreria de fotos y verificacion. Los datos del anuncio viven en {@link Ad}.
+ */
 @Data
 @Entity
 @Table(name = "profile")
@@ -55,8 +58,14 @@ public class Profile {
 	@Column(length = 20)
 	private Gender gender;
 
-	private Integer age;
+	/** RF-39: fecha privada; nunca se expone en la API publica. */
+	@Column(name = "birth_date")
+	private LocalDate birthDate;
 
+	@Column(name = "birth_date_estimated", nullable = false)
+	private boolean birthDateEstimated = false;
+
+	// Datos fisicos por defecto reutilizables por los anuncios (RF-38)
 	private String hairColor;
 
 	private Integer heightCm;
@@ -67,46 +76,29 @@ public class Profile {
 	@Column(length = 20)
 	private Orientation orientation;
 
-	private String country;
+	@Column(name = "bust_cm")
+	private Integer bustCm;
 
-	private String city = "Medellín";
+	@Column(name = "waist_cm")
+	private Integer waistCm;
+
+	@Column(name = "hips_cm")
+	private Integer hipsCm;
+
+	private String country;
 
 	@Column(name = "phone_country_code", length = 10)
 	private String phoneCountryCode;
 
-	@Column(name = "available_all_day", nullable = false)
-	private boolean availableAllDay = false;
-
-	@Column(name = "schedule_from")
-	private LocalTime scheduleFrom;
-
-	@Column(name = "schedule_to")
-	private LocalTime scheduleTo;
-
 	@Column(length = 255)
 	private String website;
 
-	@Column(name = "basic_rate", precision = 12, scale = 2)
-	private BigDecimal basicRate;
-
-	@Column(length = 3, nullable = false)
-	private String currency = "COP";
-
-	@ManyToMany(fetch = FetchType.LAZY)
-	@JoinTable(name = "profile_services", joinColumns = @JoinColumn(name = "profile_id"), inverseJoinColumns = @JoinColumn(name = "catalog_id"))
-	private Set<Catalog> services = new HashSet<>();
-
-	@ManyToMany(fetch = FetchType.LAZY)
-	@JoinTable(name = "profile_departures", joinColumns = @JoinColumn(name = "profile_id"), inverseJoinColumns = @JoinColumn(name = "catalog_id"))
-	private Set<Catalog> departures = new HashSet<>();
+	@Column(length = 30)
+	private String phoneNumber;
 
 	@ManyToMany(fetch = FetchType.LAZY)
 	@JoinTable(name = "profile_channels", joinColumns = @JoinColumn(name = "profile_id"), inverseJoinColumns = @JoinColumn(name = "catalog_id"))
 	private Set<Catalog> channels = new HashSet<>();
-
-	@ManyToMany(fetch = FetchType.LAZY)
-	@JoinTable(name = "profile_modalities", joinColumns = @JoinColumn(name = "profile_id"), inverseJoinColumns = @JoinColumn(name = "catalog_id"))
-	private Set<Catalog> modalities = new HashSet<>();
 
 	@OneToMany(mappedBy = "profile", cascade = CascadeType.ALL, orphanRemoval = true)
 	@OrderBy("sortOrder ASC")
@@ -120,57 +112,18 @@ public class Profile {
 	@Column(name = "verification_status", nullable = false, length = 20)
 	private VerificationStatus verificationStatus = VerificationStatus.PENDING;
 
-	/**
-	 * Persona verificada que aparece en el perfil. El perfil le pertenece a ella;
-	 * la cuenta solo lo administra.
-	 */
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "owner_identity_id")
 	private VerifiedIdentity ownerIdentity;
 
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
+
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
-	@Column(length = 30)
-	private String phoneNumber;
-
 	@Column(name = "completed_at")
 	private Instant completedAt;
-
-	@Column(length = 80)
-	private String headline;
-
-	@Column(name = "headline_en", length = 80)
-	private String headlineEn;
-
-	@Column(name = "about_short_en", length = 280)
-	private String aboutShortEn;
-
-	@Column(name = "about_short", length = 280)
-	private String aboutShort;
-
-	@Column(name = "about_long", length = 1500)
-	private String aboutLong;
-
-	@Column(name = "bust_cm")
-	private Integer bustCm;
-
-	@Column(name = "waist_cm")
-	private Integer waistCm;
-
-	@Column(name = "hips_cm")
-	private Integer hipsCm;
-
-	@Column(name = "profile_slug", unique = true, length = 180)
-	private String profileSlug;
-
-	@Column(name = "zone_slug", length = 80)
-	private String zoneSlug;
-
-	@Column(name = "featured_until")
-	private Instant featuredUntil;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "verification_level", nullable = false, length = 30)
@@ -184,22 +137,6 @@ public class Profile {
 
 	@Column(name = "identity_verified_at")
 	private Instant identityVerifiedAt;
-
-	@Column(name = "ad_title", length = 70)
-	private String adTitle;
-
-	@Column(name = "ad_slug", unique = true, length = 180)
-	private String adSlug;
-
-	@Enumerated(EnumType.STRING)
-	@Column(name = "ad_status", nullable = false, length = 20)
-	private com.webapplication.ss_app.dtos.enums.AdStatus adStatus = com.webapplication.ss_app.dtos.enums.AdStatus.DRAFT;
-
-	@Column(name = "ad_published_at")
-	private Instant adPublishedAt;
-
-	@Column(name = "available_now_until")
-	private Instant availableNowUntil;
 
 	@PrePersist
 	void onCreate() {

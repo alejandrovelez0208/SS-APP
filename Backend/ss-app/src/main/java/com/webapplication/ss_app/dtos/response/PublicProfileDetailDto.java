@@ -18,6 +18,7 @@ public class PublicProfileDetailDto implements Serializable {
 	private static final long serialVersionUID = 1L;
 
 	private Long id;
+	private Long adId;
 	private String profileName;
 	private String adTitle;
 	private String slug;

@@ -22,7 +22,8 @@ export class AccountMapper {
         user.accountType === 'AGENCY' ? AccountType.AGENCY : AccountType.INDEPENDENT,
       userName: user.fullName,
       email: user.email,
-      maxProfiles: user.accountType === 'AGENCY' ? 10 : 1,
+      // El limite real se carga desde la suscripcion (tabla plan) en ProfileStateService.
+      maxProfiles: 0,
       verificationStatus: profiles[0]?.verificationStatus ?? VerificationStatus.PENDING,
       profiles,
     };
@@ -34,48 +35,25 @@ export class AccountMapper {
       accountId: 'me',
       isPrimary,
 
-      // Identity
       profileName: dto.profileName,
-      adTitle: dto.adTitle ?? dto.headline ?? dto.profileName,
-      adSlug: dto.adSlug ?? '',
-      adStatus: (dto.adStatus as Profile['adStatus']) ?? 'DRAFT',
-      adPublishedAt: dto.adPublishedAt ?? null,
-      availableNowUntil: dto.availableNowUntil ?? null,
       gender: dto.gender as Gender,
       age: dto.age,
+      birthDate: dto.birthDate ?? '',
+      birthDateEstimated: dto.birthDateEstimated === true,
       country: dto.country ?? '',
-      city: dto.city ?? '',
-      zoneSlug: dto.zoneSlug ?? '',
-      hairColor: dto.hairColor ?? '',
 
-      // Physical
+      hairColor: dto.hairColor ?? '',
       heightCm: dto.heightCm ?? 0,
       weightKg: dto.weightKg ?? 0,
       orientation: (dto.orientation ?? 'OTHER') as Orientation,
-
-      // Recommended (no existen aún en el backend)
-      headline: dto.headline ?? '',
-      headlineEn: dto.headlineEn ?? '',
-      aboutShort: dto.aboutShort ?? '',
-      aboutShortEn: dto.aboutShortEn ?? '',
-      aboutLong: dto.aboutLong ?? '',
       bustCm: dto.bustCm ?? null,
       waistCm: dto.waistCm ?? null,
       hipsCm: dto.hipsCm ?? null,
 
-      // Operations
       phoneCountryCode: dto.phoneCountryCode ?? '',
       phoneNumber: dto.phoneNumber ?? '',
-      channelIds: dto.channelIds ?? [],
-      modalityIds: dto.modalityIds ?? [],
       website: dto.website ?? '',
-      serviceIds: dto.serviceIds ?? [],
-      departureIds: dto.departureIds ?? [],
-      basicRate: dto.basicRate ?? 0,
-      currency: 'COP',
-      availableAllDay: dto.availableAllDay,
-      scheduleFrom: this.toTime(dto.scheduleFrom),
-      scheduleTo: this.toTime(dto.scheduleTo),
+      channelIds: dto.channelIds ?? [],
 
       photos: (dto.photos ?? []).map((photo) => ({
         id: String(photo.id),
@@ -90,12 +68,5 @@ export class AccountMapper {
       verificationStatus: dto.verificationStatus as VerificationStatus,
       updatedAt: dto.updatedAt ?? new Date().toISOString(),
     };
-  }
-
-  /**
-   * El backend serializa LocalTime como "HH:mm:ss"; los inputs usan "HH:mm".
-   */
-  private static toTime(value: string | null): string {
-    return value ? value.slice(0, 5) : '00:00';
   }
 }

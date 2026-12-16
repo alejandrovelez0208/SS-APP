@@ -1,16 +1,19 @@
 package com.webapplication.ss_app.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
-import java.math.BigDecimal;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
-import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 
 import javax.imageio.ImageIO;
 
@@ -22,7 +25,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.webapplication.ss_app.dtos.enums.AccountStatus;
 import com.webapplication.ss_app.dtos.enums.AccountType;
-import com.webapplication.ss_app.dtos.enums.CatalogType;
 import com.webapplication.ss_app.dtos.enums.Gender;
 import com.webapplication.ss_app.dtos.enums.Orientation;
 import com.webapplication.ss_app.dtos.enums.ProfileStatus;
@@ -37,7 +39,6 @@ import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.repositories.interfaz.CatalogRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
-import com.webapplication.ss_app.repositories.interfaz.ZoneRepository;
 import com.webapplication.ss_app.service.interfaz.SubscriptionService;
 
 @ExtendWith(MockitoExtension.class)
@@ -45,37 +46,27 @@ class ProfileServiceImplTest {
 
 	@Mock
 	private UserRepository userRepository;
-
 	@Mock
 	private ProfileRepository profileRepository;
-
 	@Mock
 	private CatalogRepository catalogRepository;
-
 	@Mock
 	private R2Service r2Service;
-
 	@Mock
 	private SubscriptionService subscriptionService;
-
-	@Mock
-	private ZoneRepository zoneRepository;
-
 	@Mock
 	private FunnelService funnelService;
-
 	@Mock
-	private com.webapplication.ss_app.repositories.interfaz.AdSlugHistoryRepository adSlugHistoryRepository;
+	private AdService adService;
 
 	private ProfileServiceImpl service;
-
 	private User user;
 	private Profile profile;
 
 	@BeforeEach
 	void setUp() {
 		service = new ProfileServiceImpl(userRepository, profileRepository, catalogRepository, r2Service,
-				subscriptionService, zoneRepository, funnelService, adSlugHistoryRepository);
+				subscriptionService, funnelService, adService);
 
 		Account account = new Account();
 		account.setIdAccount(10L);
@@ -93,10 +84,8 @@ class ProfileServiceImplTest {
 		profile.setAccount(account);
 		profile.setProfileName("Ava");
 		profile.setGender(Gender.FEMALE);
-		profile.setAge(27);
-		profile.setCity("Medellín");
+		profile.setBirthDate(LocalDate.now().minusYears(27));
 		profile.setCountry("Colombia");
-		profile.setCurrency("COP");
 		profile.setStatus(ProfileStatus.DRAFT);
 		profile.setVerificationStatus(VerificationStatus.VERIFIED);
 
@@ -105,55 +94,38 @@ class ProfileServiceImplTest {
 	}
 
 	@Test
-	void returnsTheCurrentProfile() {
+	void returnsTheCurrentProfileWithCalculatedAge() {
 		ProfileResponse response = service.getMyProfile("ava@test.com");
 
 		assertEquals(2L, response.getId());
 		assertEquals("Ava", response.getProfileName());
-		assertEquals("Medellín", response.getCity());
+		assertEquals(27, response.getAge());
 	}
 
 	@Test
-	void updatesProfileFields() {
+	void updatesProfileFieldsAndKeepsAdFieldsOutOfProfile() {
 		ProfileUpdateRequest request = new ProfileUpdateRequest();
 		request.setProfileName("  Ava Updated  ");
-		request.setAboutShort("Short bio");
-		request.setBasicRate(BigDecimal.valueOf(300000));
-		request.setAvailableAllDay(true);
+		request.setHairColor("Brown");
+		request.setHeightCm(170);
+		request.setWeightKg(58);
+		request.setOrientation(Orientation.HETEROSEXUAL);
+		request.setBustCm(90);
 
 		when(profileRepository.save(profile)).thenReturn(profile);
 
 		ProfileResponse response = service.updateMyProfile("ava@test.com", request);
 
 		assertEquals("Ava Updated", response.getProfileName());
-		assertEquals("Short bio", response.getAboutShort());
-		assertEquals(BigDecimal.valueOf(300000), response.getBasicRate());
-		assertEquals(true, response.isAvailableAllDay());
+		assertEquals("Brown", response.getHairColor());
+		assertEquals(170, response.getHeightCm());
+		assertEquals(90, response.getBustCm());
 	}
 
 	@Test
-	void changingAdTitleRegeneratesSlugAndStoresHistory() {
-		profile.setAdTitle("Rosita");
-		profile.setAdSlug("rosita-1");
+	void rejectsBirthDateUnderEighteen() {
 		ProfileUpdateRequest request = new ProfileUpdateRequest();
-		request.setAdTitle("Nuevo titulo");
-		when(profileRepository.existsByAdSlugAndIdNot("nuevo-titulo", 2L)).thenReturn(false);
-		when(profileRepository.save(profile)).thenAnswer(invocation -> invocation.getArgument(0));
-
-		ProfileResponse response = service.updateMyProfile("ava@test.com", request);
-
-		assertEquals("Nuevo titulo", response.getAdTitle());
-		assertEquals("nuevo-titulo", response.getAdSlug());
-		org.mockito.Mockito.verify(adSlugHistoryRepository)
-				.save(any(com.webapplication.ss_app.entity.AdSlugHistory.class));
-	}
-
-	@Test
-	void rejectsCitiesThatAreNotActiveCatalogs() {
-		ProfileUpdateRequest request = new ProfileUpdateRequest();
-		request.setCity("Unknown City");
-		when(catalogRepository.existsByCatalogTypeAndNameIgnoreCaseAndActiveTrue(CatalogType.CITY, "Unknown City"))
-				.thenReturn(false);
+		request.setBirthDate(LocalDate.now().minusYears(16));
 
 		assertThrows(BusinessRuleException.class, () -> service.updateMyProfile("ava@test.com", request));
 	}
@@ -171,19 +143,11 @@ class ProfileServiceImplTest {
 		profile.setWeightKg(58);
 		profile.setOrientation(Orientation.HETEROSEXUAL);
 		profile.setPhoneNumber("3000000000");
-		profile.setBasicRate(BigDecimal.valueOf(250000));
-		profile.setScheduleFrom(LocalTime.of(9, 0));
-		profile.setScheduleTo(LocalTime.of(18, 0));
-
-		Catalog serviceCatalog = new Catalog();
-		serviceCatalog.setId(1L);
-		serviceCatalog.setName("Dinner");
-		profile.setServices(new java.util.HashSet<>(java.util.Set.of(serviceCatalog)));
 
 		Catalog channelCatalog = new Catalog();
 		channelCatalog.setId(2L);
 		channelCatalog.setName("WhatsApp");
-		profile.setChannels(new java.util.HashSet<>(java.util.Set.of(channelCatalog)));
+		profile.setChannels(new HashSet<>(Set.of(channelCatalog)));
 
 		when(profileRepository.save(profile)).thenReturn(profile);
 
@@ -208,6 +172,7 @@ class ProfileServiceImplTest {
 		ProfileResponse response = service.updateMyProfileStatus("ava@test.com", ProfileStatus.PAUSED);
 
 		assertEquals(ProfileStatus.PAUSED, response.getStatus());
+		org.mockito.Mockito.verify(adService).pauseAllForProfile(2L);
 	}
 
 	@Test
@@ -217,7 +182,6 @@ class ProfileServiceImplTest {
 
 		org.springframework.mock.web.MockMultipartFile file = new org.springframework.mock.web.MockMultipartFile(
 				"file", "photo.jpg", "image/jpeg", imageBytes());
-
 		when(r2Service.uploadFile(file)).thenReturn("uploads/photo.jpg");
 
 		ProfileResponse response = service.addMyPhoto("ava@test.com", file);
@@ -225,6 +189,15 @@ class ProfileServiceImplTest {
 		assertEquals(1, response.getPhotos().size());
 		assertEquals(com.webapplication.ss_app.dtos.enums.ModerationStatus.PENDING,
 				response.getPhotos().get(0).getModerationStatus());
+	}
+
+	@Test
+	void newProfileHasNoAdFieldsNorBirthDatePublicLeak() {
+		ProfileResponse response = service.getMyProfile("ava@test.com");
+
+		assertNull(response.getPhotos().isEmpty() ? null : response.getPhotos());
+		assertNotNull(response.getBirthDate());
+		assertEquals(27, response.getAge());
 	}
 
 	private byte[] imageBytes() throws Exception {

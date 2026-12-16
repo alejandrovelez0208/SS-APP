@@ -2,10 +2,10 @@ package com.webapplication.ss_app.dtos.enums;
 
 public enum PlanCode {
 
-	INDEPENDENT_START("Independent Start", 39_000, 1, 0),
-	INDEPENDENT_PRO("Independent Pro", 69_000, 1, 2),
-	AGENCY_3("Agency 3", 129_000, 3, 0),
-	AGENCY_8("Agency 8", 229_000, 8, 4);
+	INDEPENDENT_START("Free", 0, 3, 0),
+	INDEPENDENT_PRO("Pro", 69_000, 3, 2),
+	AGENCY_3("Agency 3", 149_000, 6, 4),
+	AGENCY_8("Agency 8", 299_000, 12, 12);
 
 	private final String displayName;
 	private final long monthlyPriceCop;

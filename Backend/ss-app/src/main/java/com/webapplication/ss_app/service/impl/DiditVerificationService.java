@@ -61,6 +61,8 @@ public class DiditVerificationService {
 
 	private final FunnelService funnelService;
 
+	private final AdService adService;
+
 	private final ObjectMapper objectMapper = new ObjectMapper();
 
 	@Value("${app.frontend.url:http://localhost:4200}")
@@ -375,6 +377,7 @@ public class DiditVerificationService {
 				profile.setVerificationLevel(
 						com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.NONE);
 				profileRepository.save(profile);
+				adService.pauseAllForProfile(profile.getId());
 			}
 		}
 	}

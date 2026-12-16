@@ -54,6 +54,8 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 
 	private final ModerationAuditService moderationAuditService;
 
+	private final AdService adService;
+
 	@Override
 	@Transactional(readOnly = true)
 	public List<AdminProfileSummaryDto> getAllProfiles(String search, AccountType accountType, ProfileStatus status,
@@ -147,15 +149,12 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 		Profile profile = profileRepository.findByIdWithAccountAndPhotos(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Profile not found: " + id));
 
-		List<Catalog> services = profileRepository.findServicesByProfileId(id);
-		List<Catalog> departures = profileRepository.findDeparturesByProfileId(id);
 		List<Catalog> channels = profileRepository.findChannelsByProfileId(id);
-		List<Catalog> modalities = profileRepository.findModalitiesByProfileId(id);
 
 		int photosCount = profile.getPhotos() == null ? 0 : profile.getPhotos().size();
 
 		AdminProfileDetailDto dto = new AdminProfileDetailDto();
-		fillSummaryFields(dto, profile, photosCount, services.size(), channels.size());
+		fillSummaryFields(dto, profile, photosCount, 0, channels.size());
 
 		dto.setHairColor(profile.getHairColor());
 		dto.setHeightCm(profile.getHeightCm());
@@ -164,15 +163,15 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 		dto.setPhoneCountryCode(profile.getPhoneCountryCode());
 		dto.setPhoneNumber(profile.getPhoneNumber());
 		dto.setWebsite(profile.getWebsite());
-		dto.setBasicRate(profile.getBasicRate());
-		dto.setCurrency(profile.getCurrency());
-		dto.setAvailableAllDay(profile.isAvailableAllDay());
-		dto.setScheduleFrom(profile.getScheduleFrom());
-		dto.setScheduleTo(profile.getScheduleTo());
-		dto.setServices(namesOf(services));
-		dto.setDepartures(namesOf(departures));
+		dto.setBasicRate(null);
+		dto.setCurrency(null);
+		dto.setAvailableAllDay(false);
+		dto.setScheduleFrom(null);
+		dto.setScheduleTo(null);
+		dto.setServices(List.of());
+		dto.setDepartures(List.of());
 		dto.setChannels(namesOf(channels));
-		dto.setModalities(namesOf(modalities));
+		dto.setModalities(List.of());
 		dto.setPhotos(profile.getPhotos() == null ? List.of()
 				: profile.getPhotos().stream().map(this::toPhotoDto).toList());
 
@@ -199,6 +198,9 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 
 		profile.setStatus(status);
 		profileRepository.save(profile);
+		if (status == ProfileStatus.PAUSED || status == ProfileStatus.INACTIVE) {
+			adService.pauseAllForProfile(id);
+		}
 
 		statusAuditRepository.save(ProfileStatusAudit.builder()
 				.profile(profile)
@@ -386,10 +388,10 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 
 		dto.setId(profile.getId());
 		dto.setProfileName(profile.getProfileName());
-		dto.setHeadline(profile.getHeadline());
+		dto.setHeadline(null);
 		dto.setGender(profile.getGender());
-		dto.setAge(profile.getAge());
-		dto.setCity(profile.getCity());
+		dto.setAge(com.webapplication.ss_app.util.AgeCalculator.age(profile.getBirthDate()));
+		dto.setCity(null);
 		dto.setCountry(profile.getCountry());
 		dto.setStatus(profile.getStatus());
 		dto.setVerificationStatus(profile.getVerificationStatus());
@@ -427,43 +429,24 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 	}
 
 	private int calculateCompletion(Profile profile, int photosCount, long servicesCount, long channelsCount) {
+		// RF-37: la completitud publica vive en el anuncio; aqui se muestra el
+		// estado de los datos de la persona para el panel admin.
 		int percent = 0;
-
 		if (isNotBlank(profile.getProfileName())
 				&& profile.getGender() != null
-				&& profile.getAge() != null
-				&& profile.getAge() >= 18
-				&& isNotBlank(profile.getCity())
+				&& com.webapplication.ss_app.util.AgeCalculator.isAdult(profile.getBirthDate())
 				&& isNotBlank(profile.getCountry())) {
-			percent += 20;
+			percent += 25;
 		}
-
 		if (photosCount >= 3) {
-			percent += 20;
+			percent += 25;
 		}
-
-		if (isNotBlank(profile.getAboutShort()) && isNotBlank(profile.getAboutLong())) {
-			percent += 15;
+		if (profile.getHeightCm() != null && profile.getWeightKg() != null && profile.getOrientation() != null) {
+			percent += 25;
 		}
-
-		if (profile.getBasicRate() != null
-				&& profile.getBasicRate().compareTo(BigDecimal.ZERO) > 0) {
-			percent += 15;
-		}
-
-		if (servicesCount >= 1) {
-			percent += 10;
-		}
-
-		if (profile.isAvailableAllDay()
-				|| (profile.getScheduleFrom() != null && profile.getScheduleTo() != null)) {
-			percent += 10;
-		}
-
 		if (isNotBlank(profile.getPhoneNumber()) && channelsCount >= 1) {
-			percent += 10;
+			percent += 25;
 		}
-
 		return percent;
 	}
 
