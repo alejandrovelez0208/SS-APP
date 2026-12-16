@@ -201,3 +201,93 @@
     width: 100%;
   }
 }
+
+.ad-selector {
+  margin-bottom: 14px;
+}
+
+.ad-selector .eyebrow {
+  margin: 0 0 8px;
+}
+
+.ad-selector-list {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.ad-selector-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 210px;
+  max-width: 260px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.ad-selector-card:hover {
+  border-color: rgba(224, 194, 127, 0.45);
+}
+
+.ad-selector-card.active {
+  border-color: var(--gold);
+  background: rgba(224, 194, 127, 0.1);
+}
+
+.selector-title {
+  padding-right: 68px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.selector-meta {
+  color: var(--gray);
+  font-size: 11px;
+}
+
+.selector-chip {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--gray);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.selector-chip.status-active {
+  background: rgba(111, 207, 151, 0.16);
+  color: #6fcf97;
+}
+
+.selector-chip.status-pending_review {
+  background: rgba(224, 194, 127, 0.16);
+  color: var(--gold);
+}
+
+.selector-chip.status-paused {
+  background: rgba(255, 193, 7, 0.16);
+  color: #ffc107;
+}
+
+.selector-chip.status-rejected {
+  background: rgba(235, 87, 87, 0.18);
+  color: #ff8a8a;
+}

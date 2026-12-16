@@ -1,8 +1,15 @@
-import { Routes } from '@angular/router';
+import { CanDeactivateFn, Routes } from '@angular/router';
 import { ProfileHttpRepository } from './data-access/profile-http.repository';
 import { ProfileRepository } from './data-access/profile.repository';
 import { ProfileStateService } from './data-access/profile-state.service';
 import { panelGuard } from './panel-guard';
+
+interface AdEditorLeave {
+  confirmLeave?: () => boolean | import('rxjs').Observable<boolean>;
+}
+
+const canLeaveAdEditor: CanDeactivateFn<AdEditorLeave> = (component) =>
+  component?.confirmLeave ? component.confirmLeave() : true;
 
 export const panelRoutes: Routes = [
   {
@@ -34,11 +41,13 @@ export const panelRoutes: Routes = [
       },
       {
         path: 'anuncios/new',
+        canDeactivate: [canLeaveAdEditor],
         loadComponent: () =>
           import('./pages/ad-editor/ad-editor').then((m) => m.PanelAdEditor),
       },
       {
         path: 'anuncios/:id/edit',
+        canDeactivate: [canLeaveAdEditor],
         loadComponent: () =>
           import('./pages/ad-editor/ad-editor').then((m) => m.PanelAdEditor),
       },

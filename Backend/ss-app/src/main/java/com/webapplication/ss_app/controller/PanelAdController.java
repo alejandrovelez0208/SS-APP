@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -133,6 +134,12 @@ public class PanelAdController {
 	@PostMapping("/{id:\\d+}/duplicate")
 	public ResponseEntity<AdResponseDto> duplicate(Authentication authentication, @PathVariable Long id) {
 		return ResponseEntity.ok(adService.duplicate(authentication.getName(), id));
+	}
+
+	@DeleteMapping("/{id:\\d+}")
+	public ResponseEntity<Void> delete(Authentication authentication, @PathVariable Long id) {
+		adService.delete(authentication.getName(), id);
+		return ResponseEntity.noContent().build();
 	}
 
 	@PostMapping("/{id:\\d+}/refresh-from-profile")

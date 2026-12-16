@@ -15,6 +15,31 @@
 </header>
 
 @if (profile(); as current) {
+  @if (showAdSelector()) {
+    <section class="ad-selector" aria-label="Elegir anuncio">
+      <p class="eyebrow">Tus anuncios ({{ availableAds().length }}) · elige cuál revisar</p>
+      <div class="ad-selector-list">
+        @for (ad of availableAds(); track ad.id) {
+          <button
+            type="button"
+            class="ad-selector-card"
+            [class.active]="isActiveAd(ad.id)"
+            [attr.aria-pressed]="isActiveAd(ad.id)"
+            (click)="selectAd(ad)"
+          >
+            <span class="selector-title">{{ ad.title }}</span>
+            <span class="selector-meta">
+              {{ ad.city || 'Sin ciudad' }} · {{ completionFor(ad) }}% completo
+            </span>
+            <span class="selector-chip" [class]="'status-' + ad.status.toLowerCase()">
+              {{ statusLabel(ad.status) }}
+            </span>
+          </button>
+        }
+      </div>
+    </section>
+  }
+
   @if (!adsLoading()) {
   <section class="visibility-banner" [class.visible]="visibility() === 'visible'">
     <mat-icon>{{ visibilityIcon() }}</mat-icon>

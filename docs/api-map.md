@@ -198,3 +198,29 @@ Base: `/api/public`
 - `AdService.update` ya no devuelve a PENDING_REVIEW un anuncio ACTIVE al editarlo si cumple auto-aprobacion: sigue ACTIVE (antes desaparecia del sitio al editarlo).
 - Anuncios atascados en PENDING_REVIEW pueden activarse volviendo a pulsar "Publicar": `publish` valida y pasa a ACTIVE si son auto-aprobables.
 - Pruebas: AdServiceTest (publicar verificado -> ACTIVE; PENDING_REVIEW atascado -> ACTIVE; editar ACTIVE sigue ACTIVE; rechazado corregido y reenviado -> ACTIVE).
+
+## UX asistente - ejemplos de descripcion y vista previa movil
+
+- Las plantillas "Plantilla 1/2/3" se reemplazaron por tarjetas descriptivas: "Atencion personalizada", "Cenas y eventos" y "Visitas con cita previa", con vista previa del texto.
+- Si la descripcion corta o larga ya tiene texto, aplicar un ejemplo pide confirmacion antes de reemplazarlo; si ambas estan vacias se aplica directo.
+- Tras aplicar un ejemplo se muestra aviso y boton "Deshacer" para restaurar la descripcion anterior. Editar manualmente limpia el estado del ejemplo.
+- La vista previa en vivo se mantiene durante todos los pasos; en movil el boton "Ver como visitante" quedo en la cabecera para abrir/cerrar la vista previa en cualquier paso.
+
+## UX multi-anuncio en el panel
+
+- Mis anuncios: resumen con contadores, filtros por estado (Todos, Publicados, En revision, Borradores, Pausados, Rechazados), completitud y siguiente paso por tarjeta, acciones segun estado (Continuar borrador/Corregir/Revisar/Editar, Publicar, Reanudar, Pausar, Duplicar).
+- Resumen (/panel/overview): selector de anuncios cuando hay mas de uno; la guia, completitud, estado y boton de edicion usan el anuncio seleccionado.
+- Editor: titulo con nombre del anuncio, indicador de guardado, autoguardado para anuncios no publicados y borrador local (localStorage) por anuncio.
+- Para anuncios ACTIVE, avanzar pasos no guarda en servidor; al guardar se pide confirmacion porque el anuncio pasa a PENDING_REVIEW y deja de ser visible. Salir con cambios sin guardar pide confirmacion; al volver se ofrece recuperar o descartar el borrador local.
+- Pruebas E2E: varios anuncios con filtros/edicion correcta, selector en Resumen y confirmacion+borrador local en anuncio publicado.
+
+## Fix multi-anuncio
+
+- Mis anuncios tolera items sin d y estados desconocidos en contadores sin romper el despliegue de tarjetas.
+- Resumen muestra el selector con todos los anuncios de la cuenta, incluso agencias con anuncios en varios perfiles; preselecciona el del perfil activo si existe.
+
+## Eliminar anuncio
+
+- Nuevo endpoint DELETE /api/panel/ads/{id}: verifica propiedad de la cuenta y elimina el anuncio. No borra las fotos de la libreria del perfil; las relaciones del anuncio (ad_photo, ad_service, ad_modality) se eliminan en cascada y los eventos de contacto quedan con ad_id NULL.
+- Mis anuncios: boton "Eliminar" por tarjeta con confirmacion destructiva; si el anuncio esta ACTIVE avisa que dejara de ser visible. Se actualiza el listado y si el filtro actual queda vacio vuelve a "Todos".
+- Pruebas: AdServiceTest (borrado propio y rechazo de anuncio ajeno) y E2E de eliminacion con confirmacion/cancelacion.

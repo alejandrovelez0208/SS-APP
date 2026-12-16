@@ -42,16 +42,29 @@ export class Overview implements OnInit {
 
   readonly ads = signal<AdDto[]>([]);
   readonly adsLoading = signal(true);
+  readonly selectedAdId = signal<number | null>(null);
+
+  // Todas las cuentas (incluidas agencias con varios perfiles) deben poder
+  // elegir cualquier anuncio desde Resumen; no solo los del perfil seleccionado.
+  readonly availableAds = computed(() => this.ads());
 
   readonly primaryAd = computed(() => {
-    const ads = this.ads();
+    const available = this.availableAds();
+    const selectedId = this.selectedAdId();
+    const selected = available.find((ad) => ad.id === selectedId);
+    if (selected) {
+      return selected;
+    }
     const profileId = this.profile()?.id;
     return (
-      (profileId ? ads.find((ad) => String(ad.profileId) === String(profileId)) : null) ??
-      ads[0] ??
+      (profileId
+        ? available.find((ad) => String(ad.profileId) === String(profileId))
+        : null) ??
+      available[0] ??
       null
     );
   });
+  readonly showAdSelector = computed(() => this.availableAds().length > 1);
   readonly adCompletion = computed(() => computeAdCompletion(this.primaryAd()));
   readonly adEditRoute = computed(() => {
     const ad = this.primaryAd();
@@ -158,6 +171,33 @@ export class Overview implements OnInit {
   );
 
   readonly firstName = computed(() => this.account()?.userName ?? 'there');
+
+  selectAd(ad: AdDto): void {
+    this.selectedAdId.set(ad.id);
+  }
+
+  isActiveAd(id: number): boolean {
+    return this.primaryAd()?.id === id;
+  }
+
+  completionFor(ad: AdDto): number {
+    return computeAdCompletion(ad).percent;
+  }
+
+  statusLabel(status: string): string {
+    switch (status) {
+      case 'ACTIVE':
+        return 'Publicado';
+      case 'PAUSED':
+        return 'Pausado';
+      case 'PENDING_REVIEW':
+        return 'En revisión';
+      case 'REJECTED':
+        return 'Rechazado';
+      default:
+        return 'Borrador';
+    }
+  }
 
   ngOnInit(): void {
     this.adsApi.list().subscribe({
