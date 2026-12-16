@@ -278,7 +278,9 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await page.getByRole('button', { name: /Siguiente/ }).click();
 
     await expect(page.getByText('Paso 2 de 4')).toBeVisible();
-    await page.getByText('Plantilla 1').click();
+    await expect(page.getByText('Plantilla 1')).toHaveCount(0);
+    await page.getByRole('button', { name: /Atención personalizada/ }).click();
+    await expect(page.getByText('Ejemplo aplicado. Puedes editarlo o deshacerlo.')).toBeVisible();
     await page.getByRole('button', { name: /Siguiente/ }).click();
 
     await expect(page.getByText('Paso 3 de 4')).toBeVisible();
@@ -430,6 +432,77 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await expect(page.getByText(/Foto borrosa/)).toBeVisible();
   });
 
+  test('las plantillas protegen el texto, confirman y permiten deshacer', async ({ page }) => {
+    await mockApiFallback(page);
+    await seedSession(page, memberUser);
+
+    const editingAd = {
+      id: 5,
+      profileId: 1,
+      title: 'Aviso publico',
+      slug: 'aviso-publico',
+      status: 'DRAFT',
+      city: 'Medellín',
+      zoneSlug: 'el-poblado',
+      summary: 'Mi texto propio',
+      description: 'Mi descripción larga propia',
+      priceFrom: 250000,
+      currency: 'COP',
+      availableAllDay: true,
+      scheduleFrom: null,
+      scheduleTo: null,
+      coverPhotoId: null,
+      coverUrl: null,
+      publishedAt: null,
+      moderationReason: null,
+      createdAt: '2026-12-15T10:00:00Z',
+      updatedAt: '2026-12-15T10:00:00Z',
+      photoIds: [],
+      serviceIds: [],
+      modalityIds: [],
+    };
+
+    await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
+    await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
+    await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
+    await page.route(`${API}/public/zones`, (route) => json(route, zones));
+    await page.route(`${API}/catalogs?**`, (route) => json(route, []));
+    await page.route(`${API}/panel/ads/5`, (route) => json(route, editingAd));
+    await page.route(`${API}/panel/ads/5/photos-candidates`, (route) => json(route, []));
+
+    await page.goto('/panel/anuncios/5/edit');
+    await expect(page.getByRole('heading', { name: 'Editar anuncio' })).toBeVisible({
+      timeout: 15000,
+    });
+    await page.getByRole('button', { name: /Siguiente/ }).click();
+    await expect(page.getByText('Paso 2 de 4')).toBeVisible();
+    await expect(page.getByText('¿No sabes cómo describirlo? Usa un ejemplo')).toBeVisible();
+
+    await page.getByRole('button', { name: /Cenas y eventos/ }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByText('¿Reemplazar tu descripción?')).toBeVisible();
+    await page.locator('.confirm-dialog .cancel-btn').click();
+    await expect(page.locator('.ad-step textarea').first()).toHaveValue('Mi texto propio');
+
+    await page.getByRole('button', { name: /Cenas y eventos/ }).click();
+    await page.locator('.confirm-dialog .confirm-btn').click();
+    await expect(page.locator('.ad-step textarea').first()).toHaveValue(
+      'Acompañamiento para cenas, eventos y planes especiales.',
+    );
+    await expect(page.getByText('Ejemplo aplicado. Puedes editarlo o deshacerlo.')).toBeVisible();
+    await expect(page.locator('.live-preview .live-summary')).toContainText('Acompañamiento para cenas');
+
+    await page.getByRole('button', { name: 'Deshacer' }).click();
+    await expect(page.locator('.ad-step textarea').first()).toHaveValue('Mi texto propio');
+    await expect(page.getByText('Se restauró tu descripción anterior.')).toBeVisible();
+
+    await page.setViewportSize({ width: 500, height: 800 });
+    await page.getByRole('button', { name: 'Ver como visitante' }).click();
+    await expect(page.locator('.live-preview.show-mobile')).toBeVisible();
+    await page.getByRole('button', { name: 'Cerrar vista previa' }).click();
+    await expect(page.locator('.live-preview.show-mobile')).toHaveCount(0);
+  });
+
   test('un slug viejo redirige a la URL canonica del anuncio', async ({ page }) => {
     await mockApiFallback(page);
     await page.route(`${API}/public/ads/slug/aviso-viejo`, (route) =>
@@ -569,6 +642,373 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await expect(page.getByRole('progressbar').first()).toHaveAttribute('aria-valuenow', '20');
     await expect(page.getByText(/Siguiente paso:/)).toBeVisible();
     await expect(page.getByRole('link', { name: /Completar y publicar/ })).toBeVisible();
+  });
+
+  test('con varios anuncios muestra todos, filtra por estado y abre el correcto', async ({ page }) => {
+    await mockApiFallback(page);
+    await seedSession(page, memberUser);
+    await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
+    await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
+    await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
+    await page.route(`${API}/panel/notifications/weekly`, (route) =>
+      json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
+    );
+
+    const baseAd = {
+      profileId: 1,
+      slug: 'aviso',
+      city: 'Medellín',
+      zoneSlug: 'el-poblado',
+      summary: 'Resumen',
+      description: 'Descripción',
+      priceFrom: 250000,
+      currency: 'COP',
+      availableAllDay: true,
+      scheduleFrom: null,
+      scheduleTo: null,
+      coverPhotoId: null,
+      coverUrl: null,
+      publishedAt: null,
+      moderationReason: null,
+      createdAt: '2026-12-15T10:00:00Z',
+      updatedAt: '2026-12-15T10:00:00Z',
+      photoIds: [],
+      serviceIds: [],
+      modalityIds: [],
+    };
+
+    await page.route(`${API}/panel/ads`, (route) =>
+      json(route, {
+        planName: 'Free',
+        activeLimit: 3,
+        activeCount: 1,
+        draftLimit: 10,
+        draftCount: 1,
+        canCreate: true,
+        createBlockedReason: null,
+        ads: [
+          {
+            ad: { ...baseAd, id: 5, title: 'Publicado Uno', slug: 'publicado-uno', status: 'ACTIVE' },
+            viewsLast30Days: 10,
+            contactClicksLast30Days: 2,
+          },
+          {
+            ad: { ...baseAd, id: 6, title: 'Borrador Dos', slug: 'borrador-dos', status: 'DRAFT' },
+            viewsLast30Days: 0,
+            contactClicksLast30Days: 0,
+          },
+        ],
+      }),
+    );
+
+    await page.goto('/panel/anuncios');
+
+    await expect(page.getByText('2 anuncios en total')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Publicado Uno')).toBeVisible();
+    await expect(page.getByText('Borrador Dos')).toBeVisible();
+
+    await page.getByRole('button', { name: /Borradores/ }).click();
+    await expect(page.getByText('Borrador Dos')).toBeVisible();
+    await expect(page.getByText('Publicado Uno')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Continuar borrador/ })).toHaveAttribute(
+      'href',
+      '/panel/anuncios/6/edit',
+    );
+
+    await page.getByRole('button', { name: /Publicados/ }).click();
+    await expect(page.getByText('Publicado Uno')).toBeVisible();
+    await expect(page.getByText('Borrador Dos')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /^Editar$/ })).toHaveAttribute(
+      'href',
+      '/panel/anuncios/5/edit',
+    );
+  });
+
+  test('permite eliminar un anuncio con confirmacion destructiva', async ({ page }) => {
+    await mockApiFallback(page);
+    await seedSession(page, memberUser);
+    await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
+    await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
+    await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
+    await page.route(`${API}/panel/notifications/weekly`, (route) =>
+      json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
+    );
+
+    const baseAd = {
+      profileId: 1,
+      slug: 'aviso',
+      city: 'Medellín',
+      zoneSlug: 'el-poblado',
+      summary: 'Resumen',
+      description: 'Descripción',
+      priceFrom: 250000,
+      currency: 'COP',
+      availableAllDay: true,
+      scheduleFrom: null,
+      scheduleTo: null,
+      coverPhotoId: null,
+      coverUrl: null,
+      publishedAt: '2026-12-15T10:00:00Z',
+      moderationReason: null,
+      createdAt: '2026-12-15T10:00:00Z',
+      updatedAt: '2026-12-15T10:00:00Z',
+      photoIds: [],
+      serviceIds: [],
+      modalityIds: [],
+    };
+    let deleted = false;
+    let deleteCalls = 0;
+
+    await page.route(`${API}/panel/ads`, (route) => {
+      const ads = deleted
+        ? [
+            {
+              ad: { ...baseAd, id: 6, title: 'Borrador Dos', slug: 'borrador-dos', status: 'DRAFT' },
+              viewsLast30Days: 0,
+              contactClicksLast30Days: 0,
+            },
+          ]
+        : [
+            {
+              ad: { ...baseAd, id: 5, title: 'Publicado Uno', slug: 'publicado-uno', status: 'ACTIVE' },
+              viewsLast30Days: 10,
+              contactClicksLast30Days: 2,
+            },
+            {
+              ad: { ...baseAd, id: 6, title: 'Borrador Dos', slug: 'borrador-dos', status: 'DRAFT' },
+              viewsLast30Days: 0,
+              contactClicksLast30Days: 0,
+            },
+          ];
+      return json(route, {
+        planName: 'Free',
+        activeLimit: 3,
+        activeCount: deleted ? 0 : 1,
+        draftLimit: 10,
+        draftCount: 1,
+        canCreate: true,
+        createBlockedReason: null,
+        ads,
+      });
+    });
+    await page.route(`${API}/panel/ads/5`, (route) => {
+      if (route.request().method() === 'DELETE') {
+        deleteCalls += 1;
+        deleted = true;
+        return route.fulfill({ status: 204 });
+      }
+      return route.fallback();
+    });
+
+    await page.goto('/panel/anuncios');
+    await expect(page.getByText('Publicado Uno')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.ad-card')).toHaveCount(2);
+
+    await page
+      .locator('.ad-card', { hasText: 'Publicado Uno' })
+      .getByRole('button', { name: /Eliminar/ })
+      .click();
+    await expect(page.getByText('¿Eliminar anuncio?')).toBeVisible();
+    await expect(page.locator('.confirm-dialog')).toContainText(
+      'dejará de ser visible en el directorio',
+    );
+    await page.locator('.confirm-dialog .cancel-btn').click();
+    await expect(page.locator('.confirm-dialog')).toHaveCount(0);
+    expect(deleteCalls).toBe(0);
+    await expect(page.getByText('Publicado Uno')).toBeVisible();
+
+    await page
+      .locator('.ad-card', { hasText: 'Publicado Uno' })
+      .getByRole('button', { name: /Eliminar/ })
+      .click();
+    await page.locator('.confirm-dialog .confirm-btn').click();
+    await expect(page.getByText('Anuncio eliminado.')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Publicado Uno')).toHaveCount(0);
+    await expect(page.getByText('Borrador Dos')).toBeVisible();
+    await expect(page.locator('.ad-card')).toHaveCount(1);
+    expect(deleteCalls).toBe(1);
+  });
+
+  test('Resumen permite cambiar entre varios anuncios', async ({ page }) => {
+    await mockApiFallback(page);
+    await seedSession(page, memberUser);
+    await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
+    await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
+    await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
+    await page.route(`${API}/panel/notifications/weekly`, (route) =>
+      json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
+    );
+
+    const baseAd = {
+      profileId: 1,
+      slug: 'aviso',
+      city: 'Medellín',
+      zoneSlug: 'el-poblado',
+      summary: 'Resumen',
+      description: 'Descripción',
+      priceFrom: 250000,
+      currency: 'COP',
+      availableAllDay: true,
+      scheduleFrom: null,
+      scheduleTo: null,
+      coverPhotoId: null,
+      coverUrl: null,
+      publishedAt: '2026-12-15T10:00:00Z',
+      moderationReason: null,
+      createdAt: '2026-12-15T10:00:00Z',
+      updatedAt: '2026-12-15T10:00:00Z',
+      photoIds: [],
+      serviceIds: [],
+      modalityIds: [],
+    };
+
+    await page.route(`${API}/panel/ads`, (route) =>
+      json(route, {
+        planName: 'Free',
+        activeLimit: 3,
+        activeCount: 1,
+        draftLimit: 10,
+        draftCount: 1,
+        canCreate: true,
+        createBlockedReason: null,
+        ads: [
+          {
+            ad: { ...baseAd, id: 5, title: 'Publicado Uno', slug: 'publicado-uno', status: 'ACTIVE' },
+            viewsLast30Days: 0,
+            contactClicksLast30Days: 0,
+          },
+          {
+            ad: { ...baseAd, id: 6, title: 'Borrador Dos', slug: 'borrador-dos', status: 'DRAFT' },
+            viewsLast30Days: 0,
+            contactClicksLast30Days: 0,
+          },
+        ],
+      }),
+    );
+
+    await page.goto('/panel/overview');
+
+    await expect(page.getByText('Tus anuncios (2) · elige cuál revisar')).toBeVisible({
+      timeout: 15000,
+    });
+    const cards = page.locator('.ad-selector-card');
+    await expect(cards).toHaveCount(2);
+
+    await page.getByRole('button', { name: /Borrador Dos/ }).click();
+    await expect(page.getByRole('button', { name: /Borrador Dos/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('.visibility-banner strong')).toContainText(
+      'Tu anuncio no es visible todavía',
+    );
+    await expect(page.getByRole('link', { name: /Completar y publicar/ })).toHaveAttribute(
+      'href',
+      '/panel/anuncios/6/edit',
+    );
+  });
+
+  test('un anuncio publicado confirma antes de pasar a revision y recupera borrador local', async ({
+    page,
+  }) => {
+    await mockApiFallback(page);
+    await seedSession(page, memberUser);
+
+    const activeAd = {
+      id: 5,
+      profileId: 1,
+      title: 'Aviso publico',
+      slug: 'aviso-publico',
+      status: 'ACTIVE',
+      city: 'Medellín',
+      zoneSlug: 'el-poblado',
+      summary: 'Resumen activo',
+      description: 'Descripción activa',
+      priceFrom: 250000,
+      currency: 'COP',
+      availableAllDay: true,
+      scheduleFrom: null,
+      scheduleTo: null,
+      coverPhotoId: 11,
+      coverUrl: '/uploads/e2e-ava.jpg',
+      publishedAt: '2026-12-15T10:00:00Z',
+      moderationReason: null,
+      createdAt: '2026-12-15T10:00:00Z',
+      updatedAt: '2026-12-15T10:00:00Z',
+      photoIds: [11],
+      serviceIds: [1],
+      modalityIds: [2],
+      hairColor: 'Brown',
+      heightCm: 170,
+      weightKg: 58,
+      orientation: 'HETEROSEXUAL',
+      bustCm: null,
+      waistCm: null,
+      hipsCm: null,
+    };
+
+    let putCount = 0;
+    let lastPut: Record<string, unknown> | null = null;
+
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'ss.adDraft.5',
+        JSON.stringify({
+          savedAt: '2026-12-15T11:00:00Z',
+          payload: { summary: 'Borrador local recuperado' },
+        }),
+      );
+    });
+
+    await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
+    await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
+    await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
+    await page.route(`${API}/public/zones`, (route) => json(route, zones));
+    await page.route(`${API}/catalogs?**`, (route) => json(route, []));
+    await page.route(`${API}/panel/notifications/weekly`, (route) =>
+      json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
+    );
+    await page.route(`${API}/panel/ads/5/photos-candidates`, (route) =>
+      json(route, [approvedCandidate]),
+    );
+    await page.route(`${API}/panel/ads/5`, async (route) => {
+      if (route.request().method() === 'PUT') {
+        putCount += 1;
+        lastPut = route.request().postDataJSON() as Record<string, unknown>;
+        await json(route, { ...activeAd, ...lastPut, status: 'PENDING_REVIEW' });
+        return;
+      }
+      await json(route, activeAd);
+    });
+
+    await page.goto('/panel/anuncios/5/edit');
+    await expect(page.getByText('¿Recuperar cambios sin guardar?')).toBeVisible({
+      timeout: 15000,
+    });
+    await page.locator('.confirm-dialog .confirm-btn').click();
+    await expect(page.locator('.confirm-dialog')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /Editar anuncio: Aviso publico/ })).toBeVisible();
+    await page.getByRole('button', { name: /Siguiente/ }).click();
+    await expect(page.getByText('Paso 2 de 4')).toBeVisible();
+    await expect(page.locator('.ad-step textarea').first()).toHaveValue('Borrador local recuperado');
+
+    await page.locator('.ad-step textarea').first().fill('Descripción actualizada');
+    await page.getByRole('button', { name: 'Guardar y enviar a revisión' }).click();
+    await expect(page.getByText('Tu anuncio está publicado')).toBeVisible();
+    await expect(page.locator('.confirm-dialog')).toContainText(
+      'dejará de ser visible mientras lo revisamos',
+    );
+    await page.locator('.confirm-dialog .cancel-btn').click();
+    await expect(page.locator('.confirm-dialog')).toHaveCount(0);
+    expect(putCount).toBe(0);
+    await expect(page.locator('.ad-step textarea').first()).toHaveValue('Descripción actualizada');
+
+    await page.getByRole('button', { name: 'Guardar y enviar a revisión' }).click();
+    await expect(page.locator('.confirm-dialog')).toBeVisible();
+    await page.locator('.confirm-dialog .confirm-btn').click();
+    await expect(page.getByText(/Anuncio enviado a revisión/)).toBeVisible({ timeout: 15000 });
+    expect(putCount).toBe(1);
+    expect(lastPut?.['summary']).toBe('Descripción actualizada');
   });
 });
 

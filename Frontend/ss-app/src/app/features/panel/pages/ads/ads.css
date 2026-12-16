@@ -227,3 +227,132 @@
     width: 100%;
   }
 }
+
+.ads-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+}
+
+.ads-summary > mat-icon {
+  color: var(--gold);
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+}
+
+.ads-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.ads-summary strong {
+  font-size: 14px;
+}
+
+.ads-summary span {
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.ads-summary a.disabled {
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.ad-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.ad-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--gray);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.ad-filter-chip:hover {
+  border-color: rgba(224, 194, 127, 0.45);
+  color: var(--text);
+}
+
+.ad-filter-chip.active {
+  border-color: var(--gold);
+  background: rgba(224, 194, 127, 0.12);
+  color: var(--gold);
+}
+
+.filter-count {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+}
+
+.ad-completion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.ad-completion-bar {
+  flex: 1;
+  max-width: 140px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ad-completion-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8a6a22 0%, var(--gold) 100%);
+}
+
+.ad-next-step {
+  margin: 2px 0 4px;
+  color: var(--gray);
+  font-size: 11px;
+}
+
+@media (max-width: 720px) {
+  .ads-summary {
+    flex-wrap: wrap;
+  }
+
+  .ads-summary a {
+    width: 100%;
+  }
+}
+
+.delete-button {
+  color: #ff8a8a;
+  border-color: rgba(235, 87, 87, 0.45);
+}
+
+.delete-button:hover {
+  border-color: rgba(235, 87, 87, 0.75);
+  background: rgba(235, 87, 87, 0.08);
+}
