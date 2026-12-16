@@ -146,6 +146,10 @@ export class PanelAdApiService {
     return this.http.post<AdDto>(`${this.apiUrl}/${id}/duplicate`, {});
   }
 
+  remove(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  }
+
   refreshFromProfile(id: string): Observable<AdDto> {
     return this.http.post<AdDto>(`${this.apiUrl}/${id}/refresh-from-profile`, {});
   }

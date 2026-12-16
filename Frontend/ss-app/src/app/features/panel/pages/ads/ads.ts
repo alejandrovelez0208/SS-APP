@@ -3,6 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
+import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { resolveApiUrl } from '@shared/utils/api-url';
 import { CompletionCard } from '../../components/completion-card/completion-card';
@@ -14,6 +15,30 @@ import {
   WeeklyPreference,
 } from '../../data-access/panel-ad-api.service';
 
+export type AdFilter = 'ALL' | 'ACTIVE' | 'PENDING_REVIEW' | 'DRAFT' | 'PAUSED' | 'REJECTED';
+
+interface AdRow {
+  ad: AdDto;
+  viewsLast30Days: number;
+  contactClicksLast30Days: number;
+  completion: number;
+  nextHint: string | null;
+}
+
+interface FilterOption {
+  value: AdFilter;
+  label: string;
+}
+
+const FILTER_OPTIONS: FilterOption[] = [
+  { value: 'ALL', label: 'Todos' },
+  { value: 'ACTIVE', label: 'Publicados' },
+  { value: 'PENDING_REVIEW', label: 'En revisión' },
+  { value: 'DRAFT', label: 'Borradores' },
+  { value: 'PAUSED', label: 'Pausados' },
+  { value: 'REJECTED', label: 'Rechazados' },
+];
+
 @Component({
   selector: 'app-panel-ads',
   imports: [CompletionCard, MatButtonModule, MatIconModule, RouterLink],
@@ -23,61 +48,73 @@ import {
 export class PanelAds implements OnInit {
   private readonly api = inject(PanelAdApiService);
   private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(DialogService);
   private readonly router = inject(Router);
 
   readonly list = signal<PanelAdList | null>(null);
   readonly weekly = signal<WeeklyPreference | null>(null);
   readonly loading = signal(false);
   readonly busyId = signal<number | null>(null);
+  readonly filter = signal<AdFilter>('ALL');
+  readonly filterOptions = FILTER_OPTIONS;
 
-  readonly guideAd = computed<AdDto | null>(() => this.list()?.ads[0]?.ad ?? null);
-  readonly guideCompletion = computed(() => computeAdCompletion(this.guideAd()));
-  readonly guideTitle = computed(() => {
-    const ad = this.guideAd();
-    const complete = this.guideCompletion().percent === 100;
-    if (!ad) {
-      return 'Tu perfil está listo, pero aún no es visible';
-    }
-    switch (ad.status) {
-      case 'ACTIVE':
-        return complete ? 'Tu anuncio está publicado y completo' : 'Tu anuncio está publicado';
-      case 'PENDING_REVIEW':
-        return 'Tu anuncio está en revisión';
-      case 'PAUSED':
-        return 'Tu anuncio está pausado';
-      case 'REJECTED':
-        return 'Tu anuncio necesita correcciones';
-      default:
-        return 'Tu anuncio aún no está publicado';
-    }
-  });
-  readonly guideText = computed(() => {
-    const ad = this.guideAd();
-    if (!ad) {
-      return 'Tu cuenta no publica nada automáticamente. Crea tu primer anuncio, completa sus datos y publícalo para aparecer en el directorio.';
-    }
-    switch (ad.status) {
-      case 'ACTIVE':
-        return this.guideCompletion().percent === 100
-          ? 'Los clientes ya pueden encontrarte en el directorio.'
-          : 'Ya eres visible. Completa los datos pendientes para mostrar tu anuncio mejor.';
-      case 'PENDING_REVIEW':
-        return 'Lo revisaremos antes de mostrarlo. Revisa que tenga todos los datos para verse mejor.';
-      case 'PAUSED':
-        return 'No es visible públicamente. Reanúdalo cuando quieras.';
-      case 'REJECTED':
-        return ad.moderationReason
-          ? `Motivo: ${ad.moderationReason}`
-          : 'Corrige el anuncio y vuelve a enviarlo para revisión.';
-      default:
-        return 'Completa los datos pendientes y publícalo para aparecer en el directorio.';
-    }
-  });
-  readonly guideDoneMessage = computed(() =>
-    this.guideAd()?.status === 'ACTIVE'
-      ? 'Tu anuncio está publicado y completo.'
-      : 'Tu anuncio tiene todos los datos. Publícalo para que sea visible.',
+  readonly rows = computed<AdRow[]>(() =>
+    (this.list()?.ads ?? [])
+      .filter((item) => !!item?.ad)
+      .map((item) => {
+        const completion = computeAdCompletion(item.ad);
+        return {
+          ad: item.ad,
+          viewsLast30Days: item.viewsLast30Days ?? 0,
+          contactClicksLast30Days: item.contactClicksLast30Days ?? 0,
+          completion: completion.percent,
+          nextHint: completion.nextStep?.hint ?? null,
+        };
+      }),
   );
+
+  readonly counts = computed<Record<AdFilter, number>>(() => {
+    const source = this.rows();
+    const counts: Record<AdFilter, number> = {
+      ALL: source.length,
+      ACTIVE: 0,
+      PENDING_REVIEW: 0,
+      DRAFT: 0,
+      PAUSED: 0,
+      REJECTED: 0,
+    };
+    for (const row of source) {
+      const status = row.ad.status;
+      if (status && status in counts) {
+        counts[status as AdFilter] += 1;
+      }
+    }
+    return counts;
+  });
+
+  readonly filteredRows = computed(() => {
+    const filter = this.filter();
+    const source = this.rows();
+    return filter === 'ALL' ? source : source.filter((row) => row.ad.status === filter);
+  });
+
+  readonly onboardingCompletion = computed(() => computeAdCompletion(null));
+
+  readonly summaryText = computed(() => {
+    const counts = this.counts();
+    if (counts.ALL === 0) {
+      return 'Aún no tienes anuncios.';
+    }
+    const parts = [
+      `${counts.ALL} anuncio${counts.ALL === 1 ? '' : 's'} en total`,
+      `${counts.ACTIVE} publicado${counts.ACTIVE === 1 ? '' : 's'}`,
+      `${counts.DRAFT} borrador${counts.DRAFT === 1 ? '' : 'es'}`,
+    ];
+    if (counts.PENDING_REVIEW > 0) parts.push(`${counts.PENDING_REVIEW} en revisión`);
+    if (counts.PAUSED > 0) parts.push(`${counts.PAUSED} pausado${counts.PAUSED === 1 ? '' : 's'}`);
+    if (counts.REJECTED > 0) parts.push(`${counts.REJECTED} rechazado${counts.REJECTED === 1 ? '' : 's'}`);
+    return parts.join(' · ');
+  });
 
   ngOnInit(): void {
     this.load();
@@ -120,6 +157,27 @@ export class PanelAds implements OnInit {
     }
   }
 
+  editLabel(status: string): string {
+    switch (status) {
+      case 'DRAFT':
+        return 'Continuar borrador';
+      case 'REJECTED':
+        return 'Corregir anuncio';
+      case 'PENDING_REVIEW':
+        return 'Revisar';
+      default:
+        return 'Editar';
+    }
+  }
+
+  isPrimaryEdit(status: string): boolean {
+    return status === 'DRAFT' || status === 'REJECTED' || status === 'PAUSED';
+  }
+
+  setFilter(filter: AdFilter): void {
+    this.filter.set(filter);
+  }
+
   publish(ad: AdDto): void {
     this.run(ad, this.api.publish(String(ad.id)), 'Anuncio enviado a revisión.');
   }
@@ -136,6 +194,36 @@ export class PanelAds implements OnInit {
     this.run(ad, this.api.duplicate(String(ad.id)), 'Anuncio duplicado como borrador.');
   }
 
+  remove(ad: AdDto): void {
+    const message =
+      ad.status === 'ACTIVE'
+        ? 'Este anuncio está publicado y dejará de ser visible en el directorio. Esta acción no se puede deshacer.'
+        : 'Se eliminará el anuncio definitivamente. Las fotos seguirán en tu perfil. Esta acción no se puede deshacer.';
+    this.dialog
+      .openConfirmation('¿Eliminar anuncio?', message, 'Eliminar', 'Cancelar', 'danger')
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        const wasLastInFilter = this.filter() !== 'ALL' && this.filteredRows().length <= 1;
+        this.busyId.set(ad.id);
+        this.api.remove(String(ad.id)).subscribe({
+          next: () => {
+            this.busyId.set(null);
+            this.notification.success('Anuncio eliminado.');
+            if (wasLastInFilter) {
+              this.filter.set('ALL');
+            }
+            this.load();
+          },
+          error: (error: unknown) => {
+            this.busyId.set(null);
+            this.notification.error(this.errorMessage(error, 'No se pudo eliminar el anuncio.'));
+          },
+        });
+      });
+  }
+
   toggleWeekly(): void {
     const current = this.weekly();
     if (!current) {
@@ -144,7 +232,9 @@ export class PanelAds implements OnInit {
     this.api.setWeeklyPreference(!current.optIn).subscribe({
       next: (preference) => {
         this.weekly.set(preference);
-        this.notification.success(preference.optIn ? 'Aviso semanal activado.' : 'Aviso semanal desactivado.');
+        this.notification.success(
+          preference.optIn ? 'Aviso semanal activado.' : 'Aviso semanal desactivado.',
+        );
       },
       error: () => this.notification.error('No se pudo actualizar el aviso semanal.'),
     });

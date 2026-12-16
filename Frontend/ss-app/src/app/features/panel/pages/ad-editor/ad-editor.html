@@ -4,14 +4,23 @@
       <mat-icon>arrow_back</mat-icon>
     </a>
     <div>
-      <h1>{{ adId() ? 'Editar anuncio' : 'Crear anuncio' }}</h1>
-      <p class="page-description">Paso {{ step() }} de {{ stepLabels.length }} · {{ stepLabels[step() - 1] }}</p>
+      <h1>{{ adId() ? (title().trim() ? 'Editar anuncio: ' + title().trim() : 'Editar anuncio') : 'Crear anuncio' }}</h1>
+      <p class="page-description">
+        Paso {{ step() }} de {{ stepLabels.length }} · {{ stepLabels[step() - 1] }}
+        @if (saveStatusText(); as status) {
+          · <span class="save-status" [class.dirty]="dirty()" [class.error]="saveState() === 'error'">{{ status }}</span>
+        }
+      </p>
     </div>
   </div>
   <div class="editor-actions">
-    <button mat-stroked-button class="btn-ghost" type="button" [disabled]="saving()" (click)="saveDraft(true)">
+    <button mat-stroked-button class="btn-ghost preview-toggle" type="button" (click)="showPreview.set(!showPreview())">
+      <mat-icon>{{ showPreview() ? 'visibility_off' : 'visibility' }}</mat-icon>
+      {{ showPreview() ? 'Ocultar vista previa' : 'Ver como visitante' }}
+    </button>
+    <button mat-stroked-button class="btn-ghost" type="button" [disabled]="saving()" (click)="isPublished() ? saveActiveChanges() : saveDraft(true)">
       <mat-icon>save</mat-icon>
-      Guardar borrador
+      {{ isPublished() ? 'Guardar y enviar a revisión' : 'Guardar borrador' }}
     </button>
     <a mat-stroked-button class="btn-ghost" routerLink="/panel/anuncios">Cancelar</a>
   </div>
@@ -70,7 +79,7 @@
         </label>
         <label class="field">
           <span>Servicio principal</span>
-          <select [value]="primaryServiceId() ?? ''" (change)="setPrimaryService($any($event.target).value)">
+          <select [value]="primaryServiceId()" (change)="setPrimaryService($any($event.target).value)">
             <option value="">Selecciona un servicio principal</option>
             @for (service of services(); track service.id) {
               <option [value]="service.id">{{ service.label }}</option>
@@ -83,22 +92,52 @@
       @case (2) {
         <h2 class="section-title">Tu anuncio</h2>
         <p class="hint">Los datos físicos vienen precargados desde tu perfil. Puedes cambiarlos solo para este anuncio.</p>
-        <div class="template-row">
-          <span>Plantillas de descripción:</span>
-          @for (template of descriptionTemplates; track template.summary; let i = $index) {
-            <button mat-stroked-button class="suggestion-chip" type="button" (click)="applyTemplate(i)">
-              Plantilla {{ i + 1 }}
-            </button>
+        <section class="template-picker" aria-label="Ejemplos de descripción">
+          <div class="template-head">
+            <strong>¿No sabes cómo describirlo? Usa un ejemplo</strong>
+            <span>Rellena la descripción corta y larga; puedes editarlas después.</span>
+          </div>
+          <div class="template-grid" role="group" aria-label="Ejemplos disponibles">
+            @for (template of descriptionTemplates; track template.id) {
+              <button
+                type="button"
+                class="template-card"
+                [class.selected]="selectedTemplateId() === template.id"
+                [attr.aria-pressed]="selectedTemplateId() === template.id"
+                (click)="useTemplate(template)"
+              >
+                <span class="template-card-title">
+                  <mat-icon>{{ selectedTemplateId() === template.id ? 'check_circle' : 'lightbulb' }}</mat-icon>
+                  {{ template.title }}
+                </span>
+                <span class="template-card-summary">{{ template.summary }}</span>
+                <span class="template-card-detail">{{ template.description }}</span>
+                <span class="template-card-action">
+                  {{ selectedTemplateId() === template.id ? 'Ejemplo en uso' : 'Usar este ejemplo' }}
+                </span>
+              </button>
+            }
+          </div>
+          @if (templateFeedback(); as feedback) {
+            <div class="template-feedback" role="status">
+              <mat-icon>info</mat-icon>
+              <span>{{ feedback }}</span>
+              @if (undoSnapshot()) {
+                <button mat-button type="button" class="template-undo" (click)="undoTemplate()">
+                  Deshacer
+                </button>
+              }
+            </div>
           }
-        </div>
+        </section>
         <label class="field">
           <span>Descripción corta (máx. 200)</span>
-          <textarea rows="3" maxlength="200" [value]="summary()" (input)="summary.set($any($event.target).value)"></textarea>
+          <textarea rows="3" maxlength="200" [value]="summary()" (input)="onSummaryInput($event)"></textarea>
           <small class="counter">{{ summary().length }}/200</small>
         </label>
         <label class="field">
           <span>Descripción larga (máx. 2000)</span>
-          <textarea rows="5" maxlength="2000" [value]="description()" (input)="description.set($any($event.target).value)"></textarea>
+          <textarea rows="5" maxlength="2000" [value]="description()" (input)="onDescriptionInput($event)"></textarea>
         </label>
         <p class="hint">Servicios</p>
         <div class="checkbox-grid">
@@ -286,18 +325,26 @@
           }
         </ul>
         <div class="editor-actions">
-          <button mat-stroked-button class="btn-ghost preview-toggle" type="button" (click)="showPreview.set(!showPreview())">
-            <mat-icon>visibility</mat-icon>
-            Ver como visitante
-          </button>
           <button mat-stroked-button class="btn-ghost" type="button" [disabled]="saving()" (click)="openPreview()">
             <mat-icon>open_in_new</mat-icon>
             Abrir vista previa
           </button>
-          <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="publish()">
-            <mat-icon>rocket_launch</mat-icon>
-            {{ saving() ? 'Publicando…' : 'Publicar anuncio' }}
-          </button>
+          @if (isPublished()) {
+            <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="saveActiveChanges()">
+              <mat-icon>send</mat-icon>
+              {{ saving() ? 'Guardando…' : 'Guardar y enviar a revisión' }}
+            </button>
+          } @else if (adStatus() === 'PAUSED' || adStatus() === 'PENDING_REVIEW') {
+            <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="saveDraft(true)">
+              <mat-icon>save</mat-icon>
+              {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+          } @else {
+            <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="publish()">
+              <mat-icon>rocket_launch</mat-icon>
+              {{ saving() ? 'Publicando…' : (adStatus() === 'REJECTED' ? 'Guardar y reenviar a revisión' : 'Publicar anuncio') }}
+            </button>
+          }
         </div>
       }
     }
@@ -321,7 +368,12 @@
   </section>
 
   <aside class="live-preview" [class.show-mobile]="showPreview()" aria-label="Vista previa en vivo">
-    <p class="eyebrow">Vista previa en vivo</p>
+    <div class="live-preview-head">
+      <p class="eyebrow">Vista previa en vivo</p>
+      <button mat-icon-button class="preview-close" type="button" aria-label="Cerrar vista previa" (click)="showPreview.set(false)">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
     <article class="live-card">
       <div class="live-media">
         @if (previewCoverUrl()) {
