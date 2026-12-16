@@ -13,6 +13,28 @@
   color: var(--gold);
 }
 
+.trust-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.trust-promise {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--gold);
+  border-radius: 6px;
+  background: rgba(224, 194, 127, 0.08);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.verified-card .status-row mat-icon {
+  color: #6fcf97;
+}
+
 .status-row strong {
   display: block;
   margin-bottom: 4px;

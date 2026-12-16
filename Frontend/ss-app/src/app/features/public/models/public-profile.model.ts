@@ -3,6 +3,7 @@ export interface PublicProfilePhotoDto {
   url: string;
   isCover: boolean;
   sortOrder: number;
+  photosVerified?: boolean;
 }
 
 export interface PublicProfileSummaryDto {
@@ -19,14 +20,24 @@ export interface PublicProfileSummaryDto {
   basicRate: number | null;
   currency: string;
   verified: boolean;
+  availableNow?: boolean;
 }
 
 export interface PublicProfileDetailDto {
   id: number;
+  adTitle?: string | null;
   slug: string | null;
   zoneSlug: string | null;
   verificationLevel: string | null;
   photosVerified: boolean;
+  availableNow?: boolean;
+  cleanHistory?: boolean;
+  headlineEn?: string | null;
+  aboutShortEn?: string | null;
+  video?: { id: number; url: string; durationSeconds: number } | null;
+  ageVerifiedAt?: string | null;
+  identityVerifiedAt?: string | null;
+  photosVerifiedAt?: string | null;
   profileName: string;
   headline: string | null;
   aboutShort: string | null;
@@ -66,6 +77,7 @@ export interface PublicProfilePhoto {
   url: string;
   isCover: boolean;
   sortOrder: number;
+  photosVerified: boolean;
 }
 
 export interface PublicProfileSummary {
@@ -83,10 +95,19 @@ export interface PublicProfileSummary {
   basicRate: number | null;
   currency: string;
   verified: boolean;
+  availableNow?: boolean;
   demo?: boolean;
 }
 
 export interface PublicProfileDetail extends Omit<PublicProfileSummary, 'coverUrl'> {
+  adTitle?: string | null;
+  cleanHistory: boolean;
+  headlineEn: string;
+  aboutShortEn: string;
+  video: { id: string; url: string; durationSeconds: number } | null;
+  ageVerifiedAt?: string | null;
+  identityVerifiedAt?: string | null;
+  photosVerifiedAt?: string | null;
   aboutShort: string;
   aboutLong: string;
   hairColor: string;
@@ -117,6 +138,7 @@ export interface PublicProfileFilters {
   serviceId: number | null;
   modalityId: number | null;
   zone?: string;
+  availableNow?: boolean;
 }
 
 export interface ZoneDto {

@@ -19,6 +19,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'welcome', renderMode: RenderMode.Prerender },
   { path: 'terms', renderMode: RenderMode.Prerender },
   { path: 'privacy', renderMode: RenderMode.Prerender },
+  { path: 'como-verificamos', renderMode: RenderMode.Prerender },
   { path: 'profiles/:id', renderMode: RenderMode.Server },
   {
     path: ':city/:zone',

@@ -49,6 +49,15 @@ public class ProfileUpdateRequest implements Serializable {
 	@Size(max = 80, message = "Headline must not exceed 80 characters")
 	private String headline;
 
+	@Size(max = 80, message = "English headline must not exceed 80 characters")
+	private String headlineEn;
+
+	@Size(max = 280, message = "English short description must not exceed 280 characters")
+	private String aboutShortEn;
+
+	@Size(max = 70, message = "Ad title must not exceed 70 characters")
+	private String adTitle;
+
 	@Size(max = 280, message = "Short description must not exceed 280 characters")
 	private String aboutShort;
 

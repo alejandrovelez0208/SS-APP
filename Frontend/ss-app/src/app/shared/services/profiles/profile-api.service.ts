@@ -16,6 +16,11 @@ export interface ProfileApiPhoto {
 export interface ProfileApiResponse {
   id: number;
   profileName: string;
+  adTitle?: string | null;
+  adSlug?: string | null;
+  adStatus?: string | null;
+  adPublishedAt?: string | null;
+  availableNowUntil?: string | null;
   gender: string;
   age: number;
   hairColor: string | null;
@@ -43,7 +48,9 @@ export interface ProfileApiResponse {
   complete: boolean;
   updatedAt?: string;
   headline: string | null;
+  headlineEn?: string | null;
   aboutShort: string | null;
+  aboutShortEn?: string | null;
   aboutLong: string | null;
   bustCm: number | null;
   waistCm: number | null;
@@ -68,6 +75,9 @@ export interface ProfileReadiness {
 
 export interface ProfileUpdatePayload {
   profileName?: string;
+  adTitle?: string;
+  headlineEn?: string;
+  aboutShortEn?: string;
   gender?: string;
   age?: number;
   hairColor?: string;
@@ -136,6 +146,12 @@ export class ProfileApiService {
 
   updateProfileStatus(id: string, status: string): Observable<ProfileApiResponse> {
     return this.http.patch<ProfileApiResponse>(`${this.apiUrl}/${id}/status`, { status });
+  }
+
+  uploadProfileVideo(id: string, file: File): Observable<unknown> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post(`${this.apiUrl}/${id}/video`, body);
   }
 
   addProfilePhoto(id: string, file: File): Observable<ProfileApiResponse> {

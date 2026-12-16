@@ -36,6 +36,11 @@ export class AccountMapper {
 
       // Identity
       profileName: dto.profileName,
+      adTitle: dto.adTitle ?? dto.headline ?? dto.profileName,
+      adSlug: dto.adSlug ?? '',
+      adStatus: (dto.adStatus as Profile['adStatus']) ?? 'DRAFT',
+      adPublishedAt: dto.adPublishedAt ?? null,
+      availableNowUntil: dto.availableNowUntil ?? null,
       gender: dto.gender as Gender,
       age: dto.age,
       country: dto.country ?? '',
@@ -50,7 +55,9 @@ export class AccountMapper {
 
       // Recommended (no existen aún en el backend)
       headline: dto.headline ?? '',
+      headlineEn: dto.headlineEn ?? '',
       aboutShort: dto.aboutShort ?? '',
+      aboutShortEn: dto.aboutShortEn ?? '',
       aboutLong: dto.aboutLong ?? '',
       bustCm: dto.bustCm ?? null,
       waistCm: dto.waistCm ?? null,

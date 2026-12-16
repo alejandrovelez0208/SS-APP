@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './features/admin/admin-guard';
+import { panelGuard } from './features/panel/panel-guard';
 
 export const routes: Routes = [
   {
@@ -28,6 +29,11 @@ export const routes: Routes = [
       body:
         'We collect the information needed to create and manage accounts, publish profiles, verify identity and process payments. We do not sell personal data. Sensitive verification documents should be stored only as long as necessary and deleted after review. You may request access, correction or deletion of your data through account settings or support. This text is a product draft and must be reviewed by legal counsel before production use.',
     },
+  },
+  {
+    path: 'como-verificamos',
+    loadComponent: () =>
+      import('./features/legal/como-verificamos').then((m) => m.ComoVerificamos),
   },
   {
     path: 'signup',
@@ -71,6 +77,15 @@ export const routes: Routes = [
       import(
         './features/public/pages/public-profile-detail/public-profile-detail'
       ).then((m) => m.PublicProfileDetailPage),
+  },
+  {
+    path: 'preview/profiles/:id',
+    canActivate: [panelGuard],
+    loadComponent: () =>
+      import(
+        './features/public/pages/public-profile-detail/public-profile-detail'
+      ).then((m) => m.PublicProfileDetailPage),
+    data: { preview: true },
   },
   {
     path: 'agency',

@@ -53,6 +53,9 @@ export class PublicProfileApiService {
     if (filters.zone?.trim()) {
       params = params.set('zone', filters.zone.trim());
     }
+    if (filters.availableNow) {
+      params = params.set('availableNow', 'true');
+    }
 
     return this.http
       .get<PublicProfilePageDto>(this.apiUrl, { params })
@@ -68,6 +71,12 @@ export class PublicProfileApiService {
   getBySlug(slug: string): Observable<PublicProfileDetail> {
     return this.http
       .get<PublicProfileDetailDto>(`${this.apiUrl}/slug/${slug}`)
+      .pipe(map(toPublicProfileDetail));
+  }
+
+  getPreview(id: string): Observable<PublicProfileDetail> {
+    return this.http
+      .get<PublicProfileDetailDto>(`${environment.apiUrl}profiles/${id}/preview`)
       .pipe(map(toPublicProfileDetail));
   }
 

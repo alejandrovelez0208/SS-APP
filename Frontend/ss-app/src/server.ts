@@ -68,6 +68,59 @@ app.get(/^\/profiles\/(\d+)\/?$/, async (req, res, next) => {
  * Proxy local de /api hacia el backend. Permite que el navegador use el mismo
  * origen que el SSR. En producción puede reemplazarse por el reverse proxy.
  */
+const RESERVED_FIRST_SEGMENTS = new Set([
+  'panel',
+  'admin',
+  'api',
+  'profiles',
+  'preview',
+  'welcome',
+  'terms',
+  'privacy',
+  'como-verificamos',
+  'login',
+  'signup',
+  'forgot-password',
+  'reset-password',
+  'verify-email',
+  'access-restricted',
+  'agency',
+]);
+
+app.get(/^\/([^/]+)\/([^/]+)\/([^/]+)\/?$/, async (req, res, next) => {
+  try {
+    const citySegment = decodeURIComponent(String(req.params[0]));
+    const zoneSegment = decodeURIComponent(String(req.params[1]));
+    const slugSegment = decodeURIComponent(String(req.params[2]));
+    if (RESERVED_FIRST_SEGMENTS.has(citySegment.toLowerCase())) {
+      return next();
+    }
+    const base = (process.env['API_INTERNAL_URL'] ?? 'http://localhost:8080').replace(/\/+$/, '');
+    const response = await fetch(
+      `${base}/api/public/profiles/slug/${encodeURIComponent(slugSegment)}`,
+    );
+    if (!response.ok) {
+      return next();
+    }
+    const profile = (await response.json()) as {
+      slug?: string;
+      zoneSlug?: string;
+      city?: string;
+    };
+    if (!profile.slug || !profile.zoneSlug || !profile.city) {
+      return next();
+    }
+    const canonicalPath = `/${slugify(profile.city)}/${profile.zoneSlug}/${profile.slug}`;
+    const currentPath = `/${citySegment}/${zoneSegment}/${slugSegment}`;
+    if (canonicalPath !== currentPath) {
+      return res.redirect(301, canonicalPath);
+    }
+    return next();
+  } catch {
+    return next();
+  }
+});
+
 const apiBase = (process.env['API_INTERNAL_URL'] ?? 'http://localhost:8080').replace(/\/+$/, '');
 const apiUrl = new URL(apiBase);
 

@@ -1,19 +1,19 @@
 <header class="page-header">
   <div>
-    <h1>Identity verification</h1>
+    <h1>Verificación de identidad</h1>
     <p class="page-description">
-      Required to publish. We check your age and identity once; documents are private and
-      deleted after 30 days.
+      Necesaria para publicar. Verificamos tu edad e identidad una sola vez; no guardamos
+      tu selfie ni tu documento, solo el resultado y la fecha.
     </p>
   </div>
 </header>
 
 @if (loading()) {
-<section class="data-panel empty-state"><p>Loading verification status…</p></section>
+<section class="data-panel empty-state"><p>Cargando estado de verificación…</p></section>
 } @else if (error()) {
 <section class="data-panel empty-state">
   <p>{{ error() }}</p>
-  <button mat-stroked-button class="btn-ghost" type="button" (click)="load()">Retry</button>
+  <button mat-stroked-button class="btn-ghost" type="button" (click)="load()">Reintentar</button>
 </section>
 } @else {
 <section class="data-panel verification-card">
@@ -21,190 +21,254 @@
     <mat-icon>{{ overview()?.accountVerified ? 'verified_user' : 'pending' }}</mat-icon>
     <div>
       <strong>
-        {{ overview()?.accountVerified ? 'Account verified' : 'Account not verified yet' }}
+        {{ overview()?.accountVerified ? 'Cuenta verificada' : 'Cuenta pendiente de verificación' }}
       </strong>
       <span>
         @if (overview()?.pendingCount) {
-          You have {{ overview()?.pendingCount }} request(s) under review.
+          Tienes {{ overview()?.pendingCount }} solicitud(es) en revisión.
         } @else {
-          Submit your document and selfie to start the review.
+          Cuando publiques te pediremos verificar tu edad. Puedes hacerlo ahora aquí.
         }
       </span>
     </div>
   </div>
 
   <ul class="rules">
-    <li>Accepted documents: cédula de ciudadanía, cédula de extranjería and pasaporte.</li>
-    <li>You must be 18 or older.</li>
-    <li>Photos must be clear, unedited and show the full document.</li>
-    <li>Documents are never shown publicly.</li>
+    <li>Documentos aceptados: cédula de ciudadanía, cédula de extranjería y pasaporte.</li>
+    <li>Debes ser mayor de 18 años.</li>
+    <li>Las fotos deben ser claras, sin ediciones y mostrar el documento completo.</li>
+    <li>Los documentos nunca se muestran públicamente.</li>
   </ul>
 </section>
 
-<section class="data-panel verification-card">
-  <h2 class="section-title">Submit a verification</h2>
-
+<section class="data-panel verification-card trust-card">
+  <h2 class="section-title">Antes de verificar</h2>
   <p class="field-hint">
-    Document upload is disabled for privacy. Use “Verify with Didit” above; we no
-    longer store identity documents.
+    Te pediremos una selfie y, si hace falta, una foto de tu documento. Tarda unos 2 minutos.
   </p>
-
-  <form class="verification-form" (submit)="$event.preventDefault(); submit()">
-    <mat-form-field appearance="outline" class="form-field">
-      <mat-label>What are you verifying?</mat-label>
-      <mat-select [value]="target() === 'ACCOUNT' ? 'ACCOUNT' : target()" (valueChange)="setTarget($event)">
-        <mat-option value="ACCOUNT">Account (responsible person)</mat-option>
-        @if (isAgency()) {
-          @for (profile of profiles(); track profile.id) {
-            <mat-option [value]="asNumber(profile.id)">Profile: {{ profile.profileName }}</mat-option>
-          }
-        }
-      </mat-select>
-    </mat-form-field>
-
-    <div class="didit-callout">
-      <div>
-        <strong>Fastest option: verify with Didit</strong>
-        <span>Opens the camera on your phone, checks your document, liveness and age.</span>
-      </div>
-      <button mat-flat-button class="btn-primary" type="button" [disabled]="diditBusy()" (click)="startDidit()">
-        <mat-icon>smartphone</mat-icon>
-        {{ diditBusy() ? 'Opening…' : 'Verify with Didit' }}
-      </button>
-    </div>
-
-    <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Document type</mat-label>
-      <mat-select [value]="documentType()" (valueChange)="documentType.set($event)">
-        @for (option of documentTypes; track option.value) {
-          <mat-option [value]="option.value">{{ option.label }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Date of birth</mat-label>
-      <input
-        matInput
-        type="date"
-        [value]="birthDate()"
-        (input)="birthDate.set($any($event.target).value)"
-      />
-    </mat-form-field>
-
-    <div class="file-grid">
-      <label class="file-field">
-        <span>Document front</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          (change)="onFile('front', $event)"
-        />
-        @if (documentFront(); as file) {
-          <small>{{ file.name }}</small>
-        }
-      </label>
-
-      <label class="file-field">
-        <span>Document back (optional)</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          (change)="onFile('back', $event)"
-        />
-        @if (documentBack(); as file) {
-          <small>{{ file.name }}</small>
-        }
-      </label>
-
-      <label class="file-field">
-        <span>Selfie</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          (change)="onFile('selfie', $event)"
-        />
-        @if (selfie(); as file) {
-          <small>{{ file.name }}</small>
-        }
-      </label>
-    </div>
-
-    <button mat-flat-button class="btn-primary" type="submit" disabled>
-      <mat-icon>lock</mat-icon>
-      Manual upload disabled
+  <p class="trust-promise">
+    No guardamos tu selfie ni tu documento; solo el resultado y la fecha.
+  </p>
+  <a mat-stroked-button class="btn-ghost" routerLink="/como-verificamos" target="_blank" rel="noopener">
+    <mat-icon>help_outline</mat-icon>
+    ¿Cómo lo verificamos?
+  </a>
+  @if (!trustAccepted()) {
+    <button mat-flat-button class="btn-primary" type="button" (click)="trustAccepted.set(true)">
+      <mat-icon>check</mat-icon>
+      Entendido, continuar
     </button>
-  </form>
-</section>
-
-<section class="data-panel verification-card">
-  <h2 class="section-title">Quick age check</h2>
-  <p class="field-hint">
-    Selfie only. An estimated age above 23 passes; 18–22 escalates to a document check.
-  </p>
-
-  <label class="file-field">
-    <span>Selfie</span>
-    <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onAgeFile($event)" />
-    @if (ageFile(); as file) {
-      <small>{{ file.name }}</small>
-    }
-  </label>
-
-  <button mat-flat-button class="btn-primary" type="button" [disabled]="ageChecking()" (click)="checkAge()">
-    <mat-icon>face</mat-icon>
-    {{ ageChecking() ? 'Checking…' : 'Check age' }}
-  </button>
-
-  @if (ageResult(); as result) {
-    <p class="field-hint">Result: <strong>{{ result }}</strong></p>
   }
 </section>
 
-@if (overview()?.requests?.length) {
-<section class="data-panel verification-card">
-  <h2 class="section-title">History</h2>
-  <ul class="request-list">
-    @for (request of overview()!.requests; track request.id) {
-      <li>
+@if (trustAccepted()) {
+  @if (isTargetVerified()) {
+  <section class="data-panel verification-card verified-card">
+    <div class="status-row">
+      <mat-icon>verified</mat-icon>
+      <div>
+        <strong>Ya estás verificada</strong>
+        <span>No necesitas repetir la verificación para este perfil.</span>
+      </div>
+    </div>
+    <button mat-stroked-button class="btn-ghost" type="button" (click)="retryVerification()">
+      Ver otro destino
+    </button>
+  </section>
+  } @else {
+  <section class="data-panel verification-card">
+    <h2 class="section-title">Verificar</h2>
+
+    <p class="field-hint">
+      La carga manual de documentos está deshabilitada por privacidad. Usa la verificación
+      con Didit; ya no almacenamos documentos de identidad.
+    </p>
+
+    <form class="verification-form" (submit)="$event.preventDefault(); submit()">
+      <mat-form-field appearance="outline" class="form-field">
+        <mat-label>¿Qué vas a verificar?</mat-label>
+        <mat-select [value]="target() === 'ACCOUNT' ? 'ACCOUNT' : target()" (valueChange)="setTarget($event)">
+          <mat-option value="ACCOUNT">Cuenta (persona responsable)</mat-option>
+          @if (isAgency()) {
+            @for (profile of profiles(); track profile.id) {
+              <mat-option [value]="asNumber(profile.id)">Perfil: {{ profile.profileName }}</mat-option>
+            }
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <div class="didit-callout">
         <div>
-          <strong>{{ targetLabel(request.level === 'ACCOUNT' ? 'ACCOUNT' : (request.profileId ?? 0)) }}</strong>
-          <span class="request-meta">
-            {{ request.submittedAt | date: 'short' }}
-            @if (request.documentType) {
-              · {{ request.documentType }}
-            }
-            @if (request.provider) {
-              · {{ request.provider }}
-            }
-          </span>
-          @if (request.ageVerified) {
-            <span class="request-meta">· Edad verificada</span>
-          }
-          @if (request.rejectionReason) {
-            <p class="request-meta">{{ request.rejectionReason }}</p>
-          }
+          <strong>Opción más rápida: verificar con Didit</strong>
+          <span>Abre la cámara en tu teléfono y comprueba documento, liveness y edad.</span>
         </div>
-        <div class="request-actions">
-          @if (request.status === 'PENDING' && request.provider === 'DIDIT') {
-            <button
-              mat-stroked-button
-              class="btn-ghost"
-              type="button"
-              [disabled]="refreshingId() !== null"
-              (click)="refreshRequest(request)"
-            >
-              <mat-icon>refresh</mat-icon>
-              {{ refreshingId() === request.id ? 'Checking…' : 'Refresh status' }}
-            </button>
+        <button mat-flat-button class="btn-primary" type="button" [disabled]="diditBusy()" (click)="startDidit()">
+          <mat-icon>smartphone</mat-icon>
+          {{ diditBusy() ? 'Abriendo…' : 'Verificar con Didit' }}
+        </button>
+      </div>
+
+      <mat-form-field appearance="outline" class="form-field">
+        <mat-label>Tipo de documento</mat-label>
+        <mat-select [value]="documentType()" (valueChange)="documentType.set($event)">
+          @for (option of documentTypes; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
           }
-          <span [class]="'request-status status-' + request.status.toLowerCase()">
-            {{ request.status }}
-          </span>
-        </div>
-      </li>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="form-field">
+        <mat-label>Fecha de nacimiento</mat-label>
+        <input
+          matInput
+          type="date"
+          [value]="birthDate()"
+          (input)="birthDate.set($any($event.target).value)"
+        />
+      </mat-form-field>
+
+      <div class="file-grid">
+        <label class="file-field">
+          <span>Frente del documento</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            (change)="onFile('front', $event)"
+          />
+          @if (documentFront(); as file) {
+            <small>{{ file.name }}</small>
+          }
+        </label>
+
+        <label class="file-field">
+          <span>Reverso del documento (opcional)</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            (change)="onFile('back', $event)"
+          />
+          @if (documentBack(); as file) {
+            <small>{{ file.name }}</small>
+          }
+        </label>
+
+        <label class="file-field">
+          <span>Selfie</span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            (change)="onFile('selfie', $event)"
+          />
+          @if (selfie(); as file) {
+            <small>{{ file.name }}</small>
+          }
+        </label>
+      </div>
+
+      <button mat-flat-button class="btn-primary" type="submit" disabled>
+        <mat-icon>lock</mat-icon>
+        Carga manual deshabilitada
+      </button>
+    </form>
+  </section>
+
+  <section class="data-panel verification-card">
+    <h2 class="section-title">Verificación rápida de edad</h2>
+    <p class="field-hint">
+      Solo selfie. Una edad estimada mayor a 23 pasa; entre 18 y 22 se escala a documento.
+    </p>
+
+    <label class="file-field">
+      <span>Selfie</span>
+      <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onAgeFile($event)" />
+      @if (ageFile(); as file) {
+        <small>{{ file.name }}</small>
+      }
+    </label>
+
+    <button mat-flat-button class="btn-primary" type="button" [disabled]="ageChecking()" (click)="checkAge()">
+      <mat-icon>face</mat-icon>
+      {{ ageChecking() ? 'Comprobando…' : 'Comprobar edad' }}
+    </button>
+
+    @if (ageResult(); as result) {
+      <p class="field-hint">Resultado: <strong>{{ result }}</strong></p>
     }
-  </ul>
-</section>
+  </section>
+  }
+
+  @if (overview()?.requests?.length) {
+  <section class="data-panel verification-card">
+    <h2 class="section-title">Historial</h2>
+    <ul class="request-list">
+      @for (request of overview()!.requests; track request.id) {
+        <li>
+          <div>
+            <strong>{{ targetLabel(request.level === 'ACCOUNT' ? 'ACCOUNT' : (request.profileId ?? 0)) }}</strong>
+            <span class="request-meta">
+              {{ request.submittedAt | date: 'short' }}
+              @if (request.documentType) {
+                · {{ request.documentType }}
+              }
+              @if (request.provider) {
+                · {{ request.provider }}
+              }
+            </span>
+            @if (request.ageVerified) {
+              <span class="request-meta">· Edad verificada</span>
+            }
+            @if (request.rejectionReason) {
+              <p class="request-meta">Motivo: {{ request.rejectionReason }}</p>
+            }
+            @if (request.appealStatus) {
+              <span class="request-meta">Apelación: {{ request.appealStatus }}</span>
+            }
+          </div>
+          <div class="request-actions">
+            @if (request.status === 'PENDING' && request.provider === 'DIDIT') {
+              <button
+                mat-stroked-button
+                class="btn-ghost"
+                type="button"
+                [disabled]="refreshingId() !== null"
+                (click)="refreshRequest(request)"
+              >
+                <mat-icon>refresh</mat-icon>
+                {{ refreshingId() === request.id ? 'Comprobando…' : 'Actualizar estado' }}
+              </button>
+            }
+            @if (request.status === 'REJECTED') {
+              <button mat-stroked-button class="btn-ghost" type="button" (click)="retryVerification()">
+                <mat-icon>replay</mat-icon>
+                Reintentar
+              </button>
+              @if (!request.appealStatus) {
+                <button
+                  mat-stroked-button
+                  class="btn-ghost"
+                  type="button"
+                  [disabled]="appealBusy() === request.id"
+                  (click)="appeal(request)"
+                >
+                  <mat-icon>gavel</mat-icon>
+                  Apelar
+                </button>
+              }
+              @if (supportUrl()) {
+                <a mat-stroked-button class="btn-ghost" [href]="supportUrl()" target="_blank" rel="noopener">
+                  <mat-icon>support_agent</mat-icon>
+                  Soporte por WhatsApp
+                </a>
+              }
+            }
+            <span [class]="'request-status status-' + request.status.toLowerCase()">
+              {{ request.status }}
+            </span>
+          </div>
+        </li>
+      }
+    </ul>
+  </section>
+  }
 }
 }

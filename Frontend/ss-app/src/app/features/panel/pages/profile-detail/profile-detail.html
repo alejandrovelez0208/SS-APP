@@ -19,6 +19,10 @@
       <mat-icon>{{ current.status === profileStatus.PAUSED ? 'play_arrow' : 'pause' }}</mat-icon>
       {{ current.status === profileStatus.PAUSED ? 'Resume' : 'Pause' }}
     </button>
+    <a mat-stroked-button class="btn-ghost" [routerLink]="['/preview/profiles', current.id]" target="_blank" rel="noopener">
+      <mat-icon>visibility</mat-icon>
+      Vista previa
+    </a>
     <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="save()">
       <mat-icon>save</mat-icon>
       {{ saving() ? 'Savingâ€¦' : 'Save changes' }}
@@ -111,9 +115,19 @@
     <div class="tab-body">
       <div class="form-grid">
         <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Profile name</mat-label>
+          <mat-label>Profile name (privado)</mat-label>
           <input matInput [formControl]="form.controls.profileName" />
           <mat-icon matPrefix>person</mat-icon>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="form-field">
+          <mat-label>Título del anuncio (público)</mat-label>
+          <input matInput [formControl]="form.controls.adTitle" maxlength="70" />
+          <mat-icon matPrefix>campaign</mat-icon>
+          <mat-hint align="end">{{ form.controls.adTitle.value.length }}/70</mat-hint>
+          @if (form.controls.adTitle.hasError('maxlength')) {
+            <mat-error>Máximo 70 caracteres</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="form-field">
@@ -220,6 +234,18 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="form-field">
+        <mat-label>Headline (English, optional)</mat-label>
+        <input matInput [formControl]="form.controls.headlineEn" maxlength="80" />
+        <mat-hint align="end">{{ form.controls.headlineEn.value.length }}/80</mat-hint>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="form-field">
+        <mat-label>Short description (English, optional)</mat-label>
+        <textarea matInput rows="3" [formControl]="form.controls.aboutShortEn" maxlength="280"></textarea>
+        <mat-hint align="end">{{ form.controls.aboutShortEn.value.length }}/280</mat-hint>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="form-field">
         <mat-label>Short description</mat-label>
         <textarea matInput rows="3" [formControl]="form.controls.aboutShort" maxlength="280"></textarea>
         <mat-hint align="end">{{ form.controls.aboutShort.value.length }}/280 Â· Recommended</mat-hint>
@@ -282,6 +308,28 @@
           <input type="file" accept="image/*" multiple hidden (change)="addPhoto($any($event.target).files)" />
           <mat-icon>add_photo_alternate</mat-icon>
           Add photos
+        </label>
+      </div>
+
+      @if (current.photos.length === 0) {
+      <ul class="photo-checklist">
+        <li>Rostro visible y buena luz.</li>
+        <li>Sin marcas de agua de otras páginas ni logos ajenos.</li>
+        <li>Sin menores de edad ni contenido no consentido.</li>
+        <li>La foto debe coincidir con la persona verificada.</li>
+        <li>Formato JPEG, PNG o WebP, mínimo 200×200 px y hasta 5 MB.</li>
+      </ul>
+      }
+
+      <div class="video-upload">
+        <div>
+          <strong>Video verificado (opcional)</strong>
+          <span class="field-hint">MP4 de hasta 10 segundos. Pasa por moderación antes de publicarse.</span>
+        </div>
+        <label class="upload-btn">
+          <input type="file" accept="video/mp4" hidden (change)="uploadVideo($event)" />
+          <mat-icon>video_call</mat-icon>
+          Subir video
         </label>
       </div>
 

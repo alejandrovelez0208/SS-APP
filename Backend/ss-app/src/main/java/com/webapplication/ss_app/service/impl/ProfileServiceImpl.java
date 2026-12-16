@@ -28,6 +28,7 @@ import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.repositories.interfaz.CatalogRepository;
+import com.webapplication.ss_app.repositories.interfaz.AdSlugHistoryRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 import com.webapplication.ss_app.repositories.interfaz.ZoneRepository;
@@ -56,6 +57,10 @@ public class ProfileServiceImpl implements ProfileService {
 
 	private final ZoneRepository zoneRepository;
 
+	private final FunnelService funnelService;
+
+	private final AdSlugHistoryRepository adSlugHistoryRepository;
+
 	@Override
 	@Transactional(readOnly = true)
 	public ProfileResponse getMyProfile(String email) {
@@ -69,6 +74,12 @@ public class ProfileServiceImpl implements ProfileService {
 		return profileRepository.findByAccountIdWithPhotos(user.getAccount().getIdAccount()).stream()
 				.map(this::toResponse)
 				.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public ProfileResponse getOwnedProfile(String email, Long id) {
+		return toResponse(findOwnedProfile(email, id));
 	}
 
 	@Override
@@ -96,9 +107,14 @@ public class ProfileServiceImpl implements ProfileService {
 		profile.setStatus(ProfileStatus.DRAFT);
 		profile.setCity("Medellín");
 
+		profile.setAdTitle(truncateAdTitle(profileName.trim()));
+		profile.setAdStatus(com.webapplication.ss_app.dtos.enums.AdStatus.DRAFT);
 		Profile saved = profileRepository.save(profile);
 		ensureProfileSlug(saved);
-		return toResponse(profileRepository.save(saved));
+		ensureAdSlug(saved, true);
+		ProfileResponse response = toResponse(profileRepository.save(saved));
+		funnelService.recordOnce(FunnelService.PROFILE_CREATED, account.getIdAccount(), saved.getId());
+		return response;
 	}
 
 	@Override
@@ -129,7 +145,16 @@ public class ProfileServiceImpl implements ProfileService {
 		validateReadyToComplete(profile);
 
 		profile.setCompletedAt(Instant.now());
-		profile.setStatus(user.isEmailVerified() ? ProfileStatus.ACTIVE : ProfileStatus.DRAFT);
+		boolean canPublish = profile.getVerificationLevel() != null
+				&& profile.getVerificationLevel().canPublish();
+		profile.setStatus(user.isEmailVerified() && canPublish ? ProfileStatus.ACTIVE : ProfileStatus.DRAFT);
+		if (profile.getStatus() == ProfileStatus.ACTIVE) {
+			publishAd(profile);
+			funnelService.recordOnce(FunnelService.PROFILE_PUBLISHED, user.getAccount().getIdAccount(),
+					profile.getId());
+		} else {
+			profile.setAdStatus(com.webapplication.ss_app.dtos.enums.AdStatus.DRAFT);
+		}
 
 		return toResponse(profileRepository.save(profile));
 	}
@@ -229,7 +254,16 @@ public class ProfileServiceImpl implements ProfileService {
 		validateReadyToComplete(profile);
 
 		profile.setCompletedAt(Instant.now());
-		profile.setStatus(user.isEmailVerified() ? ProfileStatus.ACTIVE : ProfileStatus.DRAFT);
+		boolean canPublish = profile.getVerificationLevel() != null
+				&& profile.getVerificationLevel().canPublish();
+		profile.setStatus(user.isEmailVerified() && canPublish ? ProfileStatus.ACTIVE : ProfileStatus.DRAFT);
+		if (profile.getStatus() == ProfileStatus.ACTIVE) {
+			publishAd(profile);
+			funnelService.recordOnce(FunnelService.PROFILE_PUBLISHED, user.getAccount().getIdAccount(),
+					profile.getId());
+		} else {
+			profile.setAdStatus(com.webapplication.ss_app.dtos.enums.AdStatus.DRAFT);
+		}
 
 		return toResponse(profileRepository.save(profile));
 	}
@@ -244,10 +278,20 @@ public class ProfileServiceImpl implements ProfileService {
 		if (status != ProfileStatus.ACTIVE && status != ProfileStatus.PAUSED) {
 			throw new BusinessRuleException("Only ACTIVE or PAUSED status is allowed");
 		}
+		if (status == ProfileStatus.ACTIVE && !canPublish(profile)) {
+			throw new BusinessRuleException("Verify your age before publishing your profile");
+		}
 
 		profile.setStatus(status);
 		if (profile.getCompletedAt() == null && ProfileCompleteness.isComplete(profile)) {
 			profile.setCompletedAt(Instant.now());
+		}
+		if (status == ProfileStatus.ACTIVE) {
+			publishAd(profile);
+			funnelService.recordOnce(FunnelService.PROFILE_PUBLISHED, user.getAccount().getIdAccount(),
+					profile.getId());
+		} else {
+			profile.setAdStatus(com.webapplication.ss_app.dtos.enums.AdStatus.PAUSED);
 		}
 		return toResponse(profileRepository.save(profile));
 	}
@@ -423,6 +467,27 @@ public class ProfileServiceImpl implements ProfileService {
 		if (request.getHeadline() != null) {
 			profile.setHeadline(request.getHeadline().trim());
 		}
+		if (request.getHeadlineEn() != null) {
+			profile.setHeadlineEn(request.getHeadlineEn().trim());
+		}
+		if (request.getAboutShortEn() != null) {
+			profile.setAboutShortEn(request.getAboutShortEn().trim());
+		}
+		if (request.getAdTitle() != null && !request.getAdTitle().isBlank()) {
+			String title = truncateAdTitle(request.getAdTitle().trim());
+			if (!title.equals(profile.getAdTitle())) {
+				String oldSlug = profile.getAdSlug();
+				String newSlug = uniqueAdSlug(title, profile.getId());
+				if (oldSlug != null && !oldSlug.isBlank() && !oldSlug.equals(newSlug)) {
+					com.webapplication.ss_app.entity.AdSlugHistory history = new com.webapplication.ss_app.entity.AdSlugHistory();
+					history.setProfileId(profile.getId());
+					history.setOldSlug(oldSlug);
+					adSlugHistoryRepository.save(history);
+				}
+				profile.setAdTitle(title);
+				profile.setAdSlug(newSlug);
+			}
+		}
 		if (request.getAboutShort() != null) {
 			profile.setAboutShort(request.getAboutShort().trim());
 		}
@@ -440,12 +505,48 @@ public class ProfileServiceImpl implements ProfileService {
 		}
 
 		ensureProfileSlug(profile);
+		ensureAdSlug(profile, false);
 	}
 
 	private void ensureProfileSlug(Profile profile) {
 		if (profile.getProfileSlug() == null || profile.getProfileSlug().isBlank()) {
 			profile.setProfileSlug(Slugs.profileSlug(profile.getProfileName(), profile.getId()));
 		}
+	}
+
+	private void ensureAdSlug(Profile profile, boolean force) {
+		if (profile.getAdTitle() == null || profile.getAdTitle().isBlank()) {
+			profile.setAdTitle(truncateAdTitle(profile.getProfileName()));
+		}
+		if (force || profile.getAdSlug() == null || profile.getAdSlug().isBlank()) {
+			profile.setAdSlug(uniqueAdSlug(profile.getAdTitle(), profile.getId()));
+		}
+	}
+
+	private String uniqueAdSlug(String title, Long profileId) {
+		String base = Slugs.slugify(title);
+		if (base.isBlank()) {
+			base = "anuncio";
+		}
+		if (base.length() > 140) {
+			base = base.substring(0, 140);
+		}
+		String candidate = base;
+		int suffix = 2;
+		while (profileId == null ? profileRepository.existsByAdSlug(candidate)
+				: profileRepository.existsByAdSlugAndIdNot(candidate, profileId)) {
+			candidate = base + "-" + suffix;
+			suffix++;
+		}
+		return candidate;
+	}
+
+	private String truncateAdTitle(String value) {
+		String title = value == null ? "" : value.trim();
+		if (title.isBlank()) {
+			title = "Anuncio";
+		}
+		return title.length() > 70 ? title.substring(0, 70).trim() : title;
 	}
 
 	private void applyCatalogSelections(Profile profile, ProfileUpdateRequest request) {
@@ -546,7 +647,10 @@ public class ProfileServiceImpl implements ProfileService {
 
 	private ProfileResponse toResponse(Profile profile) {
 		return ProfileResponse.builder().id(profile.getId()).profileName(profile.getProfileName())
-				.slug(profile.getProfileSlug()).zoneSlug(profile.getZoneSlug())
+				.slug(profile.getProfileSlug()).adTitle(profile.getAdTitle()).adSlug(profile.getAdSlug())
+				.adStatus(profile.getAdStatus() == null ? null : profile.getAdStatus().name())
+				.adPublishedAt(profile.getAdPublishedAt()).availableNowUntil(profile.getAvailableNowUntil())
+				.zoneSlug(profile.getZoneSlug())
 				.gender(profile.getGender()).age(profile.getAge()).hairColor(profile.getHairColor())
 				.heightCm(profile.getHeightCm()).weightKg(profile.getWeightKg()).orientation(profile.getOrientation())
 				.country(profile.getCountry()).city(profile.getCity()).phoneCountryCode(profile.getPhoneCountryCode())
@@ -558,6 +662,7 @@ public class ProfileServiceImpl implements ProfileService {
 				.status(profile.getStatus()).verificationStatus(profile.getVerificationStatus())
 				.completedAt(profile.getCompletedAt()).updatedAt(profile.getUpdatedAt())
 				.complete(ProfileCompleteness.isComplete(profile)).headline(profile.getHeadline())
+				.headlineEn(profile.getHeadlineEn()).aboutShortEn(profile.getAboutShortEn())
 				.aboutShort(profile.getAboutShort()).aboutLong(profile.getAboutLong()).bustCm(profile.getBustCm())
 				.waistCm(profile.getWaistCm()).hipsCm(profile.getHipsCm())
 				.photos(profile.getPhotos() == null ? List.of()
@@ -589,11 +694,32 @@ public class ProfileServiceImpl implements ProfileService {
 		if (status != ProfileStatus.ACTIVE && status != ProfileStatus.PAUSED) {
 			throw new BusinessRuleException("Only ACTIVE or PAUSED status is allowed");
 		}
+		if (status == ProfileStatus.ACTIVE && !canPublish(profile)) {
+			throw new BusinessRuleException("Verify your age before publishing your profile");
+		}
 
 		profile.setStatus(status);
 		if (profile.getCompletedAt() == null && ProfileCompleteness.isComplete(profile)) {
 			profile.setCompletedAt(Instant.now());
 		}
+		if (status == ProfileStatus.ACTIVE) {
+			publishAd(profile);
+			funnelService.recordOnce(FunnelService.PROFILE_PUBLISHED, user.getAccount().getIdAccount(),
+					profile.getId());
+		} else {
+			profile.setAdStatus(com.webapplication.ss_app.dtos.enums.AdStatus.PAUSED);
+		}
 		return toResponse(profileRepository.save(profile));
+	}
+
+	private void publishAd(Profile profile) {
+		profile.setAdStatus(com.webapplication.ss_app.dtos.enums.AdStatus.ACTIVE);
+		if (profile.getAdPublishedAt() == null) {
+			profile.setAdPublishedAt(Instant.now());
+		}
+	}
+
+	private boolean canPublish(Profile profile) {
+		return profile.getVerificationLevel() != null && profile.getVerificationLevel().canPublish();
 	}
 }

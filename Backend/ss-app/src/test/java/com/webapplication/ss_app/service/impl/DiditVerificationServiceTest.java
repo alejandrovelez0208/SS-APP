@@ -59,6 +59,9 @@ class DiditVerificationServiceTest {
 	@Mock
 	private DiditClient diditClient;
 
+	@Mock
+	private FunnelService funnelService;
+
 	private DiditVerificationService service;
 
 	private User user;
@@ -68,7 +71,7 @@ class DiditVerificationServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new DiditVerificationService(userRepository, profileRepository, requestRepository,
-				moderationAuditService, diditClient);
+				moderationAuditService, diditClient, funnelService);
 		ReflectionTestUtils.setField(service, "frontendUrl", "http://localhost:4200");
 
 		account = new Account();
@@ -93,6 +96,8 @@ class DiditVerificationServiceTest {
 	void createsAPendingRequestAndReturnsTheHostedUrl() {
 		when(userRepository.findByEmail("ava@test.com")).thenReturn(Optional.of(user));
 		when(requestRepository.existsByAccount_IdAccountAndLevelAndStatus(10L, VerificationLevel.ACCOUNT,
+				VerificationRequestStatus.APPROVED)).thenReturn(false);
+		when(requestRepository.existsByAccount_IdAccountAndLevelAndStatus(10L, VerificationLevel.ACCOUNT,
 				VerificationRequestStatus.PENDING)).thenReturn(false);
 		when(requestRepository.save(any(VerificationRequest.class))).thenAnswer(invocation -> {
 			VerificationRequest request = invocation.getArgument(0);
@@ -112,6 +117,16 @@ class DiditVerificationServiceTest {
 		verify(diditClient).createSession("verification-5", null);
 		verify(moderationAuditService).record("ava@test.com", "VERIFICATION_SESSION_CREATED", "VERIFICATION", "5",
 				"DIDIT session-1");
+	}
+
+	@Test
+	void rejectsCreatingASessionForAnAlreadyVerifiedAccount() {
+		account.setIdentity(new com.webapplication.ss_app.entity.VerifiedIdentity());
+		when(userRepository.findByEmail("ava@test.com")).thenReturn(Optional.of(user));
+
+		org.junit.jupiter.api.Assertions.assertThrows(
+				com.webapplication.ss_app.exception.BusinessRuleException.class,
+				() -> service.createSession("ava@test.com", null));
 	}
 
 	@Test

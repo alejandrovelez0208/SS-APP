@@ -109,6 +109,18 @@ export interface AdminPhotoModerationDto {
   createdAt: string;
 }
 
+export interface AdminVideoModerationDto {
+  id: number;
+  profileId: number;
+  profileName: string;
+  url: string;
+  moderationStatus: ModerationState;
+  rejectionReason: string | null;
+  durationSeconds: number;
+  sizeBytes: number;
+  createdAt: string;
+}
+
 export interface AdminProfileBulkFailureDto {
   id: number;
   reason: string;

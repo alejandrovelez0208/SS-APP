@@ -8,6 +8,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.webapplication.ss_app.dtos.enums.IdentityDocumentType;
 import com.webapplication.ss_app.dtos.enums.VerificationLevel;
 import com.webapplication.ss_app.dtos.enums.VerificationRequestStatus;
+import com.webapplication.ss_app.dtos.response.VerificationAppealDto;
 import com.webapplication.ss_app.dtos.response.VerificationDocumentContent;
 import com.webapplication.ss_app.dtos.response.VerificationDto;
 import com.webapplication.ss_app.dtos.response.VerificationOverviewDto;
@@ -24,6 +25,8 @@ public interface IdentityVerificationService {
 			MultipartFile documentBack, MultipartFile selfie);
 
 	void revokeConsent(String email, Long profileId);
+
+	VerificationAppealDto submitAppeal(String email, Long requestId, String reason);
 
 	Page<VerificationDto> listForAdmin(VerificationRequestStatus status, VerificationLevel level, Boolean escalated,
 			String search, int page, int size);

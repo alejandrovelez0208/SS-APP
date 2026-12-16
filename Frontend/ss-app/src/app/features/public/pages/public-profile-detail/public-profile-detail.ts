@@ -39,11 +39,13 @@ export class PublicProfileDetailPage implements OnInit {
   private readonly notification = inject(NotificationService);
 
   private readonly strip = viewChild<ElementRef<HTMLDivElement>>('strip');
+  private readonly preview = this.route.snapshot.data['preview'] === true;
 
   readonly profile = signal<PublicProfileDetail | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly lightboxPhotoIndex = signal<number | null>(null);
+  readonly language = signal<'es' | 'en'>('es');
   readonly canBlock = this.auth.isLoggedIn();
   readonly contactUrl = computed(() => {
     const profile = this.profile();
@@ -55,6 +57,17 @@ export class PublicProfileDetailPage implements OnInit {
       return '';
     }
     return this.api.contactUrl(profile.id, 'TELEGRAM');
+  });
+  readonly adHeading = computed(() => {
+    const profile = this.profile();
+    if (!profile) {
+      return '';
+    }
+    const zone = profile.zoneSlug ? this.zoneLabel(profile.zoneSlug) : profile.city;
+    const service = profile.services?.[0];
+    return service
+      ? `${profile.profileName} — ${service} en ${zone}`
+      : `${profile.profileName} en ${zone}`;
   });
   readonly lightboxPhoto = computed(() => {
     const profile = this.profile();
@@ -103,6 +116,15 @@ export class PublicProfileDetailPage implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.preview) {
+      const id = this.route.snapshot.paramMap.get('id');
+      if (id) {
+        this.loadPreview(id);
+      } else {
+        this.error.set('Profile not found.');
+      }
+      return;
+    }
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
@@ -158,6 +180,71 @@ export class PublicProfileDetailPage implements OnInit {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.load(id);
+    }
+  }
+
+  toggleLanguage(): void {
+    this.language.update((value) => (value === 'es' ? 'en' : 'es'));
+  }
+
+  tr(es: string, en: string): string {
+    return this.language() === 'en' ? en : es;
+  }
+
+  displayHeadline(): string {
+    const profile = this.profile();
+    if (!profile) {
+      return '';
+    }
+    return this.language() === 'en' && profile.headlineEn ? profile.headlineEn : profile.headline;
+  }
+
+  displayAbout(): string {
+    const profile = this.profile();
+    if (!profile) {
+      return '';
+    }
+    if (this.language() === 'en') {
+      return profile.aboutShortEn || profile.aboutLong || profile.aboutShort || '';
+    }
+    return profile.aboutLong || profile.aboutShort || '';
+  }
+
+  formatDate(value: string | null | undefined): string {
+    if (!value) {
+      return '';
+    }
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+    return new Intl.DateTimeFormat('es-CO', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    })
+      .format(date)
+      .replace('.', '');
+  }
+
+  share(): void {
+    const profile = this.profile();
+    if (!profile || typeof window === 'undefined') {
+      return;
+    }
+    const origin = window.location.origin;
+    const url = profile.slug && profile.zoneSlug
+      ? `${origin}/${this.citySlug(profile.city)}/${profile.zoneSlug}/${profile.slug}`
+      : `${origin}/profiles/${profile.id}`;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      void navigator.share({ title: profile.profileName, url }).catch(() => undefined);
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard
+        .writeText(url)
+        .then(() => this.notification.success('Enlace copiado.'))
+        .catch(() => this.notification.error('No se pudo copiar el enlace.'));
     }
   }
 
@@ -254,6 +341,21 @@ export class PublicProfileDetailPage implements OnInit {
     script.textContent = JSON.stringify(data);
   }
 
+  private loadPreview(id: string): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.profile.set(null);
+
+    this.api.getPreview(id).subscribe({
+      next: (profile) => this.applyProfile(profile),
+      error: (error: unknown) => {
+        console.error('Error loading preview', error);
+        this.error.set('Profile not found or not available.');
+        this.loading.set(false);
+      },
+    });
+  }
+
   private load(id: string): void {
     this.loading.set(true);
     this.error.set(null);
@@ -288,17 +390,30 @@ export class PublicProfileDetailPage implements OnInit {
   private applyProfile(profile: PublicProfileDetail): void {
     this.lightboxPhotoIndex.set(null);
     this.profile.set(profile);
-    this.title.setTitle(`${profile.profileName} | SweetScort`);
+    const zone = profile.zoneSlug ? this.zoneLabel(profile.zoneSlug) : profile.city;
+    const location = [zone, profile.city].filter(Boolean).join(', ');
+    this.title.setTitle(
+      this.preview
+        ? `Vista previa — ${profile.profileName}`
+        : `${profile.profileName} · ${location} | SweetScort`,
+    );
+    const rawDescription =
+      profile.aboutShort ||
+      profile.aboutLong ||
+      profile.headline ||
+      `${profile.profileName} en ${location}. Perfil verificado en SweetScort.`;
     this.meta.updateTag({
       name: 'description',
-      content:
-        profile.aboutShort ||
-        profile.headline ||
-        `View ${profile.profileName}'s profile on SweetScort.`,
+      content: rawDescription.length > 155 ? rawDescription.slice(0, 155).trim() : rawDescription,
     });
+    if (this.preview) {
+      this.meta.updateTag({ name: 'robots', content: 'noindex,nofollow' });
+    }
     this.loading.set(false);
-    this.recordView(profile.id);
-    this.canonicalize(profile);
+    if (!this.preview) {
+      this.recordView(profile.id);
+      this.canonicalize(profile);
+    }
   }
 
   private recordView(id: string): void {
@@ -314,13 +429,14 @@ export class PublicProfileDetailPage implements OnInit {
   }
 
   private canonicalize(profile: PublicProfileDetail): void {
-    if (typeof window === 'undefined') {
-      return;
-    }
-    if (this.route.snapshot.paramMap.get('profileSlug')) {
+    if (typeof window === 'undefined' || this.preview) {
       return;
     }
     if (!profile.slug || !profile.zoneSlug || !profile.city) {
+      return;
+    }
+    const routeSlug = this.route.snapshot.paramMap.get('profileSlug');
+    if (routeSlug === profile.slug) {
       return;
     }
     void this.router.navigate(

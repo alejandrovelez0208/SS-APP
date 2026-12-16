@@ -135,6 +135,20 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 	Optional<Profile> findByProfileSlugWithDetails(@Param("slug") String slug);
 
 	@Query("""
+			SELECT DISTINCT p
+			FROM Profile p
+			JOIN FETCH p.account a
+			LEFT JOIN FETCH a.owner
+			LEFT JOIN FETCH p.photos
+			WHERE p.adSlug = :slug
+			""")
+	Optional<Profile> findByAdSlugWithDetails(@Param("slug") String slug);
+
+	boolean existsByAdSlug(String adSlug);
+
+	boolean existsByAdSlugAndIdNot(String adSlug, Long id);
+
+	@Query("""
 			SELECT p
 			FROM Profile p
 			JOIN p.account a
@@ -143,6 +157,7 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			  AND a.status = :accountStatus
 			  AND u.isEnabled = true
 			  AND p.verificationLevel <> 'NONE'
+			  AND p.adStatus = com.webapplication.ss_app.dtos.enums.AdStatus.ACTIVE
 			ORDER BY p.updatedAt DESC
 			""")
 	List<Profile> findPublicProfilesForSitemap(@Param("activeStatus") ProfileStatus activeStatus,
@@ -150,6 +165,57 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 
 	long countByZoneSlugAndStatusAndVerificationStatus(String zoneSlug, ProfileStatus status,
 			VerificationStatus verificationStatus);
+
+	@Query("""
+			SELECT COUNT(p)
+			FROM Profile p
+			JOIN p.account a
+			JOIN a.owner u
+			WHERE p.zoneSlug = :zoneSlug
+			  AND p.status = :activeStatus
+			  AND a.status = :accountStatus
+			  AND u.isEnabled = true
+			  AND p.verificationLevel <> 'NONE'
+			  AND p.adStatus = com.webapplication.ss_app.dtos.enums.AdStatus.ACTIVE
+			""")
+	long countPublicByZoneSlug(@Param("zoneSlug") String zoneSlug,
+			@Param("activeStatus") ProfileStatus activeStatus,
+			@Param("accountStatus") AccountStatus accountStatus);
+
+	@Query("""
+			SELECT p.id
+			FROM Profile p
+			JOIN p.account a
+			JOIN a.owner u
+			WHERE p.zoneSlug = :zoneSlug
+			  AND p.status = :activeStatus
+			  AND a.status = :accountStatus
+			  AND u.isEnabled = true
+			  AND p.verificationLevel <> 'NONE'
+			  AND p.adStatus = com.webapplication.ss_app.dtos.enums.AdStatus.ACTIVE
+			ORDER BY CASE WHEN p.featuredUntil > :now THEN 0 ELSE 1 END, p.updatedAt DESC, p.id DESC
+			""")
+	List<Long> findPublicProfileIdsByZoneOrdered(@Param("zoneSlug") String zoneSlug,
+			@Param("activeStatus") ProfileStatus activeStatus,
+			@Param("accountStatus") AccountStatus accountStatus,
+			@Param("now") java.time.Instant now);
+
+	@Query("""
+			SELECT p.id
+			FROM Profile p
+			JOIN p.account a
+			JOIN a.owner u
+			WHERE p.zoneSlug = :zoneSlug
+			  AND p.verificationLevel = :level
+			  AND p.status = :activeStatus
+			  AND a.status = :accountStatus
+			  AND u.isEnabled = true
+			  AND p.adStatus = com.webapplication.ss_app.dtos.enums.AdStatus.ACTIVE
+			""")
+	List<Long> findPublicProfileIdsByZoneAndLevel(@Param("zoneSlug") String zoneSlug,
+			@Param("level") com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel level,
+			@Param("activeStatus") ProfileStatus activeStatus,
+			@Param("accountStatus") AccountStatus accountStatus);
 
 	@Query("SELECT p.status, COUNT(p) FROM Profile p GROUP BY p.status")
 	List<Object[]> countProfilesByStatus();
@@ -163,12 +229,16 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			  AND a.status = :accountStatus
 			  AND u.isEnabled = true
 			  AND p.verificationLevel <> 'NONE'
-			  AND LOWER(p.profileName) LIKE :searchPattern
+			  AND p.adStatus = com.webapplication.ss_app.dtos.enums.AdStatus.ACTIVE
+			  AND (LOWER(COALESCE(p.adTitle, p.profileName)) LIKE :searchPattern
+			       OR LOWER(p.headline) LIKE :searchPattern
+			       OR LOWER(p.city) LIKE :searchPattern)
 			  AND (:city = '' OR LOWER(p.city) = LOWER(:city))
 			  AND (:zone = '' OR p.zoneSlug = :zone)
 			  AND (:gender IS NULL OR p.gender = :gender)
 			  AND (:serviceId = -1 OR EXISTS (SELECT s.id FROM p.services s WHERE s.id = :serviceId))
 			  AND (:modalityId = -1 OR EXISTS (SELECT m.id FROM p.modalities m WHERE m.id = :modalityId))
+			  AND (:availableNow = false OR (p.availableNowUntil IS NOT NULL AND p.availableNowUntil > :now))
 			ORDER BY CASE WHEN p.featuredUntil > :now THEN 0 ELSE 1 END, p.updatedAt DESC
 			""", countQuery = """
 			SELECT COUNT(p)
@@ -179,19 +249,23 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			  AND a.status = :accountStatus
 			  AND u.isEnabled = true
 			  AND p.verificationLevel <> 'NONE'
-			  AND LOWER(p.profileName) LIKE :searchPattern
+			  AND p.adStatus = com.webapplication.ss_app.dtos.enums.AdStatus.ACTIVE
+			  AND (LOWER(COALESCE(p.adTitle, p.profileName)) LIKE :searchPattern
+			       OR LOWER(p.headline) LIKE :searchPattern
+			       OR LOWER(p.city) LIKE :searchPattern)
 			  AND (:city = '' OR LOWER(p.city) = LOWER(:city))
 			  AND (:zone = '' OR p.zoneSlug = :zone)
 			  AND (:gender IS NULL OR p.gender = :gender)
 			  AND (:serviceId = -1 OR EXISTS (SELECT s.id FROM p.services s WHERE s.id = :serviceId))
 			  AND (:modalityId = -1 OR EXISTS (SELECT m.id FROM p.modalities m WHERE m.id = :modalityId))
-			  AND (:now IS NULL OR :now IS NOT NULL)
+			  AND (:availableNow = false OR (p.availableNowUntil IS NOT NULL AND p.availableNowUntil > :now))
 			""")
 	Page<Long> findPublicProfileIds(@Param("activeStatus") ProfileStatus activeStatus,
 			@Param("accountStatus") AccountStatus accountStatus,
 			@Param("searchPattern") String searchPattern, @Param("city") String city,
 			@Param("zone") String zone, @Param("gender") Gender gender, @Param("serviceId") Long serviceId,
-			@Param("modalityId") Long modalityId, @Param("now") java.time.Instant now, Pageable pageable);
+			@Param("modalityId") Long modalityId, @Param("now") java.time.Instant now,
+			@Param("availableNow") boolean availableNow, Pageable pageable);
 
 	@Query("""
 			SELECT p.id
@@ -202,6 +276,7 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 			  AND a.status = :accountStatus
 			  AND u.isEnabled = true
 			  AND p.verificationLevel <> 'NONE'
+			  AND p.adStatus = com.webapplication.ss_app.dtos.enums.AdStatus.ACTIVE
 			ORDER BY p.updatedAt DESC
 			""")
 	List<Long> findPublicProfileIdsForSitemap(@Param("activeStatus") ProfileStatus activeStatus,
