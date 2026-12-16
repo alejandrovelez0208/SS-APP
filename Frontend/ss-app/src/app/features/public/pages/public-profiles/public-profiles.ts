@@ -87,6 +87,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   readonly gender = signal<PublicProfileGender | null>(null);
   readonly serviceId = signal<number | null>(null);
   readonly modalityId = signal<number | null>(null);
+  readonly availableNow = signal(false);
   readonly services = signal<CatalogOption[]>([]);
   readonly modalities = signal<CatalogOption[]>([]);
   readonly profiles = signal<PublicProfileSummary[]>([]);
@@ -184,12 +185,18 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     this.resetAndLoad();
   }
 
+  toggleAvailableNow(): void {
+    this.availableNow.update((value) => !value);
+    this.resetAndLoad();
+  }
+
   clearFilters(): void {
     this.search.set('');
     this.city.set('');
     this.gender.set(null);
     this.serviceId.set(null);
     this.modalityId.set(null);
+    this.availableNow.set(false);
     this.resetAndLoad();
   }
 
@@ -236,7 +243,9 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     event.preventDefault();
     event.stopPropagation();
 
-    const url = `${window.location.origin}/profiles/${profile.id}`;
+    const url = profile.slug && profile.zoneSlug
+      ? `${window.location.origin}/${this.citySlug(profile.city)}/${profile.zoneSlug}/${profile.slug}`
+      : `${window.location.origin}/profiles/${profile.id}`;
     if (navigator.share) {
       void navigator.share({ title: profile.profileName, url });
       return;
@@ -267,7 +276,8 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
         this.zone() ||
         this.gender() !== null ||
         this.serviceId() !== null ||
-        this.modalityId() !== null
+        this.modalityId() !== null ||
+        this.availableNow()
       );
     if (filtered) {
       this.meta.updateTag({ name: 'robots', content: 'noindex,follow' });
@@ -338,6 +348,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
           serviceId: this.serviceId(),
           modalityId: this.modalityId(),
           zone: this.zone(),
+          availableNow: this.availableNow(),
         },
         this.page,
         this.pageSize,
@@ -354,7 +365,8 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
             !this.zone() &&
             this.gender() === null &&
             this.serviceId() === null &&
-            this.modalityId() === null;
+            this.modalityId() === null &&
+            !this.availableNow();
           const demo =
             environment.demoProfiles && reset && noFilters ? DEMO_PROFILES : [];
 
@@ -387,6 +399,15 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   ): PublicProfileSummary[] {
     const seen = new Set(current.map((profile) => profile.id));
     return [...current, ...incoming.filter((profile) => !seen.has(profile.id))];
+  }
+
+  private citySlug(value: string): string {
+    return (value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '');
   }
 
   private loadCatalogOptions(): void {

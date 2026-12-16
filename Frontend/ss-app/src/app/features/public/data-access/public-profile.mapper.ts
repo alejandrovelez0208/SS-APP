@@ -23,6 +23,7 @@ export function toPublicProfileSummary(
     basicRate: dto.basicRate,
     currency: dto.currency ?? 'COP',
     verified: dto.verified,
+    availableNow: dto.availableNow === true,
     slug: dto.slug,
     zoneSlug: dto.zoneSlug,
     verificationLevel: dto.verificationLevel,
@@ -38,6 +39,21 @@ export function toPublicProfileDetail(
     zoneSlug: dto.zoneSlug,
     verificationLevel: dto.verificationLevel,
     photosVerified: dto.photosVerified,
+    availableNow: dto.availableNow === true,
+    cleanHistory: dto.cleanHistory === true,
+    headlineEn: dto.headlineEn ?? '',
+    aboutShortEn: dto.aboutShortEn ?? '',
+    video: dto.video
+      ? {
+          id: String(dto.video.id),
+          url: resolveApiUrl(dto.video.url),
+          durationSeconds: dto.video.durationSeconds,
+        }
+      : null,
+    ageVerifiedAt: dto.ageVerifiedAt ?? null,
+    identityVerifiedAt: dto.identityVerifiedAt ?? null,
+    photosVerifiedAt: dto.photosVerifiedAt ?? null,
+    adTitle: dto.adTitle ?? null,
     profileName: dto.profileName,
     headline: dto.headline ?? '',
     aboutShort: dto.aboutShort ?? '',
@@ -90,6 +106,7 @@ function toPublicProfilePhoto(dto: PublicProfilePhotoDto): PublicProfilePhoto {
     url: resolveApiUrl(dto.url),
     isCover: dto.isCover,
     sortOrder: dto.sortOrder,
+    photosVerified: dto.photosVerified === true,
   };
 }
 

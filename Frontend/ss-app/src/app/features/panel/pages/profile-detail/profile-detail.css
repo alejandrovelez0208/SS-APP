@@ -409,3 +409,30 @@
   font-size: 16px;
   color: var(--gold);
 }
+
+.photo-checklist {
+  margin: 0 0 14px;
+  padding: 12px 14px 12px 30px;
+  border: 1px solid rgba(224, 194, 127, 0.3);
+  border-radius: 10px;
+  background: rgba(224, 194, 127, 0.05);
+  color: var(--gray);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.video-upload {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+}
+
+.video-upload strong {
+  display: block;
+  margin-bottom: 2px;
+}

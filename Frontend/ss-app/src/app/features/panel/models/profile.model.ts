@@ -37,6 +37,11 @@ export interface Profile {
 
   // Identity (required)
   profileName: string;
+  adTitle: string;
+  adSlug: string;
+  adStatus: 'DRAFT' | 'ACTIVE' | 'PAUSED';
+  adPublishedAt: string | null;
+  availableNowUntil: string | null;
   gender: Gender;
   age: number;
   country: string;
@@ -51,7 +56,9 @@ export interface Profile {
 
   // Recommended
   headline: string;
+  headlineEn: string;
   aboutShort: string;
+  aboutShortEn: string;
   aboutLong: string;
   bustCm: number | null;
   waistCm: number | null;

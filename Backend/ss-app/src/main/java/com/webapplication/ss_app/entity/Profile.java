@@ -142,6 +142,12 @@ public class Profile {
 	@Column(length = 80)
 	private String headline;
 
+	@Column(name = "headline_en", length = 80)
+	private String headlineEn;
+
+	@Column(name = "about_short_en", length = 280)
+	private String aboutShortEn;
+
 	@Column(name = "about_short", length = 280)
 	private String aboutShort;
 
@@ -172,6 +178,28 @@ public class Profile {
 
 	@Column(name = "photos_verified_at")
 	private Instant photosVerifiedAt;
+
+	@Column(name = "age_verified_at")
+	private Instant ageVerifiedAt;
+
+	@Column(name = "identity_verified_at")
+	private Instant identityVerifiedAt;
+
+	@Column(name = "ad_title", length = 70)
+	private String adTitle;
+
+	@Column(name = "ad_slug", unique = true, length = 180)
+	private String adSlug;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "ad_status", nullable = false, length = 20)
+	private com.webapplication.ss_app.dtos.enums.AdStatus adStatus = com.webapplication.ss_app.dtos.enums.AdStatus.DRAFT;
+
+	@Column(name = "ad_published_at")
+	private Instant adPublishedAt;
+
+	@Column(name = "available_now_until")
+	private Instant availableNowUntil;
 
 	@PrePersist
 	void onCreate() {

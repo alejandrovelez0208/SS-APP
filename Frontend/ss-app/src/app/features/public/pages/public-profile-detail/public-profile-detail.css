@@ -379,3 +379,174 @@
     right: 4px;
   }
 }
+
+/* RF-25: ficha con estructura de anuncio, mobile-first */
+.ad-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 12px;
+}
+
+.ad-title h1 {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 44px);
+}
+
+.ad-headline {
+  margin: 10px 0 0;
+  color: var(--gray);
+}
+
+.ad-seals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ad-seals .verification-badge {
+  margin: 0;
+}
+
+.ad-contact {
+  padding: 16px 18px;
+}
+
+.ad-schedule,
+.ad-availability {
+  margin: 10px 0 0;
+  color: var(--gray);
+}
+
+.ad-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+  padding-bottom: 12px;
+}
+
+@media (max-width: 767px) {
+  .public-content {
+    padding: 16px 0 36px;
+  }
+
+  .public-header {
+    padding: 12px 16px;
+  }
+
+  .ad-layout {
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  .ad-title h1 {
+    font-size: 26px;
+  }
+
+  .strip-viewport {
+    height: 208px;
+  }
+
+  .ad-contact {
+    padding: 12px;
+  }
+
+  .profile-card {
+    padding: 16px;
+  }
+}
+
+/* RF-01 / RF-02: sellos con fecha y marca de foto verificada */
+.ad-seals .verification-badge {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ad-seals .verification-badge:hover {
+  border-color: var(--gold);
+}
+
+.seal-date {
+  color: var(--gray);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.strip-panel {
+  position: relative;
+}
+
+.photo-verified-mark {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.68);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.photo-verified-mark mat-icon {
+  width: 13px;
+  height: 13px;
+  font-size: 13px;
+  color: #6fcf97;
+}
+
+.available-now-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #6fcf97;
+}
+
+.available-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #25d366;
+  box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.22);
+}
+
+/* RF-20 / RF-03 */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lang-toggle {
+  min-width: 44px;
+}
+
+.ad-video {
+  padding: 0;
+  overflow: hidden;
+}
+
+.ad-video video {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  background: #000;
+}
+
+@media (max-width: 767px) {
+  .public-header {
+    flex-wrap: wrap;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}

@@ -24,6 +24,11 @@ public class ProfileResponse implements Serializable {
 	private Long id;
 	private String profileName;
 	private String slug;
+	private String adTitle;
+	private String adSlug;
+	private String adStatus;
+	private Instant adPublishedAt;
+	private Instant availableNowUntil;
 	private String zoneSlug;
 	private Gender gender;
 	private Integer age;
@@ -53,6 +58,8 @@ public class ProfileResponse implements Serializable {
 	private Instant updatedAt;
 	private boolean complete;
 	private String headline;
+	private String headlineEn;
+	private String aboutShortEn;
 	private String aboutShort;
 	private String aboutLong;
 	private Integer bustCm;

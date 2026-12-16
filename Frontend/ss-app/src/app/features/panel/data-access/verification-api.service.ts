@@ -21,6 +21,7 @@ export interface VerificationRequest {
   reviewedBy: string | null;
   rejectionReason: string | null;
   escalated: boolean;
+  appealStatus: string | null;
   documents: unknown[] | null;
 }
 
@@ -28,6 +29,8 @@ export interface VerificationOverview {
   accountVerified: boolean;
   profileVerificationAvailable: boolean;
   pendingCount: number;
+  supportWhatsapp: string | null;
+  verifiedProfileIds: number[];
   requests: VerificationRequest[];
 }
 
@@ -88,6 +91,10 @@ export class VerificationApiService {
 
   refreshDidit(requestId: number): Observable<VerificationRequest> {
     return this.http.post<VerificationRequest>(`${this.apiUrl}/didit/refresh`, { requestId });
+  }
+
+  submitAppeal(requestId: number, reason: string): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/requests/${requestId}/appeal`, { reason });
   }
 
   private toFormData(upload: VerificationUpload): FormData {

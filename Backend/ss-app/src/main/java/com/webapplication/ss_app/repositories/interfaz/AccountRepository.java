@@ -11,4 +11,6 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 	Optional<Account> findByIdentity_Id(Long identityId);
 
 	boolean existsByIdentity_Id(Long identityId);
+
+	Optional<Account> findByWeeklyUnsubscribeToken(String token);
 }

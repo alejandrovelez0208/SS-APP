@@ -32,12 +32,18 @@ public class AgeEstimationService {
 
 	private final ProfileRepository profileRepository;
 
+	private final FunnelService funnelService;
+
 	@Value("${app.verification.age.pass-min:23}")
 	private double passMin;
 
 	@Transactional
 	public AgeCheckResultDto check(String email, Long profileId, MultipartFile selfie) {
 		ImageRules.validate(selfie);
+
+		User user = userRepository.findByEmail(email).orElse(null);
+		Long accountId = user != null && user.getAccount() != null ? user.getAccount().getIdAccount() : null;
+		funnelService.record(FunnelService.AGE_CHECK_STARTED, accountId, profileId);
 
 		DiditClient.AgeEstimation estimation = diditClient.estimateAge(selfie);
 		boolean livenessOk = "Approved".equals(estimation.status());
@@ -53,18 +59,29 @@ public class AgeEstimationService {
 		}
 
 		if ("PASS".equals(result) && profileId != null) {
-			User user = userRepository.findByEmail(email)
-					.orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
+			if (user == null) {
+				throw new ResourceNotFoundException("User not found: " + email);
+			}
 			Profile profile = profileRepository.findById(profileId)
 					.orElseThrow(() -> new ResourceNotFoundException("Profile not found: " + profileId));
 
-			if (!profile.getAccount().getIdAccount().equals(user.getAccount().getIdAccount())) {
+			if (user.getAccount() == null
+					|| !profile.getAccount().getIdAccount().equals(user.getAccount().getIdAccount())) {
 				throw new ResourceNotFoundException("Profile not found: " + profileId);
 			}
 			if (profile.getVerificationLevel() == ProfileVerificationLevel.NONE) {
 				profile.setVerificationLevel(ProfileVerificationLevel.AGE_VERIFIED);
+				if (profile.getAgeVerifiedAt() == null) {
+					profile.setAgeVerifiedAt(java.time.Instant.now());
+				}
 				profileRepository.save(profile);
 			}
+		}
+
+		if ("PASS".equals(result)) {
+			funnelService.recordOnce(FunnelService.AGE_CHECK_PASSED, accountId, profileId);
+		} else {
+			funnelService.record(FunnelService.AGE_CHECK_ESCALATED, accountId, profileId);
 		}
 
 		return AgeCheckResultDto.builder()

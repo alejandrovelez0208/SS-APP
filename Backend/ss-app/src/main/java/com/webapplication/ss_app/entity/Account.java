@@ -64,6 +64,15 @@ public class Account {
 	@JoinColumn(name = "identity_id")
 	private VerifiedIdentity identity;
 
+	@Column(name = "weekly_summary_opt_in", nullable = false)
+	private boolean weeklySummaryOptIn = false;
+
+	@Column(name = "weekly_unsubscribe_token", length = 64)
+	private String weeklyUnsubscribeToken;
+
+	@Column(name = "weekly_summary_whatsapp_opt_in", nullable = false)
+	private boolean weeklySummaryWhatsappOptIn = false;
+
 	@PrePersist
 	void onCreate() {
 		createdAt = Instant.now();

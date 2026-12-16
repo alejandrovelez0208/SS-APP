@@ -63,6 +63,9 @@ public class ProfilePhoto {
 	@Column(name = "rejection_reason", length = 255)
 	private String rejectionReason;
 
+	@Column(name = "photos_verified", nullable = false)
+	private boolean photosVerified = false;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 

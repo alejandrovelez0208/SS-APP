@@ -5,6 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { ProfileStateService } from '../../data-access/profile-state.service';
 import {
@@ -24,6 +25,7 @@ import {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    RouterLink,
   ],
   templateUrl: './verification.html',
   styleUrls: [
@@ -53,6 +55,8 @@ export class PanelVerification implements OnInit {
   readonly ageFile = signal<File | null>(null);
   readonly ageChecking = signal(false);
   readonly ageResult = signal<string | null>(null);
+  readonly trustAccepted = signal(false);
+  readonly appealBusy = signal<number | null>(null);
 
   readonly documentTypes: Array<{ value: VerificationDocumentType; label: string }> = [
     { value: 'CEDULA_CIUDADANIA', label: 'Cédula de ciudadanía' },
@@ -236,6 +240,55 @@ export class PanelVerification implements OnInit {
         );
       },
     });
+  }
+
+  isTargetVerified(): boolean {
+    const overview = this.overview();
+    if (!overview) {
+      return false;
+    }
+    const target = this.target();
+    if (target === 'ACCOUNT') {
+      return overview.accountVerified;
+    }
+    return (overview.verifiedProfileIds ?? []).includes(target);
+  }
+
+  supportUrl(): string {
+    const raw = this.overview()?.supportWhatsapp?.replace(/\D/g, '') ?? '';
+    return raw ? `https://wa.me/${raw}` : '';
+  }
+
+  appeal(request: VerificationRequest): void {
+    if (this.appealBusy() !== null) {
+      return;
+    }
+    const reason = window.prompt(
+      'Cuéntanos por qué crees que la decisión fue incorrecta (máximo 500 caracteres)',
+      '',
+    );
+    if (!reason || !reason.trim()) {
+      return;
+    }
+    this.appealBusy.set(request.id);
+    this.api.submitAppeal(request.id, reason.trim()).subscribe({
+      next: () => {
+        this.appealBusy.set(null);
+        this.notification.success('Apelación enviada. Nuestro equipo la revisará.');
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.appealBusy.set(null);
+        console.error('Error submitting appeal', error);
+        this.notification.error(this.errorMessage(error, 'No se pudo enviar la apelación.'));
+      },
+    });
+  }
+
+  retryVerification(): void {
+    this.trustAccepted.set(false);
+    this.ageResult.set(null);
+    this.resetForm();
   }
 
   asNumber(value: string): number {

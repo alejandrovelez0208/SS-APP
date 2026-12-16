@@ -7,6 +7,32 @@
   </div>
 </header>
 
+@if (videos().length > 0) {
+<section class="photo-moderation-grid" aria-label="Pending videos">
+  @for (video of videos(); track video.id) {
+  <article class="photo-moderation-card">
+    <video [src]="video.url" controls preload="metadata"></video>
+    <div class="photo-moderation-body">
+      <a [routerLink]="['/admin/profiles', video.profileId]" class="photo-profile-link">
+        {{ video.profileName }}
+      </a>
+      <span class="muted">{{ video.createdAt | date: 'short' }} · {{ video.durationSeconds | number: '1.0-1' }}s</span>
+      <div class="photo-moderation-actions">
+        <button mat-flat-button class="approve-button" type="button" [disabled]="isVideoBusy(video)" (click)="approveVideo(video)">
+          <mat-icon>check</mat-icon>
+          Approve
+        </button>
+        <button mat-stroked-button class="reject-button" type="button" [disabled]="isVideoBusy(video)" (click)="rejectVideo(video)">
+          <mat-icon>close</mat-icon>
+          Reject
+        </button>
+      </div>
+    </div>
+  </article>
+  }
+</section>
+}
+
 @if (loading()) {
 <section class="data-panel empty-state">
   <mat-icon>hourglass_empty</mat-icon>
