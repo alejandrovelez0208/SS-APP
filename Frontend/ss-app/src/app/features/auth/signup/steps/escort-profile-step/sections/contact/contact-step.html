@@ -33,47 +33,24 @@
     </mat-form-field>
   </div>
 
-  <div formGroupName="serviceModality" class="serviceModality-field">
-    <span class="step-title">I attend to</span>
+  <div formGroupName="applications" class="applications-field">
+    <span class="step-title">Canales de contacto</span>
 
     <div class="checkbox-options">
-      @for (modality of serviceModalities; track modality.id) {
+      @for (channel of channels; track channel.code) {
         <mat-checkbox
-          [formControlName]="getControlModalityNameByFormula(modality.code)"
-          class="application-checkbox"
+          [formControlName]="getControlChannelNameByFormula(channel.code)"
+          class="application-checkbox-row"
         >
-          {{ modality.description }}
+          {{ channel.description }}
         </mat-checkbox>
       }
     </div>
   </div>
 
-  <div class="availability-card">
-    <div class="availability-row row-toggle">
-      <span class="label-main">Available 24/7</span>
-      <mat-slide-toggle formControlName="availableAllDay" hideIcon />
-    </div>
-
-    @if (!isAvailable247) {
-      <div class="availability-divider"></div>
-
-      <div class="availability-row row-hours">
-        <span class="label-sub">Default hours (applies to all days)</span>
-
-        <div class="hours-row">
-          <mat-form-field appearance="outline" class="field-time">
-            <mat-label>From</mat-label>
-            <input matInput type="time" formControlName="scheduleFrom" />
-          </mat-form-field>
-
-          <span class="hours-separator">-</span>
-
-          <mat-form-field appearance="outline" class="field-time">
-            <mat-label>To</mat-label>
-            <input matInput type="time" formControlName="scheduleTo" />
-          </mat-form-field>
-        </div>
-      </div>
-    }
-  </div>
+  <mat-form-field appearance="outline" class="field">
+    <mat-label>Website / URL (opcional)</mat-label>
+    <input matInput formControlName="website" />
+    <mat-icon matPrefix>link</mat-icon>
+  </mat-form-field>
 </div>

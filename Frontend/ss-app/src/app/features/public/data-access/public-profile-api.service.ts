@@ -26,7 +26,7 @@ export interface PublicProfilePage {
 @Injectable({ providedIn: 'root' })
 export class PublicProfileApiService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${environment.apiUrl}public/profiles`;
+  private readonly apiUrl = `${environment.apiUrl}public/ads`;
 
   search(
     filters: PublicProfileFilters,
@@ -64,7 +64,7 @@ export class PublicProfileApiService {
 
   getById(id: string): Observable<PublicProfileDetail> {
     return this.http
-      .get<PublicProfileDetailDto>(`${this.apiUrl}/${id}`)
+      .get<PublicProfileDetailDto>(`${this.apiUrl}/by-profile/${id}`)
       .pipe(map(toPublicProfileDetail));
   }
 
@@ -76,7 +76,7 @@ export class PublicProfileApiService {
 
   getPreview(id: string): Observable<PublicProfileDetail> {
     return this.http
-      .get<PublicProfileDetailDto>(`${environment.apiUrl}profiles/${id}/preview`)
+      .get<PublicProfileDetailDto>(`${environment.apiUrl}panel/ads/${id}/preview`)
       .pipe(map(toPublicProfileDetail));
   }
 

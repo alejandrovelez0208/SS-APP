@@ -65,6 +65,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'precios',
+    loadComponent: () =>
+      import('./features/public/pages/pricing/pricing').then((m) => m.Pricing),
+  },
+  {
     path: 'profiles',
     loadComponent: () =>
       import('./features/public/pages/public-profiles/public-profiles').then(
@@ -77,6 +82,15 @@ export const routes: Routes = [
       import(
         './features/public/pages/public-profile-detail/public-profile-detail'
       ).then((m) => m.PublicProfileDetailPage),
+  },
+  {
+    path: 'preview/ads/:id',
+    canActivate: [panelGuard],
+    loadComponent: () =>
+      import(
+        './features/public/pages/public-profile-detail/public-profile-detail'
+      ).then((m) => m.PublicProfileDetailPage),
+    data: { preview: true },
   },
   {
     path: 'preview/profiles/:id',

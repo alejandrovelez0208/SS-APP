@@ -5,7 +5,7 @@ import { json, mockApiFallback, publicProfilePage } from './fixtures/api';
 test.describe('Accesibilidad automatizada', () => {
   test('el catÃ¡logo pÃºblico no tiene violaciones crÃ­ticas', async ({ page }) => {
     await mockApiFallback(page);
-    await page.route('**/api/public/profiles?**', (route) => json(route, publicProfilePage));
+    await page.route('**/api/public/ads?**', (route) => json(route, publicProfilePage));
 
     await page.goto('/profiles');
 
@@ -17,4 +17,5 @@ test.describe('Accesibilidad automatizada', () => {
     expect(critical).toEqual([]);
   });
 });
+
 

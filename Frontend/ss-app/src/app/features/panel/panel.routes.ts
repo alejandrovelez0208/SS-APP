@@ -25,7 +25,22 @@ export const panelRoutes: Routes = [
       },
       {
         path: 'ad',
-        loadComponent: () => import('./pages/ad/ad').then((m) => m.PanelAd),
+        redirectTo: 'anuncios',
+        pathMatch: 'full',
+      },
+      {
+        path: 'anuncios',
+        loadComponent: () => import('./pages/ads/ads').then((m) => m.PanelAds),
+      },
+      {
+        path: 'anuncios/new',
+        loadComponent: () =>
+          import('./pages/ad-editor/ad-editor').then((m) => m.PanelAdEditor),
+      },
+      {
+        path: 'anuncios/:id/edit',
+        loadComponent: () =>
+          import('./pages/ad-editor/ad-editor').then((m) => m.PanelAdEditor),
       },
       {
         path: 'profiles/:id',

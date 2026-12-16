@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -24,8 +23,10 @@ import com.webapplication.ss_app.dtos.enums.AdStatus;
 import com.webapplication.ss_app.dtos.enums.ProfileStatus;
 import com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel;
 import com.webapplication.ss_app.entity.Account;
+import com.webapplication.ss_app.entity.Ad;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.User;
+import com.webapplication.ss_app.repositories.interfaz.AdRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileContactEventRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
@@ -35,10 +36,10 @@ class PanelAnalyticsServiceTest {
 
 	@Mock
 	private UserRepository userRepository;
-
 	@Mock
 	private ProfileRepository profileRepository;
-
+	@Mock
+	private AdRepository adRepository;
 	@Mock
 	private ProfileContactEventRepository contactEventRepository;
 
@@ -58,18 +59,21 @@ class PanelAnalyticsServiceTest {
 		Profile profile = new Profile();
 		profile.setId(1L);
 		profile.setAccount(account);
-		profile.setZoneSlug("el-poblado");
 		profile.setStatus(ProfileStatus.ACTIVE);
-		profile.setAdStatus(AdStatus.ACTIVE);
 		profile.setVerificationLevel(ProfileVerificationLevel.IDENTITY_VERIFIED);
+		Ad ad = new Ad();
+		ad.setId(30L);
+		ad.setProfile(profile);
+		ad.setStatus(AdStatus.ACTIVE);
+		ad.setZoneSlug("el-poblado");
 
 		when(userRepository.findByEmail("owner@test.com")).thenReturn(Optional.of(user));
 		when(profileRepository.findByIdWithAccountAndPhotos(1L)).thenReturn(Optional.of(profile));
-		when(profileRepository.findPublicProfileIdsByZoneOrdered(eq("el-poblado"),
-				eq(ProfileStatus.ACTIVE), eq(AccountStatus.ACTIVE), any()))
-				.thenReturn(List.of(2L, 1L, 3L));
-		when(profileRepository.findPublicProfileIdsByZoneAndLevel(eq("el-poblado"),
-				eq(ProfileVerificationLevel.IDENTITY_VERIFIED), eq(ProfileStatus.ACTIVE),
+		when(adRepository.findByProfile_IdOrderByUpdatedAtDesc(1L)).thenReturn(List.of(ad));
+		when(adRepository.findPublicAdIdsByZoneOrdered(eq("el-poblado"), eq(AdStatus.ACTIVE),
+				eq(AccountStatus.ACTIVE), any())).thenReturn(List.of(20L, 30L, 40L));
+		when(adRepository.findPublicProfileIdsByZoneAndLevel(eq("el-poblado"),
+				eq(ProfileVerificationLevel.IDENTITY_VERIFIED), eq(AdStatus.ACTIVE),
 				eq(AccountStatus.ACTIVE))).thenReturn(List.of(1L, 2L, 3L));
 		when(contactEventRepository.countByProfileIdsAndEventTypeAndOccurredAtAfter(anyCollection(),
 				anyString(), any())).thenReturn(10L);

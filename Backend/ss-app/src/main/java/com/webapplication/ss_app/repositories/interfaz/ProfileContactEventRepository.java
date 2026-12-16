@@ -19,6 +19,10 @@ public interface ProfileContactEventRepository extends JpaRepository<ProfileCont
 
 	long countByProfileIdAndEventTypeAndOccurredAtAfter(Long profileId, String eventType, Instant after);
 
+	long countByAdIdAndEventTypeAndOccurredAtAfter(Long adId, String eventType, Instant after);
+
+	long countByAdIdAndEventTypeAndOccurredAtBetween(Long adId, String eventType, Instant from, Instant to);
+
 	@Query("""
 			SELECT COUNT(e)
 			FROM ProfileContactEvent e

@@ -8,6 +8,7 @@ export interface PublicProfilePhotoDto {
 
 export interface PublicProfileSummaryDto {
   id: number;
+  adId?: number | null;
   slug: string | null;
   zoneSlug: string | null;
   verificationLevel: string | null;
@@ -21,10 +22,15 @@ export interface PublicProfileSummaryDto {
   currency: string;
   verified: boolean;
   availableNow?: boolean;
+  featured?: boolean;
+  newAd?: boolean;
+  coverPhotosVerified?: boolean;
+  services?: string[];
 }
 
 export interface PublicProfileDetailDto {
   id: number;
+  adId?: number | null;
   adTitle?: string | null;
   slug: string | null;
   zoneSlug: string | null;
@@ -82,6 +88,7 @@ export interface PublicProfilePhoto {
 
 export interface PublicProfileSummary {
   id: string;
+  adId?: string | null;
   slug?: string | null;
   zoneSlug?: string | null;
   verificationLevel?: string | null;
@@ -96,10 +103,15 @@ export interface PublicProfileSummary {
   currency: string;
   verified: boolean;
   availableNow?: boolean;
+  featured?: boolean;
+  newAd?: boolean;
+  coverPhotosVerified?: boolean;
+  services?: string[];
   demo?: boolean;
 }
 
 export interface PublicProfileDetail extends Omit<PublicProfileSummary, 'coverUrl'> {
+  adId?: string | null;
   adTitle?: string | null;
   cleanHistory: boolean;
   headlineEn: string;

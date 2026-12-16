@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom, catchError, of } from 'rxjs';
 import {
   Account,
   AccountType,
@@ -7,6 +8,7 @@ import {
 } from '../models/profile.model';
 import { computeCompletion } from '../constants/completion-weights';
 import { ProfileRepository } from './profile.repository';
+import { SubscriptionApiService } from './subscription-api.service';
 
 /**
  * Única fuente de verdad del panel. Los componentes solo leen signals y
@@ -15,8 +17,10 @@ import { ProfileRepository } from './profile.repository';
 @Injectable()
 export class ProfileStateService {
   private readonly repository = inject(ProfileRepository);
+  private readonly subscriptionApi = inject(SubscriptionApiService);
 
   private readonly accountState = signal<Account | null>(null);
+  private readonly planNameState = signal<string | null>(null);
   private readonly selectedProfileId = signal<string | null>(null);
 
   private readonly loadingState = signal(false);
@@ -26,6 +30,7 @@ export class ProfileStateService {
   readonly error = this.errorState.asReadonly();
 
   readonly account = this.accountState.asReadonly();
+  readonly planName = this.planNameState.asReadonly();
   readonly accountType = computed(() => this.accountState()?.type);
   readonly isAgency = computed(() => this.accountType() === AccountType.AGENCY);
   readonly profiles = computed(() => this.accountState()?.profiles ?? []);
@@ -55,7 +60,16 @@ export class ProfileStateService {
     this.errorState.set(null);
 
     try {
-      const account = await this.repository.getAccount();
+      const [baseAccount, subscription] = await Promise.all([
+        this.repository.getAccount(),
+        firstValueFrom(
+          this.subscriptionApi.getMySubscription().pipe(catchError(() => of(null))),
+        ),
+      ]);
+      const account = subscription
+        ? { ...baseAccount, maxProfiles: subscription.maxProfiles }
+        : baseAccount;
+      this.planNameState.set(subscription?.planName ?? null);
       this.accountState.set(account);
 
       const primary =

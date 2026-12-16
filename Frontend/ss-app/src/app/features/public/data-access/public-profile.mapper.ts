@@ -14,6 +14,7 @@ export function toPublicProfileSummary(
 ): PublicProfileSummary {
   return {
     id: String(dto.id),
+    adId: dto.adId != null ? String(dto.adId) : null,
     profileName: dto.profileName,
     headline: dto.headline ?? '',
     age: dto.age,
@@ -24,6 +25,10 @@ export function toPublicProfileSummary(
     currency: dto.currency ?? 'COP',
     verified: dto.verified,
     availableNow: dto.availableNow === true,
+    featured: dto.featured === true,
+    newAd: dto.newAd === true,
+    coverPhotosVerified: dto.coverPhotosVerified === true,
+    services: dto.services ?? [],
     slug: dto.slug,
     zoneSlug: dto.zoneSlug,
     verificationLevel: dto.verificationLevel,
@@ -35,6 +40,7 @@ export function toPublicProfileDetail(
 ): PublicProfileDetail {
   return {
     id: String(dto.id),
+    adId: dto.adId != null ? String(dto.adId) : null,
     slug: dto.slug,
     zoneSlug: dto.zoneSlug,
     verificationLevel: dto.verificationLevel,

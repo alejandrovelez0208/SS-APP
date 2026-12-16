@@ -18,13 +18,11 @@ describe('ContactStep', () => {
     component.form = new FormGroup({
       interCodePhone: new FormControl(''),
       phone: new FormControl(''),
-      serviceModality: new FormGroup({}),
-      availableAllDay: new FormControl(false),
-      scheduleFrom: new FormControl('09:00'),
-      scheduleTo: new FormControl('06:00'),
+      applications: new FormGroup({}),
+      website: new FormControl(''),
     });
     component.internationalCodes = [];
-    component.serviceModalities = [];
+    component.channels = [];
     await fixture.whenStable();
   });
 

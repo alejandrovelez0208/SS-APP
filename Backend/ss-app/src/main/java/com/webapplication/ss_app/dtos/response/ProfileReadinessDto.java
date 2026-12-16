@@ -15,6 +15,7 @@ public class ProfileReadinessDto implements Serializable {
 	private boolean visible;
 	private boolean zoneVisible;
 	private int completeness;
+	private Long adId;
 	private List<String> blockers;
 	private List<String> recommendations;
 	private List<Step> steps;

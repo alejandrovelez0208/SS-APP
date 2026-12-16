@@ -13,16 +13,12 @@ export {
   ProfileStatus,
   VerificationStatus,
 } from '@shared/models/profile-status.model';
-export type {
-  Gender,
-  Orientation,
-} from '@shared/models/profile-status.model';
+export type { Gender, Orientation } from '@shared/models/profile-status.model';
 
 export type PhotoModerationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 export interface ProfilePhoto {
   id: string;
-  /** dataURL en mock; URL real cuando exista el servicio. */
   url: string;
   isCover: boolean;
   sortOrder: number;
@@ -30,58 +26,39 @@ export interface ProfilePhoto {
   rejectionReason: string | null;
 }
 
+/**
+ * RF-37: "Mi perfil" = datos de la persona. Nada del anuncio vive aqui.
+ */
 export interface Profile {
   id: string;
   accountId: string;
   isPrimary: boolean;
 
-  // Identity (required)
   profileName: string;
-  adTitle: string;
-  adSlug: string;
-  adStatus: 'DRAFT' | 'ACTIVE' | 'PAUSED';
-  adPublishedAt: string | null;
-  availableNowUntil: string | null;
   gender: Gender;
-  age: number;
+  age: number | null;
+  birthDate: string;
+  birthDateEstimated?: boolean;
   country: string;
-  city: string;
-  zoneSlug: string;
-  hairColor: string;
 
-  // Physical (required)
+  // Datos fisicos por defecto reutilizables por los anuncios
+  hairColor: string;
   heightCm: number;
   weightKg: number;
   orientation: Orientation;
-
-  // Recommended
-  headline: string;
-  headlineEn: string;
-  aboutShort: string;
-  aboutShortEn: string;
-  aboutLong: string;
   bustCm: number | null;
   waistCm: number | null;
   hipsCm: number | null;
 
-  // Operations
+  // Contacto
   phoneCountryCode: string;
   phoneNumber: string;
-  channelIds: number[];
-  modalityIds: number[];
   website: string;
-  serviceIds: number[];
-  departureIds: number[];
-  basicRate: number;
-  currency: 'COP';
-  availableAllDay: boolean;
-  scheduleFrom: string;
-  scheduleTo: string;
+  channelIds: number[];
 
   photos: ProfilePhoto[];
 
   status: ProfileStatus;
-  /** Se guarda a nivel de Account; se replica para facilitar la maqueta. */
   verificationStatus: VerificationStatus;
   updatedAt: string;
 }

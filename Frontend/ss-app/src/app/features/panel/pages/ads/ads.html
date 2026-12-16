@@ -1,0 +1,161 @@
+<header class="page-header">
+  <div>
+    <h1>Mis anuncios</h1>
+    @if (list(); as data) {
+      <p class="page-description">
+        Plan {{ data.planName }}: {{ data.activeCount }} de {{ data.activeLimit }} anuncios activos
+        · {{ data.draftCount }} de {{ data.draftLimit }} borradores
+      </p>
+    }
+  </div>
+  @if (list(); as data) {
+    <div class="create-wrap">
+      <a
+        mat-flat-button
+        class="btn-primary"
+        routerLink="/panel/anuncios/new"
+        [class.disabled]="!data.canCreate"
+        [attr.aria-disabled]="!data.canCreate"
+        (click)="!data.canCreate ? $event.preventDefault() : null"
+      >
+        <mat-icon>add</mat-icon>
+        Crear anuncio
+      </a>
+      @if (!data.canCreate && data.createBlockedReason) {
+        <span class="blocked-hint">{{ data.createBlockedReason }}</span>
+      }
+    </div>
+  }
+</header>
+
+@if (loading()) {
+  <section class="data-panel empty-state"><mat-icon>hourglass_empty</mat-icon><p>Cargando anuncios…</p></section>
+} @else if (list(); as data) {
+  @if (data.ads.length === 0) {
+    <section class="data-panel empty-state onboarding-state">
+      <mat-icon>campaign</mat-icon>
+      <h2>{{ guideTitle() }}</h2>
+      <p>{{ guideText() }}</p>
+      <div class="guide-completion">
+        <app-completion-card
+          [completion]="guideCompletion()"
+          eyebrow="Qué necesita tu anuncio"
+          doneMessage="Tu anuncio tiene todo lo necesario para publicarse."
+        />
+      </div>
+      <a mat-flat-button class="btn-primary" routerLink="/panel/anuncios/new">
+        <mat-icon>add</mat-icon>
+        Crear desde mi perfil
+      </a>
+    </section>
+  } @else {
+    <section class="data-panel guide-card">
+      <div class="guide-head">
+        <mat-icon>campaign</mat-icon>
+        <div>
+          <strong>{{ guideTitle() }}</strong>
+          <span>{{ guideText() }}</span>
+        </div>
+        @if (guideAd(); as guide) {
+          <a mat-stroked-button class="btn-ghost" [routerLink]="['/panel/anuncios', guide.id, 'edit']">
+            <mat-icon>edit</mat-icon>
+            Editar anuncio
+          </a>
+        }
+      </div>
+      <div class="guide-completion">
+        <app-completion-card
+          [completion]="guideCompletion()"
+          eyebrow="Completitud del anuncio"
+          [doneMessage]="guideDoneMessage()"
+        />
+      </div>
+    </section>
+
+    <section class="ads-grid">
+      @for (item of data.ads; track item.ad.id) {
+        <article class="data-panel ad-card">
+          <div class="ad-thumb">
+            @if (item.ad.coverUrl) {
+              <img [src]="coverUrl(item.ad)" [alt]="item.ad.title" />
+            } @else {
+              <mat-icon>image</mat-icon>
+            }
+          </div>
+          <div class="ad-body">
+            <div class="ad-head">
+              <h2>{{ item.ad.title }}</h2>
+              <span class="ad-chip" [class]="'status-' + item.ad.status.toLowerCase()">
+                {{ statusLabel(item.ad.status) }}
+              </span>
+            </div>
+            <p class="ad-meta">
+              <mat-icon>location_on</mat-icon>{{ item.ad.city || 'Sin ciudad' }}
+              @if (item.ad.zoneSlug) { · {{ item.ad.zoneSlug }} }
+            </p>
+            <p class="ad-visibility" [class.visible]="item.ad.status === 'ACTIVE'">
+              <mat-icon>{{ item.ad.status === 'ACTIVE' ? 'visibility' : 'visibility_off' }}</mat-icon>
+              {{ item.ad.status === 'ACTIVE' ? 'Visible públicamente' : 'No visible públicamente' }}
+            </p>
+            @if (item.ad.moderationReason) {
+              <p class="ad-reason">Motivo: {{ item.ad.moderationReason }}</p>
+            }
+            <div class="ad-metrics">
+              <span><strong>{{ item.viewsLast30Days }}</strong> vistas</span>
+              <span><strong>{{ item.contactClicksLast30Days }}</strong> clics</span>
+            </div>
+            <div class="ad-actions">
+              <a mat-stroked-button class="btn-ghost" [routerLink]="['/panel/anuncios', item.ad.id, 'edit']">
+                <mat-icon>edit</mat-icon>
+                Editar
+              </a>
+              <a mat-stroked-button class="btn-ghost" [routerLink]="['/preview/ads', item.ad.id]" target="_blank" rel="noopener">
+                <mat-icon>visibility</mat-icon>
+                Ver
+              </a>
+              @if (item.ad.status === 'DRAFT' || item.ad.status === 'REJECTED' || item.ad.status === 'PENDING_REVIEW') {
+                <button mat-flat-button class="btn-primary" type="button" [disabled]="busyId() === item.ad.id" (click)="publish(item.ad)">
+                  <mat-icon>rocket_launch</mat-icon>
+                  {{ item.ad.status === 'REJECTED' ? 'Corregir y reenviar' : 'Publicar' }}
+                </button>
+              }
+              @if (item.ad.status === 'ACTIVE') {
+                <button mat-stroked-button class="btn-ghost" type="button" [disabled]="busyId() === item.ad.id" (click)="pause(item.ad)">
+                  <mat-icon>pause</mat-icon>
+                  Pausar
+                </button>
+              }
+              @if (item.ad.status === 'PAUSED') {
+                <button mat-flat-button class="btn-primary" type="button" [disabled]="busyId() === item.ad.id" (click)="resume(item.ad)">
+                  <mat-icon>play_arrow</mat-icon>
+                  Reanudar
+                </button>
+              }
+              <button mat-stroked-button class="btn-ghost" type="button" [disabled]="busyId() === item.ad.id" (click)="duplicate(item.ad)">
+                <mat-icon>content_copy</mat-icon>
+                Duplicar
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    </section>
+  }
+}
+
+@if (weekly(); as preference) {
+<section class="data-panel weekly-card">
+  <h2 class="section-title">Aviso semanal de rendimiento</h2>
+  <p class="ad-meta">Resumen semanal por correo a {{ preference.email }}; puedes darte de baja en un clic.</p>
+  <div class="ad-actions">
+    <button mat-flat-button class="btn-primary" type="button" (click)="toggleWeekly()">
+      <mat-icon>{{ preference.optIn ? 'unsubscribe' : 'mark_email_read' }}</mat-icon>
+      {{ preference.optIn ? 'Desactivar aviso semanal' : 'Activar aviso semanal' }}
+    </button>
+    <button mat-stroked-button class="btn-ghost" type="button" (click)="toggleWeeklyWhatsApp()">
+      <mat-icon>chat</mat-icon>
+      {{ preference.whatsappOptIn ? 'Desactivar WhatsApp' : 'Autorizar WhatsApp' }}
+    </button>
+  </div>
+</section>
+}
