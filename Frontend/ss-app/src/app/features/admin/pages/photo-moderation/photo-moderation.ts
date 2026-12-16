@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,10 +13,11 @@ import {
   AdminPhotoModeration,
   ModerationState,
 } from '../../models/admin-profile.model';
+import { AdminVideoModerationDto } from '../../models/admin-profile.dto';
 
 @Component({
   selector: 'app-admin-photo-moderation',
-  imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink],
+  imports: [DatePipe, DecimalPipe, MatButtonModule, MatIconModule, RouterLink],
   templateUrl: './photo-moderation.html',
   styleUrls: ['../../styles/admin-page.css', '../../styles/admin-material.css', './photo-moderation.css'],
 })
@@ -26,9 +27,11 @@ export class AdminPhotoModerationPage implements OnInit {
   private readonly notification = inject(NotificationService);
 
   readonly photos = signal<AdminPhotoModeration[]>([]);
+  readonly videos = signal<AdminVideoModerationDto[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly busyIds = signal<Set<string>>(new Set());
+  readonly busyVideoIds = signal<Set<string>>(new Set());
 
   ngOnInit(): void {
     this.load();
@@ -47,6 +50,45 @@ export class AdminPhotoModerationPage implements OnInit {
         console.error('Error loading pending photos', error);
         this.error.set('Could not load pending photos. Please try again.');
         this.loading.set(false);
+      },
+    });
+    this.api.getPendingVideos().subscribe({
+      next: (videos) => this.videos.set(videos),
+      error: (error: unknown) => console.error('Error loading pending videos', error),
+    });
+  }
+
+  isVideoBusy(video: AdminVideoModerationDto): boolean {
+    return this.busyVideoIds().has(String(video.id));
+  }
+
+  approveVideo(video: AdminVideoModerationDto): void {
+    this.moderateVideo(video, 'APPROVED');
+  }
+
+  rejectVideo(video: AdminVideoModerationDto): void {
+    this.moderateVideo(video, 'REJECTED', 'Rejected by moderator');
+  }
+
+  private moderateVideo(video: AdminVideoModerationDto, status: ModerationState, reason?: string): void {
+    this.busyVideoIds.update((ids) => new Set(ids).add(String(video.id)));
+    this.api.updateVideoModeration(String(video.id), status, reason).subscribe({
+      next: () => {
+        this.busyVideoIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(String(video.id));
+          return next;
+        });
+        this.videos.update((items) => items.filter((item) => item.id !== video.id));
+        this.notification.success(status === 'APPROVED' ? 'Video aprobado.' : 'Video rechazado.');
+      },
+      error: () => {
+        this.busyVideoIds.update((ids) => {
+          const next = new Set(ids);
+          next.delete(String(video.id));
+          return next;
+        });
+        this.notification.error('No se pudo moderar el video.');
       },
     });
   }

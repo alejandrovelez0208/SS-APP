@@ -18,4 +18,5 @@ public class PublicProfilePhotoDto implements Serializable {
 	@JsonProperty("isCover")
 	private boolean cover;
 	private Integer sortOrder;
+	private boolean photosVerified;
 }

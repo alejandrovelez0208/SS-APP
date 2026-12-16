@@ -244,6 +244,14 @@ public class AdminProfileServiceImpl implements AdminProfileService {
 				.orElseThrow(() -> new ResourceNotFoundException("Profile not found: " + id));
 
 		profile.setPhotosVerifiedAt(verified ? java.time.Instant.now() : null);
+		if (profile.getPhotos() != null) {
+			for (ProfilePhoto photo : profile.getPhotos()) {
+				boolean mark = verified
+						&& photo.getModerationStatus() == com.webapplication.ss_app.dtos.enums.ModerationStatus.APPROVED
+						&& photo.getVisibility() == com.webapplication.ss_app.dtos.enums.PhotoVisibility.PUBLIC;
+				photo.setPhotosVerified(mark);
+			}
+		}
 		profileRepository.save(profile);
 
 		moderationAuditService.record(changedBy,

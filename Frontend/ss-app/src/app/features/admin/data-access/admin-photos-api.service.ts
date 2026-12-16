@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from 'environments/environment';
 import { Observable } from 'rxjs';
-import { AdminPhotoModerationDto } from '../models/admin-profile.dto';
+import { AdminPhotoModerationDto, AdminVideoModerationDto } from '../models/admin-profile.dto';
 import { ModerationState } from '../models/admin-profile.model';
 
 @Injectable({
@@ -24,6 +24,23 @@ export class AdminPhotosApiService {
   ): Observable<AdminPhotoModerationDto> {
     return this.http.patch<AdminPhotoModerationDto>(
       `${this.apiUrl}/${id}/moderation`,
+      { status, reason },
+    );
+  }
+
+  getPendingVideos(): Observable<AdminVideoModerationDto[]> {
+    return this.http.get<AdminVideoModerationDto[]>(`${environment.apiUrl}admin/videos`, {
+      params: new HttpParams().set('status', 'PENDING'),
+    });
+  }
+
+  updateVideoModeration(
+    id: string,
+    status: ModerationState,
+    reason?: string,
+  ): Observable<AdminVideoModerationDto> {
+    return this.http.patch<AdminVideoModerationDto>(
+      `${environment.apiUrl}admin/videos/${id}/moderation`,
       { status, reason },
     );
   }

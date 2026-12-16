@@ -15,5 +15,7 @@ public class VerificationOverviewDto implements Serializable {
 	private boolean accountVerified;
 	private boolean profileVerificationAvailable;
 	private int pendingCount;
+	private String supportWhatsapp;
+	private List<Long> verifiedProfileIds;
 	private List<VerificationDto> requests;
 }

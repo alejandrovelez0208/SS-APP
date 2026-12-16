@@ -14,6 +14,8 @@ public interface ProfileService {
 
 	List<ProfileResponse> getMyProfiles(String email);
 
+	ProfileResponse getOwnedProfile(String email, Long id);
+
 	ProfileResponse createProfile(String email, String profileName);
 
 	ProfileResponse updateMyProfile(String email, ProfileUpdateRequest request);

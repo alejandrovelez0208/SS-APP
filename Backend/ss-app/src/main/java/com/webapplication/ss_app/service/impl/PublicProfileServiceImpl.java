@@ -37,8 +37,12 @@ import com.webapplication.ss_app.entity.ProfilePhoto;
 import com.webapplication.ss_app.entity.Zone;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.exception.TooManyAttemptsException;
+import com.webapplication.ss_app.repositories.interfaz.AdSlugHistoryRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileContactEventRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfileReportRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfileVideoRepository;
+import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 import com.webapplication.ss_app.repositories.interfaz.ZoneRepository;
 import com.webapplication.ss_app.service.interfaz.PublicProfileService;
 
@@ -58,6 +62,14 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 
 	private final ProfileContactEventRepository contactEventRepository;
 
+	private final AdSlugHistoryRepository adSlugHistoryRepository;
+
+	private final UserRepository userRepository;
+
+	private final ProfileReportRepository profileReportRepository;
+
+	private final ProfileVideoRepository profileVideoRepository;
+
 	@Value("${app.contact.ip-salt:change-me}")
 	private String ipSalt;
 
@@ -67,10 +79,19 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 	@Value("${app.contact.view-limit-per-hour:120}")
 	private long viewRateLimit;
 
+	@Value("${app.available-now.ttl-minutes:120}")
+	private long availableNowTtlMinutes;
+
+	@Value("${app.brand.name:SweetScort}")
+	private String brandName;
+
+	@Value("${app.contact.whatsapp-message-template:Hola, vi tu perfil en {brand}, ¿estás disponible?}")
+	private String whatsappMessageTemplate;
+
 	@Override
 	@Transactional(readOnly = true)
 	public PublicProfilePageDto search(String search, String city, String zone, Gender gender, Long serviceId,
-			Long modalityId, int page, int size) {
+			Long modalityId, boolean availableNow, int page, int size) {
 		int safePage = Math.max(page, 0);
 		int safeSize = Math.min(Math.max(size, 1), 24);
 		String searchPattern = "%" + (search == null ? "" : search.trim().toLowerCase()) + "%";
@@ -81,7 +102,7 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 
 		Page<Long> idsPage = profileRepository.findPublicProfileIds(ProfileStatus.ACTIVE,
 				AccountStatus.ACTIVE, searchPattern, cityFilter, zoneFilter, gender,
-				serviceFilter, modalityFilter, Instant.now(), PageRequest.of(safePage, safeSize));
+				serviceFilter, modalityFilter, Instant.now(), availableNow, PageRequest.of(safePage, safeSize));
 
 		List<Long> ids = idsPage.getContent();
 		List<PublicProfileSummaryDto> content = List.of();
@@ -117,7 +138,10 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 	@Override
 	@Transactional(readOnly = true)
 	public PublicProfileDetailDto getBySlug(String slug) {
-		Profile profile = profileRepository.findByProfileSlugWithDetails(slug)
+		Profile profile = profileRepository.findByAdSlugWithDetails(slug)
+				.or(() -> profileRepository.findByProfileSlugWithDetails(slug))
+				.or(() -> adSlugHistoryRepository.findFirstByOldSlugOrderByCreatedAtDesc(slug)
+						.flatMap(history -> profileRepository.findByIdWithAccountAndPhotos(history.getProfileId())))
 				.orElseThrow(() -> new ResourceNotFoundException("Profile not found: " + slug));
 
 		if (!isPublic(profile)) {
@@ -128,10 +152,24 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 
 	@Override
 	@Transactional(readOnly = true)
+	public PublicProfileDetailDto getPreview(String email, Long id) {
+		Profile profile = profileRepository.findByIdWithAccountAndPhotos(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Profile not found: " + id));
+		var user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
+		if (profile.getAccount() == null || user.getAccount() == null
+				|| !profile.getAccount().getIdAccount().equals(user.getAccount().getIdAccount())) {
+			throw new ResourceNotFoundException("Profile not found: " + id);
+		}
+		return toDetail(profile);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
 	public List<ZoneDto> getActiveZones() {
 		return zoneRepository.findByActiveTrueOrderByNameAsc().stream()
-				.map(zone -> toZone(zone, profileRepository.countByZoneSlugAndStatusAndVerificationStatus(
-						zone.getSlug(), ProfileStatus.ACTIVE, VerificationStatus.VERIFIED)))
+				.map(zone -> toZone(zone, profileRepository.countPublicByZoneSlug(
+						zone.getSlug(), ProfileStatus.ACTIVE, AccountStatus.ACTIVE)))
 				.toList();
 	}
 
@@ -143,12 +181,35 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 				.stream()
 				.map(profile -> PublicSitemapEntryDto.builder()
 						.id(profile.getId())
-						.slug(profile.getProfileSlug())
+						.slug(canonicalSlug(profile))
 						.zoneSlug(profile.getZoneSlug())
 						.citySlug(profile.getZoneSlug() == null ? null : citySlugFor(profile.getZoneSlug()))
 						.updatedAt(profile.getUpdatedAt())
 						.build())
 				.toList();
+	}
+
+	@Override
+	@Transactional
+	public com.webapplication.ss_app.dtos.response.AvailableNowDto setAvailableNow(String email, Long id,
+			boolean active) {
+		Profile profile = findPublicProfile(id);
+		var user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
+		if (profile.getAccount() == null || user.getAccount() == null
+				|| !profile.getAccount().getIdAccount().equals(user.getAccount().getIdAccount())) {
+			throw new ResourceNotFoundException("Profile not found: " + id);
+		}
+		if (active) {
+			profile.setAvailableNowUntil(Instant.now().plus(availableNowTtlMinutes, ChronoUnit.MINUTES));
+		} else {
+			profile.setAvailableNowUntil(null);
+		}
+		profileRepository.save(profile);
+		return com.webapplication.ss_app.dtos.response.AvailableNowDto.builder()
+				.availableNow(active)
+				.availableNowUntil(profile.getAvailableNowUntil())
+				.build();
 	}
 
 	@Override
@@ -164,7 +225,11 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 		if (channel != null && "telegram".equalsIgnoreCase(channel.trim())) {
 			return "https://t.me/+" + phone;
 		}
-		return "https://wa.me/" + phone;
+		String message = whatsappMessageTemplate == null ? ""
+				: whatsappMessageTemplate.replace("{brand}", brandName == null ? "" : brandName);
+		String suffix = message.isBlank() ? ""
+				: "?text=" + java.net.URLEncoder.encode(message, StandardCharsets.UTF_8);
+		return "https://wa.me/" + phone + suffix;
 	}
 
 	@Override
@@ -208,11 +273,28 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 
 		return PublicProfileDetailDto.builder()
 				.id(profile.getId())
-				.profileName(profile.getProfileName())
-				.slug(profile.getProfileSlug())
+				.profileName(publicTitle(profile))
+				.adTitle(profile.getAdTitle())
+				.slug(canonicalSlug(profile))
 				.zoneSlug(profile.getZoneSlug())
 				.verificationLevel(profile.getVerificationLevel().name())
 				.photosVerified(profile.getPhotosVerifiedAt() != null)
+				.ageVerifiedAt(profile.getAgeVerifiedAt())
+				.identityVerifiedAt(profile.getIdentityVerifiedAt())
+				.photosVerifiedAt(profile.getPhotosVerifiedAt())
+				.headlineEn(profile.getHeadlineEn())
+				.aboutShortEn(profile.getAboutShortEn())
+				.cleanHistory(profileReportRepository.countByProfile_IdAndStatusAndCreatedAtAfter(id,
+						com.webapplication.ss_app.dtos.enums.ReportStatus.REVIEWED,
+						Instant.now().minus(365, ChronoUnit.DAYS)) == 0)
+				.video(profileVideoRepository
+						.findFirstByProfile_IdAndModerationStatusOrderByCreatedAtDesc(id, ModerationStatus.APPROVED)
+						.map(video -> com.webapplication.ss_app.dtos.response.PublicVideoDto.builder()
+								.id(video.getId())
+								.url(video.getUrl())
+								.durationSeconds(video.getDurationSeconds())
+								.build())
+						.orElse(null))
 				.headline(profile.getHeadline())
 				.aboutShort(profile.getAboutShort())
 				.aboutLong(profile.getAboutLong())
@@ -229,6 +311,7 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 				.basicRate(profile.getBasicRate())
 				.currency(profile.getCurrency())
 				.availableAllDay(profile.isAvailableAllDay())
+				.availableNow(isAvailableNow(profile))
 				.scheduleFrom(profile.getScheduleFrom())
 				.scheduleTo(profile.getScheduleTo())
 				.services(namesOf(services))
@@ -246,8 +329,9 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 
 		return PublicProfileSummaryDto.builder()
 				.id(profile.getId())
-				.profileName(profile.getProfileName())
-				.slug(profile.getProfileSlug())
+				.profileName(publicTitle(profile))
+				.adTitle(profile.getAdTitle())
+				.slug(canonicalSlug(profile))
 				.zoneSlug(profile.getZoneSlug())
 				.verificationLevel(profile.getVerificationLevel().name())
 				.headline(profile.getHeadline())
@@ -258,6 +342,7 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 				.basicRate(profile.getBasicRate())
 				.currency(profile.getCurrency())
 				.verified(true)
+				.availableNow(isAvailableNow(profile))
 				.build();
 	}
 
@@ -281,6 +366,7 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 				.url(photo.getUrl())
 				.cover(photo.isPrimaryPhoto())
 				.sortOrder(photo.getSortOrder())
+				.photosVerified(photo.isPhotosVerified())
 				.build();
 	}
 
@@ -298,9 +384,26 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 				.toList();
 	}
 
+	private boolean isAvailableNow(Profile profile) {
+		return profile.getAvailableNowUntil() != null && profile.getAvailableNowUntil().isAfter(Instant.now());
+	}
+
+	private String publicTitle(Profile profile) {
+		return profile.getAdTitle() != null && !profile.getAdTitle().isBlank()
+				? profile.getAdTitle()
+				: profile.getProfileName();
+	}
+
+	private String canonicalSlug(Profile profile) {
+		return profile.getAdSlug() != null && !profile.getAdSlug().isBlank()
+				? profile.getAdSlug()
+				: profile.getProfileSlug();
+	}
+
 	private boolean isPublic(Profile profile) {
 		Account account = profile.getAccount();
 		return profile.getStatus() == ProfileStatus.ACTIVE
+				&& profile.getAdStatus() == com.webapplication.ss_app.dtos.enums.AdStatus.ACTIVE
 				&& profile.getVerificationLevel() != null
 				&& profile.getVerificationLevel().canPublish()
 				&& account != null

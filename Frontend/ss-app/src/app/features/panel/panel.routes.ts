@@ -24,6 +24,10 @@ export const panelRoutes: Routes = [
         loadComponent: () => import('./pages/profiles/profiles').then((m) => m.Profiles),
       },
       {
+        path: 'ad',
+        loadComponent: () => import('./pages/ad/ad').then((m) => m.PanelAd),
+      },
+      {
         path: 'profiles/:id',
         loadComponent: () =>
           import('./pages/profile-detail/profile-detail').then((m) => m.ProfileDetail),

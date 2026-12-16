@@ -4,8 +4,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.net.URI;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,10 +35,23 @@ public class PublicProfileController {
 	public ResponseEntity<PublicProfilePageDto> search(@RequestParam(required = false) String search,
 			@RequestParam(required = false) String city, @RequestParam(required = false) String zone,
 			@RequestParam(required = false) Gender gender, @RequestParam(required = false) Long serviceId,
-			@RequestParam(required = false) Long modalityId, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "12") int size) {
-		return ResponseEntity.ok(
-				publicProfileService.search(search, city, zone, gender, serviceId, modalityId, page, size));
+			@RequestParam(required = false) Long modalityId,
+			@RequestParam(required = false, defaultValue = "false") boolean availableNow,
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size) {
+		return ResponseEntity.ok(publicProfileService.search(search, city, zone, gender, serviceId, modalityId,
+				availableNow, page, size));
+	}
+
+	@PostMapping("/{id:\\d+}/available-now")
+	public ResponseEntity<com.webapplication.ss_app.dtos.response.AvailableNowDto> activateAvailableNow(
+			Authentication authentication, @PathVariable Long id) {
+		return ResponseEntity.ok(publicProfileService.setAvailableNow(authentication.getName(), id, true));
+	}
+
+	@DeleteMapping("/{id:\\d+}/available-now")
+	public ResponseEntity<com.webapplication.ss_app.dtos.response.AvailableNowDto> deactivateAvailableNow(
+			Authentication authentication, @PathVariable Long id) {
+		return ResponseEntity.ok(publicProfileService.setAvailableNow(authentication.getName(), id, false));
 	}
 
 	@GetMapping("/{id:\\d+}")

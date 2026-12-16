@@ -31,5 +31,6 @@ public class VerificationDto implements Serializable {
 	private Instant escalatedAt;
 	private String escalatedBy;
 	private String escalationReason;
+	private String appealStatus;
 	private List<VerificationDocumentDto> documents;
 }

@@ -26,6 +26,7 @@ import com.webapplication.ss_app.dtos.enums.VerificationDocumentKind;
 import com.webapplication.ss_app.dtos.enums.VerificationLevel;
 import com.webapplication.ss_app.dtos.enums.VerificationRequestStatus;
 import com.webapplication.ss_app.dtos.enums.VerificationStatus;
+import com.webapplication.ss_app.dtos.response.VerificationAppealDto;
 import com.webapplication.ss_app.dtos.response.VerificationDocumentContent;
 import com.webapplication.ss_app.dtos.response.VerificationDocumentDto;
 import com.webapplication.ss_app.dtos.response.VerificationDto;
@@ -34,6 +35,7 @@ import com.webapplication.ss_app.entity.Account;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.ProfileConsent;
 import com.webapplication.ss_app.entity.User;
+import com.webapplication.ss_app.entity.VerificationAppeal;
 import com.webapplication.ss_app.entity.VerificationDocument;
 import com.webapplication.ss_app.entity.VerificationRequest;
 import com.webapplication.ss_app.entity.VerifiedIdentity;
@@ -43,6 +45,7 @@ import com.webapplication.ss_app.repositories.interfaz.AccountRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileConsentRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
+import com.webapplication.ss_app.repositories.interfaz.VerificationAppealRepository;
 import com.webapplication.ss_app.repositories.interfaz.VerificationRequestRepository;
 import com.webapplication.ss_app.repositories.interfaz.VerifiedIdentityRepository;
 import com.webapplication.ss_app.service.interfaz.IdentityVerificationService;
@@ -76,11 +79,18 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 
 	private final VerificationRoutingService routingService;
 
+	private final VerificationAppealRepository appealRepository;
+
+	private final FunnelService funnelService;
+
 	@Value("${app.retention.verification-document-days:30}")
 	private long documentRetentionDays;
 
 	@Value("${app.verification.documents-enabled:false}")
 	private boolean documentsEnabled;
+
+	@Value("${app.support.whatsapp:}")
+	private String supportWhatsapp;
 
 	@Override
 	@Transactional(readOnly = true)
@@ -92,14 +102,22 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 				.findByAccount_IdAccountOrderBySubmittedAtDesc(account.getIdAccount());
 
 		int pending = (int) requests.stream().filter(VerificationRequest::isPending).count();
+		boolean accountVerified = account.getIdentity() != null
+				|| requestRepository.existsByAccount_IdAccountAndLevelAndStatus(account.getIdAccount(),
+						VerificationLevel.ACCOUNT, VerificationRequestStatus.APPROVED);
+		List<Long> verifiedProfileIds = profileRepository.findByAccountIdWithPhotos(account.getIdAccount()).stream()
+				.filter(profile -> profile.getVerificationLevel() != null
+						&& profile.getVerificationLevel() != com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.NONE)
+				.map(Profile::getId)
+				.toList();
 
 		return VerificationOverviewDto.builder()
-				.accountVerified(account.getIdentity() != null
-						|| requestRepository.existsByAccount_IdAccountAndLevelAndStatus(account.getIdAccount(),
-								VerificationLevel.ACCOUNT, VerificationRequestStatus.APPROVED))
+				.accountVerified(accountVerified)
 				.profileVerificationAvailable(
 						account.getType() == AccountType.AGENCY || account.getType() == AccountType.INDEPENDENT)
 				.pendingCount(pending)
+				.supportWhatsapp(supportWhatsapp)
+				.verifiedProfileIds(verifiedProfileIds)
 				.requests(requests.stream().map(request -> toDto(request, false)).toList())
 				.build();
 	}
@@ -115,7 +133,8 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 		if (account.getType() == AccountType.ADMIN || account.getType() == AccountType.MEMBER) {
 			throw new BusinessRuleException("This account type cannot submit identity verification");
 		}
-		if (account.getIdentity() != null) {
+		if (account.getIdentity() != null || requestRepository.existsByAccount_IdAccountAndLevelAndStatus(
+				account.getIdAccount(), VerificationLevel.ACCOUNT, VerificationRequestStatus.APPROVED)) {
 			throw new BusinessRuleException("This account is already verified");
 		}
 		if (requestRepository.existsByAccount_IdAccountAndLevelAndStatus(account.getIdAccount(),
@@ -141,7 +160,9 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 		User user = findUser(email);
 		Profile profile = findOwnedProfile(user, profileId);
 
-		if (profile.getOwnerIdentity() != null && profile.getVerificationStatus() == VerificationStatus.VERIFIED) {
+		if ((profile.getOwnerIdentity() != null && profile.getVerificationStatus() == VerificationStatus.VERIFIED)
+				|| (profile.getVerificationLevel() != null
+						&& profile.getVerificationLevel() != com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.NONE)) {
 			throw new BusinessRuleException("This profile is already verified");
 		}
 		if (requestRepository.existsByProfile_IdAndLevelAndStatus(profileId, VerificationLevel.PROFILE,
@@ -184,12 +205,46 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 
 		profile.setVerificationStatus(VerificationStatus.PENDING);
 		profile.setVerificationLevel(com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.NONE);
+		profile.setAgeVerifiedAt(null);
+		profile.setIdentityVerifiedAt(null);
 		if (profile.getStatus() == ProfileStatus.ACTIVE) {
 			profile.setStatus(ProfileStatus.PAUSED);
 		}
 		profileRepository.save(profile);
 
 		moderationAuditService.record(email, "CONSENT_REVOKED", "PROFILE", String.valueOf(profileId), null);
+	}
+
+	@Override
+	@Transactional
+	public VerificationAppealDto submitAppeal(String email, Long requestId, String reason) {
+		User user = findUser(email);
+		VerificationRequest request = findRequest(requestId);
+
+		if (!request.getAccount().getIdAccount().equals(user.getAccount().getIdAccount())) {
+			throw new ResourceNotFoundException("Verification request not found: " + requestId);
+		}
+		if (request.getStatus() != VerificationRequestStatus.REJECTED) {
+			throw new BusinessRuleException("Only rejected verification requests can be appealed");
+		}
+		if (isBlank(reason)) {
+			throw new BusinessRuleException("Appeal reason is required");
+		}
+		if (appealRepository.existsByRequestIdAndStatus(requestId, "PENDING")) {
+			throw new BusinessRuleException("This verification request already has a pending appeal");
+		}
+
+		VerificationAppeal appeal = new VerificationAppeal();
+		appeal.setRequestId(requestId);
+		appeal.setAccountId(user.getAccount().getIdAccount());
+		appeal.setReason(reason.trim());
+		appeal.setStatus("PENDING");
+		appealRepository.save(appeal);
+
+		moderationAuditService.record(email, "VERIFICATION_APPEAL_SUBMITTED", "VERIFICATION",
+				String.valueOf(requestId), appeal.getReason());
+
+		return toAppealDto(appeal);
 	}
 
 	@Override
@@ -277,6 +332,9 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 		VerifiedIdentity identity = resolveIdentity(request);
 
 		request.setAgeVerified(true);
+		funnelService.recordOnce(FunnelService.AGE_CHECK_PASSED,
+				request.getAccount() == null ? null : request.getAccount().getIdAccount(),
+				request.getProfile() == null ? null : request.getProfile().getId());
 
 		if (request.getLevel() == VerificationLevel.ACCOUNT) {
 			Account account = request.getAccount();
@@ -294,6 +352,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 					ownedProfile.setVerificationLevel(
 							com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.IDENTITY_VERIFIED);
 					ownedProfile.setOwnerIdentity(identity);
+					markVerified(ownedProfile);
 					profileRepository.save(ownedProfile);
 				}
 			}
@@ -307,6 +366,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 		profile.setOwnerIdentity(identity);
 		profile.setVerificationStatus(VerificationStatus.VERIFIED);
 		profile.setVerificationLevel(com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.IDENTITY_VERIFIED);
+		markVerified(profile);
 		profileRepository.save(profile);
 
 		ProfileConsent consent = consentRepository.findFirstByProfile_IdOrderByCreatedAtDesc(profile.getId())
@@ -322,6 +382,14 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 		consentRepository.save(consent);
 
 		request.setIdentity(identity);
+	}
+
+	private void markVerified(Profile profile) {
+		Instant now = Instant.now();
+		if (profile.getAgeVerifiedAt() == null) {
+			profile.setAgeVerifiedAt(now);
+		}
+		profile.setIdentityVerifiedAt(now);
 	}
 
 	private void reject(VerificationRequest request, String reason) {
@@ -474,7 +542,21 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 				.escalatedAt(request.getEscalatedAt())
 				.escalatedBy(request.getEscalatedBy())
 				.escalationReason(request.getEscalationReason())
+				.appealStatus(appealRepository.findFirstByRequestIdOrderByCreatedAtDesc(request.getId())
+						.map(VerificationAppeal::getStatus).orElse(null))
 				.documents(includeDocuments ? request.getDocuments().stream().map(this::toDocumentDto).toList() : null)
+				.build();
+	}
+
+	private VerificationAppealDto toAppealDto(VerificationAppeal appeal) {
+		return VerificationAppealDto.builder()
+				.id(appeal.getId())
+				.requestId(appeal.getRequestId())
+				.reason(appeal.getReason())
+				.status(appeal.getStatus())
+				.createdAt(appeal.getCreatedAt())
+				.resolvedAt(appeal.getResolvedAt())
+				.resolvedBy(appeal.getResolvedBy())
 				.build();
 	}
 

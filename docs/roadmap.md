@@ -50,3 +50,10 @@
 ## Fase 5 Ã¢â‚¬â€ Post validaciÃƒÂ³n
 
 - BÃƒÂºsqueda geogrÃƒÂ¡fica, CDN de imÃƒÂ¡genes, analÃƒÂ­tica, guÃƒÂ­as, tarjetas, onboarding.
+
+## Fases 5-7 implementadas (2026-12-15)
+
+- RF-01..RF-26 (P0 y P1) implementados sobre profile/ad Fase 1.
+- Migraciones V25..V32 aplicadas.
+- E2E Playwright ampliado a 17 pruebas (perfil publico, Mi anuncio, videos, disponibilidad).
+- Pendiente: tabla ad Fase 2 (solo si agencias lo piden), cobro real (RUT), despliegue SSR y rotacion de llaves R2.

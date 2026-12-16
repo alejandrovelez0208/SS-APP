@@ -14,6 +14,7 @@ public class PublicProfileSummaryDto implements Serializable {
 
 	private Long id;
 	private String profileName;
+	private String adTitle;
 	private String slug;
 	private String zoneSlug;
 	private String verificationLevel;
@@ -25,4 +26,5 @@ public class PublicProfileSummaryDto implements Serializable {
 	private BigDecimal basicRate;
 	private String currency;
 	private boolean verified;
+	private boolean availableNow;
 }

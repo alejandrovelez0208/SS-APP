@@ -48,6 +48,7 @@ import com.webapplication.ss_app.repositories.interfaz.AccountRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileConsentRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
+import com.webapplication.ss_app.repositories.interfaz.VerificationAppealRepository;
 import com.webapplication.ss_app.repositories.interfaz.VerificationRequestRepository;
 import com.webapplication.ss_app.repositories.interfaz.VerifiedIdentityRepository;
 import com.webapplication.ss_app.service.interfaz.ModerationAuditService;
@@ -80,6 +81,12 @@ class IdentityVerificationServiceImplTest {
 	@Mock
 	private ModerationAuditService moderationAuditService;
 
+	@Mock
+	private VerificationAppealRepository appealRepository;
+
+	@Mock
+	private FunnelService funnelService;
+
 	private IdentityVerificationServiceImpl service;
 
 	private User user;
@@ -90,7 +97,7 @@ class IdentityVerificationServiceImplTest {
 	void setUp() {
 		service = new IdentityVerificationServiceImpl(userRepository, profileRepository, accountRepository,
 				identityRepository, requestRepository, consentRepository, storage, moderationAuditService,
-				new VerificationRoutingService());
+				new VerificationRoutingService(), appealRepository, funnelService);
 		org.springframework.test.util.ReflectionTestUtils.setField(service, "documentsEnabled", true);
 
 		account = new Account();
@@ -127,6 +134,8 @@ class IdentityVerificationServiceImplTest {
 	void storesTheAccountRequestWithoutKeepingTheDocumentNumber() throws IOException {
 		when(userRepository.findByEmail("ava@test.com")).thenReturn(Optional.of(user));
 		when(requestRepository.existsByAccount_IdAccountAndLevelAndStatus(10L, VerificationLevel.ACCOUNT,
+				VerificationRequestStatus.APPROVED)).thenReturn(false);
+		when(requestRepository.existsByAccount_IdAccountAndLevelAndStatus(10L, VerificationLevel.ACCOUNT,
 				VerificationRequestStatus.PENDING)).thenReturn(false);
 		when(storage.store(any(MultipartFile.class), anyString())).thenReturn("verification/key");
 		when(requestRepository.save(any(VerificationRequest.class))).thenAnswer(invocation -> {
@@ -153,10 +162,35 @@ class IdentityVerificationServiceImplTest {
 	void refusesASecondPendingAccountRequest() throws IOException {
 		when(userRepository.findByEmail("ava@test.com")).thenReturn(Optional.of(user));
 		when(requestRepository.existsByAccount_IdAccountAndLevelAndStatus(10L, VerificationLevel.ACCOUNT,
+				VerificationRequestStatus.APPROVED)).thenReturn(false);
+		when(requestRepository.existsByAccount_IdAccountAndLevelAndStatus(10L, VerificationLevel.ACCOUNT,
 				VerificationRequestStatus.PENDING)).thenReturn(true);
 
 		assertThrows(BusinessRuleException.class, () -> service.submitAccountVerification("ava@test.com",
 				IdentityDocumentType.PASAPORTE, LocalDate.now().minusYears(30), image(), null, image()));
+	}
+
+	@Test
+	void submitsAnAppealForARejectedRequest() {
+		VerificationRequest request = pendingRequest(VerificationLevel.ACCOUNT, LocalDate.now().minusYears(30));
+		request.setStatus(VerificationRequestStatus.REJECTED);
+		when(userRepository.findByEmail("ava@test.com")).thenReturn(Optional.of(user));
+		when(requestRepository.findByIdWithDetails(5L)).thenReturn(Optional.of(request));
+		when(appealRepository.existsByRequestIdAndStatus(5L, "PENDING")).thenReturn(false);
+		when(appealRepository.save(any(com.webapplication.ss_app.entity.VerificationAppeal.class)))
+				.thenAnswer(invocation -> {
+					com.webapplication.ss_app.entity.VerificationAppeal appeal = invocation.getArgument(0);
+					appeal.setId(11L);
+					return appeal;
+				});
+
+		var appeal = service.submitAppeal("ava@test.com", 5L, "La selfie no se veía bien");
+
+		assertEquals(11L, appeal.getId());
+		assertEquals(5L, appeal.getRequestId());
+		assertEquals("PENDING", appeal.getStatus());
+		verify(moderationAuditService).record("ava@test.com", "VERIFICATION_APPEAL_SUBMITTED", "VERIFICATION", "5",
+				"La selfie no se veía bien");
 	}
 
 	@Test
