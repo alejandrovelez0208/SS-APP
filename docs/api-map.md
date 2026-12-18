@@ -69,9 +69,9 @@ Base: `/api/public`
 
 ## Fase 3 - Mi anuncio y ficha publica (RF-24, RF-25)
 
-- GET/PUT /api/panel/ads/{profileId}: consulta y edita el anuncio del dueno.
-- POST /api/panel/ads/{profileId}/publish|pause|resume: borrador -> publicar/pausar/reanudar.
-- GET /api/panel/ads/{profileId}/preview: vista previa autenticada.
+- GET/PUT /api/panel/listings/{profileId}: consulta y edita el anuncio del dueno.
+- POST /api/panel/listings/{profileId}/publish|pause|resume: borrador -> publicar/pausar/reanudar.
+- GET /api/panel/listings/{profileId}/preview: vista previa autenticada.
 - La ficha publica ordena: titulo, fotos, sellos, WhatsApp/Telegram/compartir, descripcion, servicios, zona, tarifa/horario, disponibilidad.
 
 ## Fase 4 - Confianza visible (RF-01, RF-02)
@@ -85,7 +85,7 @@ Base: `/api/public`
 - POST/DELETE /api/public/profiles/{id}/available-now: activa/desactiva Disponible ahora (dueno autenticado, TTL configurable).
 - GET /api/public/profiles?availableNow=true: filtro sin alterar el orden (boost manda).
 - GET /api/public/profiles/{id}/contact?channel=WHATSAPP: redirige a wa.me con mensaje prellenado configurable.
-- GET /api/panel/ads/{profileId}/share-assets: URL canonica del anuncio para compartir / QR.
+- GET /api/panel/listings/{profileId}/share-assets: URL canonica del anuncio para compartir / QR.
 
 ## Fase 6 - Tarifa, posicion y comparativa (RF-06, RF-09, RF-10)
 
@@ -118,8 +118,8 @@ Base: `/api/public`
 
 ## Bloque F - Fase 3 y 4 (RF-34, RF-30, RF-31, RF-32)
 
-- Panel: GET/POST /api/panel/ads, GET/PUT /api/panel/ads/{id}, POST /publish|/pause|/resume|/duplicate, GET /preview, /photos-candidates, /share-assets.
-- Publico: GET /api/public/ads, /api/public/ads/slug/{slug}, /by-profile/{profileId}, /{id}, POST /{id}/view, GET /{id}/contact.
+- Panel: GET/POST /api/panel/listings, GET/PUT /api/panel/listings/{id}, POST /publish|/pause|/resume|/duplicate, GET /preview, /photos-candidates, /share-assets.
+- Publico: GET /api/public/listings, /api/public/listings/slug/{slug}, /by-profile/{profileId}, /{id}, POST /{id}/view, GET /{id}/contact.
 - La web publica y el SSR usan la tabla ad; 301 desde slugs historicos, profileSlug y /profiles/{id}.
 - Panel "Mis anuncios" (/panel/anuncios) sustituye a /panel/ad: contador de plan, estados, vistas/clics, editar/ver/publicar/pausar/reanudar/duplicar y aviso semanal.
 - Asistente /panel/anuncios/new y /panel/anuncios/{id}/edit: 8 pasos, titulo con sugerencias, zona, descripcion, servicios/modalidades, tarifa/horario, selector de fotos APPROVED (pendientes/rechazadas deshabilitadas con motivo), vista previa y publicar; guardado de borrador explicito y al avanzar.
@@ -171,7 +171,7 @@ Base: `/api/public`
   - Elimina de profile los campos de anuncio (ad_title, ad_slug, ad_status, ad_published_at, profile_slug, zone_slug, city, headline*, about_*, basic_rate, currency, available_all_day, schedule*, featured_until, available_now_until, age) y las tablas puente profile_services/modalities/departures.
 - profile queda solo como "quien es": identidad, birthDate privada (nunca en API publica), datos fisicos por defecto, contacto/canales, fotos y verificacion. d es la unica fuente de verdad del anuncio y del estado publico.
 - Edad publica calculada desde birthDate (AgeCalculator, >=18 validado); ProfileResponse expone birthDate/age al usuario autenticado y la API publica solo age.
-- AdResponseDto incluye atributos fisicos del anuncio y featuredUntil/availableNowUntil. AdRequest permite editarlos; al crear se copian del perfil. Nuevo endpoint POST /api/panel/ads/{id}/refresh-from-profile para "Actualizar desde mi perfil" (cambio explicito; editar el perfil no modifica anuncios existentes).
+- AdResponseDto incluye atributos fisicos del anuncio y featuredUntil/availableNowUntil. AdRequest permite editarlos; al crear se copian del perfil. Nuevo endpoint POST /api/panel/listings/{id}/refresh-from-profile para "Actualizar desde mi perfil" (cambio explicito; editar el perfil no modifica anuncios existentes).
 - Disponibilidad "Disponible ahora" y boosts ahora actualizan los anuncios del perfil (ad.available_now_until / ad.featured_until).
 - Panel: "Mi perfil" sin campos de anuncio ni contador de plan; "Mis anuncios" mantiene plan/limite. Asistente de anuncio en 4 pasos (Lo esencial, Tu anuncio, Fotos, Revisar y publicar) con vista previa en vivo, plantillas de descripcion, checklist, selector de fotos aprobadas con orden/portada, "Crear desde mi perfil" y enlace "Editar datos de la persona" con retorno al borrador. Signup usa birthDate en lugar de age.
 - Pruebas: AdServiceTest (defaults desde perfil y refresh explicito), PublicAdServiceTest (edad calculada y sin birthDate en DTO publico), ProfileServiceImplTest (rechazo <18), Playwright actualizado al flujo de 4 pasos.
@@ -221,6 +221,27 @@ Base: `/api/public`
 
 ## Eliminar anuncio
 
-- Nuevo endpoint DELETE /api/panel/ads/{id}: verifica propiedad de la cuenta y elimina el anuncio. No borra las fotos de la libreria del perfil; las relaciones del anuncio (ad_photo, ad_service, ad_modality) se eliminan en cascada y los eventos de contacto quedan con ad_id NULL.
+- Nuevo endpoint DELETE /api/panel/listings/{id}: verifica propiedad de la cuenta y elimina el anuncio. No borra las fotos de la libreria del perfil; las relaciones del anuncio (ad_photo, ad_service, ad_modality) se eliminan en cascada y los eventos de contacto quedan con ad_id NULL.
 - Mis anuncios: boton "Eliminar" por tarjeta con confirmacion destructiva; si el anuncio esta ACTIVE avisa que dejara de ser visible. Se actualiza el listado y si el filtro actual queda vacio vuelve a "Todos".
 - Pruebas: AdServiceTest (borrado propio y rechazo de anuncio ajeno) y E2E de eliminacion con confirmacion/cancelacion.
+
+## SSR dev: evitar ECONNREFUSED al arrancar Angular
+
+- Las rutas :city/:zone pasaron de RenderMode.Prerender a RenderMode.Server: 
+g serve/build ya no consultan el backend al iniciar; se renderizan bajo demanda en SSR.
+- serverApiInterceptor ahora reescribe tambien URLs absolutas http://localhost:8080/api/... hacia API_INTERNAL_URL en el servidor, no solo las relativas.
+- Errores SSR de public-profiles se registran con un mensaje corto indicando backend/API_INTERNAL_URL en vez de volcar HttpErrorResponse completo.
+- Build SSR ahora prerenderiza 4 rutas estaticas (welcome, terms, privacy, como-verificamos); las zonas siguen siendo SSR/SEO bajo demanda.
+
+## Sesion vencida en rutas publicas
+
+- AuthSessionService.forceLogout() ahora limpia tokens/usuario y solo navega a /login cuando la ruta actual es protegida (/panel, /admin, /preview). En rutas publicas la sesion vencida se descarta en silencio.
+- Evita que un access/refresh token viejo en localStorage redirija a /login al abrir /profiles o un detalle publico (el backend ya ignora tokens invalidos en endpoints publicos).
+- logout() explicito sigue navegando siempre a /login.
+- Cubierto con tests unitarios de AuthSessionService y E2E en e2e/public-profiles.spec.ts.
+
+## URLs y clases neutras frente a bloqueadores
+
+- Las rutas de API pasaron de /api/public/ads y /api/panel/ads a /api/public/listings y /api/panel/listings para evitar falsos positivos de bloqueadores (reglas genericas sobre el segmento ads).
+- La vista previa paso de /preview/ads/:id a /preview/listings/:id; server.ts usa las nuevas rutas publicas.
+- Las clases CSS ad-* y ads-* de detalle publico, listado del panel, asistente y selector de Resumen se renombraron a listing-* / listings-*; se conservan nombres internos Java/TS y campos JSON.

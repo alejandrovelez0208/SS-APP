@@ -1,11 +1,11 @@
-﻿import AxeBuilder from '@axe-core/playwright';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures/test';
 import { json, mockApiFallback, publicProfilePage } from './fixtures/api';
 
 test.describe('Accesibilidad automatizada', () => {
   test('el catÃ¡logo pÃºblico no tiene violaciones crÃ­ticas', async ({ page }) => {
     await mockApiFallback(page);
-    await page.route('**/api/public/ads?**', (route) => json(route, publicProfilePage));
+    await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
 
     await page.goto('/profiles');
 
