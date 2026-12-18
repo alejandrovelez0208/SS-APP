@@ -673,7 +673,7 @@ export class PanelAdEditor implements OnInit {
     }
     const id = this.adId();
     if (id && typeof window !== 'undefined') {
-      window.open(`/preview/ads/${id}`, '_blank', 'noopener');
+      window.open(`/preview/listings/${id}`, '_blank', 'noopener');
     }
   }
 

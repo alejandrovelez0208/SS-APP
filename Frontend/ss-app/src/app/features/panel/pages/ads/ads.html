@@ -49,7 +49,7 @@
       </a>
     </section>
   } @else {
-    <section class="ads-summary data-panel" aria-label="Resumen de anuncios">
+    <section class="listings-summary data-panel" aria-label="Resumen de anuncios">
       <mat-icon>campaign</mat-icon>
       <div>
         <strong>Resumen de tus anuncios</strong>
@@ -62,11 +62,11 @@
       </a>
     </section>
 
-    <nav class="ad-filters" aria-label="Filtrar anuncios por estado">
+    <nav class="listing-filters" aria-label="Filtrar anuncios por estado">
       @for (option of filterOptions; track option.value) {
         <button
           type="button"
-          class="ad-filter-chip"
+          class="listing-filter-chip"
           [class.active]="filter() === option.value"
           [attr.aria-pressed]="filter() === option.value"
           (click)="setFilter(option.value)"
@@ -86,48 +86,48 @@
         </button>
       </section>
     } @else {
-      <section class="ads-grid" aria-label="Lista de anuncios">
+      <section class="listings-grid" aria-label="Lista de anuncios">
         @for (row of filteredRows(); track row.ad.id) {
-          <article class="data-panel ad-card">
-            <div class="ad-thumb">
+          <article class="data-panel listing-card">
+            <div class="listing-thumb">
               @if (row.ad.coverUrl) {
                 <img [src]="coverUrl(row.ad)" [alt]="row.ad.title" />
               } @else {
                 <mat-icon>image</mat-icon>
               }
             </div>
-            <div class="ad-body">
-              <div class="ad-head">
+            <div class="listing-body">
+              <div class="listing-head">
                 <h2>{{ row.ad.title }}</h2>
-                <span class="ad-chip" [class]="'status-' + row.ad.status.toLowerCase()">
+                <span class="listing-chip" [class]="'status-' + row.ad.status.toLowerCase()">
                   {{ statusLabel(row.ad.status) }}
                 </span>
               </div>
-              <p class="ad-meta">
+              <p class="listing-meta">
                 <mat-icon>location_on</mat-icon>{{ row.ad.city || 'Sin ciudad' }}
                 @if (row.ad.zoneSlug) { · {{ row.ad.zoneSlug }} }
               </p>
-              <p class="ad-visibility" [class.visible]="row.ad.status === 'ACTIVE'">
+              <p class="listing-visibility" [class.visible]="row.ad.status === 'ACTIVE'">
                 <mat-icon>{{ row.ad.status === 'ACTIVE' ? 'visibility' : 'visibility_off' }}</mat-icon>
                 {{ row.ad.status === 'ACTIVE' ? 'Visible públicamente' : 'No visible públicamente' }}
               </p>
-              <div class="ad-completion">
-                <div class="ad-completion-bar" role="progressbar" [attr.aria-valuenow]="row.completion" aria-valuemin="0" aria-valuemax="100">
+              <div class="listing-completion">
+                <div class="listing-completion-bar" role="progressbar" [attr.aria-valuenow]="row.completion" aria-valuemin="0" aria-valuemax="100">
                   <span [style.width.%]="row.completion"></span>
                 </div>
                 <span>{{ row.completion }}% completo</span>
               </div>
               @if (row.completion < 100 && row.nextHint) {
-                <p class="ad-next-step">Siguiente paso: {{ row.nextHint }}</p>
+                <p class="listing-next-step">Siguiente paso: {{ row.nextHint }}</p>
               }
               @if (row.ad.moderationReason) {
-                <p class="ad-reason">Motivo: {{ row.ad.moderationReason }}</p>
+                <p class="listing-reason">Motivo: {{ row.ad.moderationReason }}</p>
               }
-              <div class="ad-metrics">
+              <div class="listing-metrics">
                 <span><strong>{{ row.viewsLast30Days }}</strong> vistas</span>
                 <span><strong>{{ row.contactClicksLast30Days }}</strong> clics</span>
               </div>
-              <div class="ad-actions">
+              <div class="listing-actions">
                 <a
                   mat-stroked-button
                   class="btn-ghost"
@@ -137,7 +137,7 @@
                   <mat-icon>edit</mat-icon>
                   {{ editLabel(row.ad.status) }}
                 </a>
-                <a mat-stroked-button class="btn-ghost" [routerLink]="['/preview/ads', row.ad.id]" target="_blank" rel="noopener">
+                <a mat-stroked-button class="btn-ghost" [routerLink]="['/preview/listings', row.ad.id]" target="_blank" rel="noopener">
                   <mat-icon>visibility</mat-icon>
                   Ver
                 </a>
@@ -185,8 +185,8 @@
 @if (weekly(); as preference) {
 <section class="data-panel weekly-card">
   <h2 class="section-title">Aviso semanal de rendimiento</h2>
-  <p class="ad-meta">Resumen semanal por correo a {{ preference.email }}; puedes darte de baja en un clic.</p>
-  <div class="ad-actions">
+  <p class="listing-meta">Resumen semanal por correo a {{ preference.email }}; puedes darte de baja en un clic.</p>
+  <div class="listing-actions">
     <button mat-flat-button class="btn-primary" type="button" (click)="toggleWeekly()">
       <mat-icon>{{ preference.optIn ? 'unsubscribe' : 'mark_email_read' }}</mat-icon>
       {{ preference.optIn ? 'Desactivar aviso semanal' : 'Activar aviso semanal' }}

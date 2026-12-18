@@ -127,19 +127,22 @@ export class AuthSessionService {
   }
 
   logout(): void {
-    const refreshToken = this.getRefreshToken();
-
-    if (refreshToken) {
-      this.authApi.logout(refreshToken).subscribe({ error: () => undefined });
-    }
-
-    this.clearSession();
+    this.revokeAndClear();
     this.router.navigate(['/login']);
   }
 
-  /** Logout local forzado (inactividad, refresh inválido). */
+  /**
+   * Logout local forzado (inactividad, refresh inválido).
+   *
+   * Solo redirige al login si el usuario está en una ruta protegida. En rutas
+   * públicas (catálogo, detalle, legales...) la sesión vencida se limpia en
+   * silencio para no interrumpir la navegación anónima.
+   */
   forceLogout(): void {
-    this.logout();
+    this.revokeAndClear();
+    if (this.isProtectedRoute()) {
+      this.router.navigate(['/login']);
+    }
   }
 
   /**
@@ -155,6 +158,21 @@ export class AuthSessionService {
 
     this.clearSession();
     this.router.navigate(['/login'], { queryParams: { verify: 'sent' } });
+  }
+
+  private revokeAndClear(): void {
+    const refreshToken = this.getRefreshToken();
+
+    if (refreshToken) {
+      this.authApi.logout(refreshToken).subscribe({ error: () => undefined });
+    }
+
+    this.clearSession();
+  }
+
+  private isProtectedRoute(): boolean {
+    const url = this.router.url ?? '';
+    return /^\/(panel|admin|preview)(\/|$|\?|#)/.test(url);
   }
 
   private clearSession(): void {

@@ -14,7 +14,7 @@ import lombok.Data;
 
 /**
  * Actualizacion parcial del perfil (datos de la persona). Los campos nulos no
- * se modifican. Los campos del anuncio se editan exclusivamente en /panel/ads.
+ * se modifican. Los campos del anuncio se editan exclusivamente en /panel/listings.
  */
 @Data
 public class ProfileUpdateRequest implements Serializable {

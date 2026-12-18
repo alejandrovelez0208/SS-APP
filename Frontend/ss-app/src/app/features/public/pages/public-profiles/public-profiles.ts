@@ -294,13 +294,27 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  private logLoadError(message: string, error: unknown): void {
+    if (typeof window === 'undefined') {
+      const url =
+        error && typeof error === 'object' && 'url' in error
+          ? String((error as { url?: unknown }).url ?? '')
+          : '';
+      console.error(
+        `[SSR] ${message}: no se pudo conectar con el backend${url ? ` en ${url}` : ''}. Verifica que el backend esté iniciado (API_INTERNAL_URL).`,
+      );
+      return;
+    }
+    console.error(message, error);
+  }
+
   private loadZones(): void {
     this.zoneApi.getZones().subscribe({
       next: (zones) => {
         this.zones.set(zones);
         this.applyZoneMeta();
       },
-      error: (error: unknown) => console.error('Error loading zones', error),
+      error: (error: unknown) => this.logLoadError('Error loading zones', error),
     });
   }
 
@@ -393,7 +407,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
           if (currentRequest !== this.requestId) {
             return;
           }
-          console.error('Error loading public profiles', error);
+          this.logLoadError('Error loading public profiles', error);
           this.error.set('Could not load profiles. Please try again.');
           this.loading.set(false);
           this.loadingMore.set(false);
@@ -421,12 +435,12 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   private loadCatalogOptions(): void {
     this.catalogApi.searchByType(CatalogType.SERVICE).subscribe({
       next: (items) => this.services.set(items.map((item) => ({ id: item.id, label: item.name }))),
-      error: (error: unknown) => console.error('Error loading service options', error),
+      error: (error: unknown) => this.logLoadError('Error loading service options', error),
     });
 
     this.catalogApi.searchByType(CatalogType.MODALITY).subscribe({
       next: (items) => this.modalities.set(items.map((item) => ({ id: item.id, label: item.name }))),
-      error: (error: unknown) => console.error('Error loading modality options', error),
+      error: (error: unknown) => this.logLoadError('Error loading modality options', error),
     });
   }
 }

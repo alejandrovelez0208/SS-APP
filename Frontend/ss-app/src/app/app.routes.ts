@@ -84,7 +84,7 @@ export const routes: Routes = [
       ).then((m) => m.PublicProfileDetailPage),
   },
   {
-    path: 'preview/ads/:id',
+    path: 'preview/listings/:id',
     canActivate: [panelGuard],
     loadComponent: () =>
       import(
