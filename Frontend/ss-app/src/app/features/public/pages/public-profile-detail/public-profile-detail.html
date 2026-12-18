@@ -22,11 +22,11 @@
         <a mat-stroked-button class="text-button" routerLink="/profiles">{{ tr('Volver a perfiles', 'Back to profiles') }}</a>
       </section>
     } @else if (profile(); as profile) {
-      <div class="ad-layout">
-        <header class="ad-title">
+      <div class="listing-layout">
+        <header class="listing-title">
           <h1>{{ adHeading() }}</h1>
           @if (displayHeadline()) {
-            <p class="ad-headline">{{ displayHeadline() }}</p>
+            <p class="listing-headline">{{ displayHeadline() }}</p>
           }
         </header>
 
@@ -81,7 +81,7 @@
           }
         </section>
 
-        <section class="ad-seals" aria-label="Sellos de verificación">
+        <section class="listing-seals" aria-label="Sellos de verificación">
           @if (profile.verificationLevel === 'IDENTITY_VERIFIED' || profile.verificationLevel === 'AGE_VERIFIED') {
             <a
               class="verification-badge"
@@ -134,7 +134,7 @@
         </section>
 
         @if (profile.video) {
-          <section class="profile-card ad-video">
+          <section class="profile-card listing-video">
             <video
               [src]="profile.video.url"
               controls
@@ -145,7 +145,7 @@
           </section>
         }
 
-        <section class="profile-card ad-contact" aria-label="Contacto">
+        <section class="profile-card listing-contact" aria-label="Contacto">
           <div class="public-contact-actions">
             <a
               mat-flat-button
@@ -228,7 +228,7 @@
               </dl>
             }
             @if (profile.scheduleFrom || profile.scheduleTo) {
-              <p class="ad-schedule">
+              <p class="listing-schedule">
                 Horario: {{ profile.scheduleFrom || '—' }} – {{ profile.scheduleTo || '—' }}
               </p>
             }
@@ -238,12 +238,12 @@
         <section class="profile-card">
           <h2>{{ tr('Disponibilidad', 'Availability') }}</h2>
           @if (profile.availableNow) {
-            <p class="ad-availability available-now-line">
+            <p class="listing-availability available-now-line">
               <span class="available-dot"></span>
               <strong>{{ tr('Disponible ahora', 'Available now') }}</strong>
             </p>
           }
-          <p class="ad-availability">
+          <p class="listing-availability">
             {{ profile.availableAllDay
               ? 'Disponible todo el día.'
               : (profile.scheduleFrom
@@ -258,7 +258,7 @@
           </div>
         </section>
 
-        <footer class="ad-footer-actions">
+        <footer class="listing-footer-actions">
           <button mat-stroked-button class="text-button" type="button" (click)="report()">
             <mat-icon>flag</mat-icon>
             Reportar

@@ -1,12 +1,5 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
 
-const ZONES: Record<string, string>[] = [
-  { city: 'medellin', zone: 'el-poblado' },
-  { city: 'medellin', zone: 'laureles-estadio' },
-  { city: 'medellin', zone: 'belen' },
-  { city: 'envigado', zone: 'envigado' },
-];
-
 export const serverRoutes: ServerRoute[] = [
   { path: 'panel/**', renderMode: RenderMode.Client },
   { path: 'admin/**', renderMode: RenderMode.Client },
@@ -22,9 +15,11 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'como-verificamos', renderMode: RenderMode.Prerender },
   { path: 'profiles/:id', renderMode: RenderMode.Server },
   {
+    // Renderizado bajo demanda en SSR. Antes era Prerender y al arrancar
+    // `ng serve`/build consultaba el backend antes de estar listo, generando
+    // errores ECONNREFUSED en desarrollo.
     path: ':city/:zone',
-    renderMode: RenderMode.Prerender,
-    getPrerenderParams: async () => ZONES,
+    renderMode: RenderMode.Server,
   },
   { path: ':city/:zone/:profileSlug', renderMode: RenderMode.Server },
   { path: 'profiles', renderMode: RenderMode.Server },

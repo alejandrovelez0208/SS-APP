@@ -111,8 +111,8 @@ export interface AdPayload {
 @Injectable({ providedIn: 'root' })
 export class PanelAdApiService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = `${environment.apiUrl}panel/ads`;
-  private readonly publicApiUrl = `${environment.apiUrl}public/ads`;
+  private readonly apiUrl = `${environment.apiUrl}panel/listings`;
+  private readonly publicApiUrl = `${environment.apiUrl}public/listings`;
 
   list(): Observable<PanelAdList> {
     return this.http.get<PanelAdList>(this.apiUrl);

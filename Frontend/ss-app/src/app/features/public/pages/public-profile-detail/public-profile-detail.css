@@ -381,44 +381,44 @@
 }
 
 /* RF-25: ficha con estructura de anuncio, mobile-first */
-.ad-layout {
+.listing-layout {
   display: flex;
   flex-direction: column;
   gap: 18px;
   margin-top: 12px;
 }
 
-.ad-title h1 {
+.listing-title h1 {
   margin: 0;
   font-size: clamp(28px, 4vw, 44px);
 }
 
-.ad-headline {
+.listing-headline {
   margin: 10px 0 0;
   color: var(--gray);
 }
 
-.ad-seals {
+.listing-seals {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.ad-seals .verification-badge {
+.listing-seals .verification-badge {
   margin: 0;
 }
 
-.ad-contact {
+.listing-contact {
   padding: 16px 18px;
 }
 
-.ad-schedule,
-.ad-availability {
+.listing-schedule,
+.listing-availability {
   margin: 10px 0 0;
   color: var(--gray);
 }
 
-.ad-footer-actions {
+.listing-footer-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -435,12 +435,12 @@
     padding: 12px 16px;
   }
 
-  .ad-layout {
+  .listing-layout {
     gap: 12px;
     margin-top: 6px;
   }
 
-  .ad-title h1 {
+  .listing-title h1 {
     font-size: 26px;
   }
 
@@ -448,7 +448,7 @@
     height: 208px;
   }
 
-  .ad-contact {
+  .listing-contact {
     padding: 12px;
   }
 
@@ -458,12 +458,12 @@
 }
 
 /* RF-01 / RF-02: sellos con fecha y marca de foto verificada */
-.ad-seals .verification-badge {
+.listing-seals .verification-badge {
   text-decoration: none;
   cursor: pointer;
 }
 
-.ad-seals .verification-badge:hover {
+.listing-seals .verification-badge:hover {
   border-color: var(--gold);
 }
 
@@ -528,12 +528,12 @@
   min-width: 44px;
 }
 
-.ad-video {
+.listing-video {
   padding: 0;
   overflow: hidden;
 }
 
-.ad-video video {
+.listing-video video {
   display: block;
   width: 100%;
   max-height: 520px;

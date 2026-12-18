@@ -1,10 +1,10 @@
-﻿import { expect, test } from './fixtures/test';
+import { expect, test } from './fixtures/test';
 import { json, mockApiFallback, publicProfilePage } from './fixtures/api';
 
 test.describe('Accesibilidad y responsive', () => {
   test('el skip link es el primer foco y es visible', async ({ page }) => {
     await mockApiFallback(page);
-    await page.route('**/api/public/ads?**', (route) => json(route, publicProfilePage));
+    await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
 
     await page.goto('/profiles');
     await page.keyboard.press('Tab');
@@ -33,7 +33,7 @@ test.describe('Accesibilidad y responsive', () => {
     page,
   }) => {
     await mockApiFallback(page);
-    await page.route('**/api/public/ads?**', (route) => json(route, publicProfilePage));
+    await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
 
     await page.goto('/profiles');
 
@@ -69,7 +69,7 @@ test.describe('Accesibilidad y responsive', () => {
   test('el catÃ¡logo pÃºblico no desborda a 360px', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await mockApiFallback(page);
-    await page.route('**/api/public/ads?**', (route) => json(route, publicProfilePage));
+    await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
 
     await page.goto('/profiles');
 

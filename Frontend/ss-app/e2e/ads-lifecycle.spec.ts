@@ -203,7 +203,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
       json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
     );
 
-    await page.route(`${API}/panel/ads`, async (route) => {
+    await page.route(`${API}/panel/listings`, async (route) => {
       if (route.request().method() !== 'GET') {
         await route.fallback();
         return;
@@ -220,7 +220,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
       });
     });
 
-    await page.route(`${API}/panel/ads`, async (route) => {
+    await page.route(`${API}/panel/listings`, async (route) => {
       if (route.request().method() !== 'POST') {
         await route.fallback();
         return;
@@ -230,43 +230,43 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
       await json(route, ad);
     });
 
-    await page.route(`${API}/panel/ads/5`, async (route) => {
+    await page.route(`${API}/panel/listings/5`, async (route) => {
       if (route.request().method() === 'PUT') {
         const body = route.request().postDataJSON() as Record<string, unknown>;
         ad = { ...ad, ...body } as typeof ad;
       }
       await json(route, ad);
     });
-    await page.route(`${API}/panel/ads/5/photos-candidates`, (route) =>
+    await page.route(`${API}/panel/listings/5/photos-candidates`, (route) =>
       json(route, [approvedCandidate]),
     );
-    await page.route(`${API}/panel/ads/5/publish`, async (route) => {
+    await page.route(`${API}/panel/listings/5/publish`, async (route) => {
       ad = { ...ad, status: 'ACTIVE', publishedAt: '2026-12-16T10:00:00Z' } as typeof ad;
       publishedActive = true;
       paused = false;
       await json(route, ad);
     });
-    await page.route(`${API}/panel/ads/5/pause`, async (route) => {
+    await page.route(`${API}/panel/listings/5/pause`, async (route) => {
       ad = { ...ad, status: 'PAUSED' } as typeof ad;
       publishedActive = false;
       paused = true;
       await json(route, ad);
     });
 
-    await page.route(`${API}/public/ads?**`, (route) =>
+    await page.route(`${API}/public/listings?**`, (route) =>
       json(route, publishedActive ? publicPageDto : emptyPageDto),
     );
-    await page.route(`${API}/public/ads/by-profile/99999`, (route) =>
+    await page.route(`${API}/public/listings/by-profile/99999`, (route) =>
       publishedActive
         ? json(route, publicDetail('aviso-publico'))
         : json(route, { error: 'Anuncio no encontrado' }, 404),
     );
-    await page.route(`${API}/public/ads/slug/aviso-publico`, (route) =>
+    await page.route(`${API}/public/listings/slug/aviso-publico`, (route) =>
       publishedActive
         ? json(route, publicDetail('aviso-publico'))
         : json(route, { error: 'Anuncio no encontrado' }, 404),
     );
-    await page.route(`${API}/public/ads/55/view`, (route) => json(route, {}));
+    await page.route(`${API}/public/listings/55/view`, (route) => json(route, {}));
 
     await page.goto('/panel/anuncios/new');
     await expect(page.getByRole('heading', { name: 'Crear anuncio' })).toBeVisible({
@@ -274,7 +274,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     });
 
     await page.getByPlaceholder(/Ej\./).fill('Aviso publico');
-    await page.locator('.ad-step select').first().selectOption('el-poblado');
+    await page.locator('.listing-step select').first().selectOption('el-poblado');
     await page.getByRole('button', { name: /Siguiente/ }).click();
 
     await expect(page.getByText('Paso 2 de 4')).toBeVisible();
@@ -322,7 +322,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await page.route(`${API}/panel/notifications/weekly`, (route) =>
       json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
     );
-    await page.route(`${API}/panel/ads`, (route) =>
+    await page.route(`${API}/panel/listings`, (route) =>
       json(route, {
         planName: 'Free',
         activeLimit: 3,
@@ -384,8 +384,8 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
     await page.route(`${API}/public/zones`, (route) => json(route, zones));
     await page.route(`${API}/catalogs?**`, (route) => json(route, []));
-    await page.route(`${API}/panel/ads/5`, (route) => json(route, editingAd));
-    await page.route(`${API}/panel/ads/5/photos-candidates`, (route) =>
+    await page.route(`${API}/panel/listings/5`, (route) => json(route, editingAd));
+    await page.route(`${API}/panel/listings/5/photos-candidates`, (route) =>
       json(route, [
         approvedCandidate,
         {
@@ -467,8 +467,8 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
     await page.route(`${API}/public/zones`, (route) => json(route, zones));
     await page.route(`${API}/catalogs?**`, (route) => json(route, []));
-    await page.route(`${API}/panel/ads/5`, (route) => json(route, editingAd));
-    await page.route(`${API}/panel/ads/5/photos-candidates`, (route) => json(route, []));
+    await page.route(`${API}/panel/listings/5`, (route) => json(route, editingAd));
+    await page.route(`${API}/panel/listings/5/photos-candidates`, (route) => json(route, []));
 
     await page.goto('/panel/anuncios/5/edit');
     await expect(page.getByRole('heading', { name: 'Editar anuncio' })).toBeVisible({
@@ -482,18 +482,18 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByText('¿Reemplazar tu descripción?')).toBeVisible();
     await page.locator('.confirm-dialog .cancel-btn').click();
-    await expect(page.locator('.ad-step textarea').first()).toHaveValue('Mi texto propio');
+    await expect(page.locator('.listing-step textarea').first()).toHaveValue('Mi texto propio');
 
     await page.getByRole('button', { name: /Cenas y eventos/ }).click();
     await page.locator('.confirm-dialog .confirm-btn').click();
-    await expect(page.locator('.ad-step textarea').first()).toHaveValue(
+    await expect(page.locator('.listing-step textarea').first()).toHaveValue(
       'Acompañamiento para cenas, eventos y planes especiales.',
     );
     await expect(page.getByText('Ejemplo aplicado. Puedes editarlo o deshacerlo.')).toBeVisible();
     await expect(page.locator('.live-preview .live-summary')).toContainText('Acompañamiento para cenas');
 
     await page.getByRole('button', { name: 'Deshacer' }).click();
-    await expect(page.locator('.ad-step textarea').first()).toHaveValue('Mi texto propio');
+    await expect(page.locator('.listing-step textarea').first()).toHaveValue('Mi texto propio');
     await expect(page.getByText('Se restauró tu descripción anterior.')).toBeVisible();
 
     await page.setViewportSize({ width: 500, height: 800 });
@@ -505,13 +505,13 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
 
   test('un slug viejo redirige a la URL canonica del anuncio', async ({ page }) => {
     await mockApiFallback(page);
-    await page.route(`${API}/public/ads/slug/aviso-viejo`, (route) =>
+    await page.route(`${API}/public/listings/slug/aviso-viejo`, (route) =>
       json(route, publicDetail('aviso-nuevo')),
     );
-    await page.route(`${API}/public/ads/slug/aviso-nuevo`, (route) =>
+    await page.route(`${API}/public/listings/slug/aviso-nuevo`, (route) =>
       json(route, publicDetail('aviso-nuevo')),
     );
-    await page.route(`${API}/public/ads/55/view`, (route) => json(route, {}));
+    await page.route(`${API}/public/listings/55/view`, (route) => json(route, {}));
 
     await page.goto('/medellin/el-poblado/aviso-viejo');
 
@@ -589,7 +589,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
       createBlockedReason: null,
       ads: [],
     };
-    await page.route(`${API}/panel/ads`, (route) => json(route, emptyList));
+    await page.route(`${API}/panel/listings`, (route) => json(route, emptyList));
 
     await page.goto('/panel/anuncios');
 
@@ -625,7 +625,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
       serviceIds: [],
       modalityIds: [],
     };
-    await page.route(`${API}/panel/ads`, (route) =>
+    await page.route(`${API}/panel/listings`, (route) =>
       json(route, {
         ...emptyList,
         draftCount: 1,
@@ -677,7 +677,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
       modalityIds: [],
     };
 
-    await page.route(`${API}/panel/ads`, (route) =>
+    await page.route(`${API}/panel/listings`, (route) =>
       json(route, {
         planName: 'Free',
         activeLimit: 3,
@@ -759,7 +759,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     let deleted = false;
     let deleteCalls = 0;
 
-    await page.route(`${API}/panel/ads`, (route) => {
+    await page.route(`${API}/panel/listings`, (route) => {
       const ads = deleted
         ? [
             {
@@ -791,7 +791,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
         ads,
       });
     });
-    await page.route(`${API}/panel/ads/5`, (route) => {
+    await page.route(`${API}/panel/listings/5`, (route) => {
       if (route.request().method() === 'DELETE') {
         deleteCalls += 1;
         deleted = true;
@@ -802,10 +802,10 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
 
     await page.goto('/panel/anuncios');
     await expect(page.getByText('Publicado Uno')).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('.ad-card')).toHaveCount(2);
+    await expect(page.locator('.listing-card')).toHaveCount(2);
 
     await page
-      .locator('.ad-card', { hasText: 'Publicado Uno' })
+      .locator('.listing-card', { hasText: 'Publicado Uno' })
       .getByRole('button', { name: /Eliminar/ })
       .click();
     await expect(page.getByText('¿Eliminar anuncio?')).toBeVisible();
@@ -818,14 +818,14 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await expect(page.getByText('Publicado Uno')).toBeVisible();
 
     await page
-      .locator('.ad-card', { hasText: 'Publicado Uno' })
+      .locator('.listing-card', { hasText: 'Publicado Uno' })
       .getByRole('button', { name: /Eliminar/ })
       .click();
     await page.locator('.confirm-dialog .confirm-btn').click();
     await expect(page.getByText('Anuncio eliminado.')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Publicado Uno')).toHaveCount(0);
     await expect(page.getByText('Borrador Dos')).toBeVisible();
-    await expect(page.locator('.ad-card')).toHaveCount(1);
+    await expect(page.locator('.listing-card')).toHaveCount(1);
     expect(deleteCalls).toBe(1);
   });
 
@@ -862,7 +862,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
       modalityIds: [],
     };
 
-    await page.route(`${API}/panel/ads`, (route) =>
+    await page.route(`${API}/panel/listings`, (route) =>
       json(route, {
         planName: 'Free',
         activeLimit: 3,
@@ -891,7 +891,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await expect(page.getByText('Tus anuncios (2) · elige cuál revisar')).toBeVisible({
       timeout: 15000,
     });
-    const cards = page.locator('.ad-selector-card');
+    const cards = page.locator('.listing-selector-card');
     await expect(cards).toHaveCount(2);
 
     await page.getByRole('button', { name: /Borrador Dos/ }).click();
@@ -968,10 +968,10 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await page.route(`${API}/panel/notifications/weekly`, (route) =>
       json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),
     );
-    await page.route(`${API}/panel/ads/5/photos-candidates`, (route) =>
+    await page.route(`${API}/panel/listings/5/photos-candidates`, (route) =>
       json(route, [approvedCandidate]),
     );
-    await page.route(`${API}/panel/ads/5`, async (route) => {
+    await page.route(`${API}/panel/listings/5`, async (route) => {
       if (route.request().method() === 'PUT') {
         putCount += 1;
         lastPut = route.request().postDataJSON() as Record<string, unknown>;
@@ -990,9 +990,9 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await expect(page.getByRole('heading', { name: /Editar anuncio: Aviso publico/ })).toBeVisible();
     await page.getByRole('button', { name: /Siguiente/ }).click();
     await expect(page.getByText('Paso 2 de 4')).toBeVisible();
-    await expect(page.locator('.ad-step textarea').first()).toHaveValue('Borrador local recuperado');
+    await expect(page.locator('.listing-step textarea').first()).toHaveValue('Borrador local recuperado');
 
-    await page.locator('.ad-step textarea').first().fill('Descripción actualizada');
+    await page.locator('.listing-step textarea').first().fill('Descripción actualizada');
     await page.getByRole('button', { name: 'Guardar y enviar a revisión' }).click();
     await expect(page.getByText('Tu anuncio está publicado')).toBeVisible();
     await expect(page.locator('.confirm-dialog')).toContainText(
@@ -1001,7 +1001,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await page.locator('.confirm-dialog .cancel-btn').click();
     await expect(page.locator('.confirm-dialog')).toHaveCount(0);
     expect(putCount).toBe(0);
-    await expect(page.locator('.ad-step textarea').first()).toHaveValue('Descripción actualizada');
+    await expect(page.locator('.listing-step textarea').first()).toHaveValue('Descripción actualizada');
 
     await page.getByRole('button', { name: 'Guardar y enviar a revisión' }).click();
     await expect(page.locator('.confirm-dialog')).toBeVisible();

@@ -202,22 +202,22 @@
   }
 }
 
-.ad-selector {
+.listing-selector {
   margin-bottom: 14px;
 }
 
-.ad-selector .eyebrow {
+.listing-selector .eyebrow {
   margin: 0 0 8px;
 }
 
-.ad-selector-list {
+.listing-selector-list {
   display: flex;
   gap: 10px;
   overflow-x: auto;
   padding-bottom: 4px;
 }
 
-.ad-selector-card {
+.listing-selector-card {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -235,11 +235,11 @@
   transition: border-color 0.2s ease, background 0.2s ease;
 }
 
-.ad-selector-card:hover {
+.listing-selector-card:hover {
   border-color: rgba(224, 194, 127, 0.45);
 }
 
-.ad-selector-card.active {
+.listing-selector-card.active {
   border-color: var(--gold);
   background: rgba(224, 194, 127, 0.1);
 }

@@ -46,7 +46,7 @@ app.get(/^\/profiles\/(\d+)\/?$/, async (req, res, next) => {
   try {
     const id = String(req.params[0]);
     const base = (process.env['API_INTERNAL_URL'] ?? 'http://localhost:8080').replace(/\/+$/, '');
-    const response = await fetch(`${base}/api/public/ads/by-profile/${id}`);
+    const response = await fetch(`${base}/api/public/listings/by-profile/${id}`);
     if (!response.ok) {
       return next();
     }
@@ -97,7 +97,7 @@ app.get(/^\/([^/]+)\/([^/]+)\/([^/]+)\/?$/, async (req, res, next) => {
     }
     const base = (process.env['API_INTERNAL_URL'] ?? 'http://localhost:8080').replace(/\/+$/, '');
     const response = await fetch(
-      `${base}/api/public/ads/slug/${encodeURIComponent(slugSegment)}`,
+      `${base}/api/public/listings/slug/${encodeURIComponent(slugSegment)}`,
     );
     if (!response.ok) {
       return next();
