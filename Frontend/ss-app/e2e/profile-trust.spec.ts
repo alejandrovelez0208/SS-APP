@@ -1,4 +1,4 @@
-﻿import { expect, test } from './fixtures/test';
+import { expect, test } from './fixtures/test';
 import { adminUser, json, memberUser, mockApiFallback, seedSession } from './fixtures/api';
 
 const API = 'http://localhost:8080/api';
@@ -109,11 +109,11 @@ const profileDto = {
 test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
   test('muestra sellos con fecha, video, marca de foto y enlaces de contacto', async ({ page }) => {
     await mockApiFallback(page);
-    await page.route(`${API}/public/ads/by-profile/99999`, (route) => json(route, publicDetail));
-    await page.route(`${API}/public/ads/slug/aviso-publico`, (route) =>
+    await page.route(`${API}/public/listings/by-profile/99999`, (route) => json(route, publicDetail));
+    await page.route(`${API}/public/listings/slug/aviso-publico`, (route) =>
       json(route, publicDetail),
     );
-    await page.route(`${API}/public/ads/55/view`, (route) => json(route, {}));
+    await page.route(`${API}/public/listings/55/view`, (route) => json(route, {}));
 
     await page.goto('/profiles/99999');
 
@@ -124,15 +124,15 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
     await expect(page.getByText('Identidad verificada')).toBeVisible();
     await expect(page.getByText('Fotos verificadas')).toBeVisible();
     await expect(page.getByText('Video verificado')).toBeVisible();
-    await expect(page.locator('.ad-video video')).toHaveCount(1);
+    await expect(page.locator('.listing-video video')).toHaveCount(1);
     await expect(page.getByText(/Sin reportes en los .* 12 meses/)).toBeVisible();
     await expect(page.locator('.public-contact-button.whatsapp')).toHaveAttribute(
       'href',
-      /ads\/55\/contact\?channel=WHATSAPP/,
+      /listings\/55\/contact\?channel=WHATSAPP/,
     );
     await expect(page.locator('.public-contact-button.telegram')).toHaveAttribute(
       'href',
-      /ads\/55\/contact\?channel=TELEGRAM/,
+      /listings\/55\/contact\?channel=TELEGRAM/,
     );
     await expect(page.getByText('Disponible ahora')).toBeVisible();
 
@@ -145,11 +145,11 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
   test('el detalle publico no desborda en movil (360px)', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await mockApiFallback(page);
-    await page.route(`${API}/public/ads/by-profile/99999`, (route) => json(route, publicDetail));
-    await page.route(`${API}/public/ads/slug/aviso-publico`, (route) =>
+    await page.route(`${API}/public/listings/by-profile/99999`, (route) => json(route, publicDetail));
+    await page.route(`${API}/public/listings/slug/aviso-publico`, (route) =>
       json(route, publicDetail),
     );
-    await page.route(`${API}/public/ads/55/view`, (route) => json(route, {}));
+    await page.route(`${API}/public/listings/55/view`, (route) => json(route, {}));
 
     await page.goto('/profiles/99999');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15000 });
@@ -190,7 +190,7 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
       page: 0,
       size: 12,
     };
-    await page.route('**/api/public/ads?**', (route) => json(route, pageDto));
+    await page.route('**/api/public/listings?**', (route) => json(route, pageDto));
     await page.route(`${API}/public/zones`, (route) => json(route, []));
 
     await page.goto('/profiles');
@@ -252,7 +252,7 @@ test.describe('Panel - Mis anuncios (RF-30, RF-34)', () => {
     await seedSession(page, memberUser);
     await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
     await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
-    await page.route(`${API}/panel/ads`, (route) =>
+    await page.route(`${API}/panel/listings`, (route) =>
       json(route, {
         planName: 'Free',
         activeLimit: 3,
@@ -264,7 +264,7 @@ test.describe('Panel - Mis anuncios (RF-30, RF-34)', () => {
         ads: [{ ad: adDto, viewsLast30Days: 2, contactClicksLast30Days: 1 }],
       }),
     );
-    await page.route(`${API}/panel/ads/5/publish`, (route) =>
+    await page.route(`${API}/panel/listings/5/publish`, (route) =>
       json(route, { error: 'Verifica tu edad antes de publicar este anuncio' }, 422),
     );
     await page.route(`${API}/panel/notifications/weekly`, (route) =>

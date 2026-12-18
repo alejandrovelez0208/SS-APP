@@ -1,9 +1,9 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { json, mockApiFallback, publicProfilePage } from './fixtures/api';
 
 test('la raÃ­z muestra la home detrÃ¡s de la barrera de edad', async ({ page }) => {
   await mockApiFallback(page);
-  await page.route('**/api/public/ads?**', (route) => json(route, publicProfilePage));
+  await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
 
   await page.goto('/');
 

@@ -43,7 +43,7 @@ import lombok.RequiredArgsConstructor;
 @Tag(name = "Panel - Anuncios", description = "Mis anuncios: multiples anuncios por perfil")
 @SecurityRequirement(name = "bearerAuth")
 @RestController
-@RequestMapping("/api/panel/ads")
+@RequestMapping("/api/panel/listings")
 @RequiredArgsConstructor
 public class PanelAdController {
 
