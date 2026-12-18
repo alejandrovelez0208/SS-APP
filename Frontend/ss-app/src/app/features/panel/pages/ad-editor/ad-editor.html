@@ -53,7 +53,7 @@
         }
         <label class="field">
           <span>Título público (máx. 70)</span>
-          <input type="text" maxlength="70" [value]="title()" (input)="setTitle($event)" placeholder="Ej. Acompañante en El Poblado" />
+          <input type="text" maxlength="70" [value]="title()" (input)="setTitle($event)" [placeholder]="titlePlaceholder()" />
           <small class="counter" [class.error]="title().length > 70">{{ title().length }}/70</small>
         </label>
         @if (titleSuggestions().length > 0) {
@@ -98,7 +98,7 @@
             <span>Rellena la descripción corta y larga; puedes editarlas después.</span>
           </div>
           <div class="template-grid" role="group" aria-label="Ejemplos disponibles">
-            @for (template of descriptionTemplates; track template.id) {
+            @for (template of descriptionTemplates(); track template.id) {
               <button
                 type="button"
                 class="template-card"

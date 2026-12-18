@@ -1,8 +1,7 @@
-import { Component, afterNextRender, signal } from '@angular/core';
+import { Component, afterNextRender, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-
-const TERMS_VERSION = '2026-12-04';
+import { SiteConfigService } from '@core/config/site-config.service';
 
 @Component({
   selector: 'app-terms-consent',
@@ -11,13 +10,18 @@ const TERMS_VERSION = '2026-12-04';
   styleUrl: './terms-consent.css',
 })
 export class TermsConsent {
+  private readonly siteConfig = inject(SiteConfigService);
+
+  readonly termsVersion = computed(() => this.siteConfig.value('terms_version', ''));
   readonly accepted = signal(false);
 
   constructor() {
     afterNextRender(() => {
+      const version = this.termsVersion();
       if (
+        version &&
         typeof localStorage !== 'undefined' &&
-        localStorage.getItem('ss.termsVersion') === TERMS_VERSION
+        localStorage.getItem('ss.termsVersion') === version
       ) {
         this.accepted.set(true);
       }
@@ -25,8 +29,9 @@ export class TermsConsent {
   }
 
   accept(): void {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('ss.termsVersion', TERMS_VERSION);
+    const version = this.termsVersion();
+    if (version && typeof localStorage !== 'undefined') {
+      localStorage.setItem('ss.termsVersion', version);
     }
     this.accepted.set(true);
   }

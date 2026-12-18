@@ -25,6 +25,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -55,6 +57,7 @@ import com.webapplication.ss_app.service.interfaz.ModerationAuditService;
 import com.webapplication.ss_app.service.interfaz.VerificationDocumentStorage;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class IdentityVerificationServiceImplTest {
 
 	@Mock
@@ -90,6 +93,9 @@ class IdentityVerificationServiceImplTest {
 	@Mock
 	private AdService adService;
 
+	@Mock
+	private SiteConfigService siteConfigService;
+
 	private IdentityVerificationServiceImpl service;
 
 	private User user;
@@ -100,7 +106,8 @@ class IdentityVerificationServiceImplTest {
 	void setUp() {
 		service = new IdentityVerificationServiceImpl(userRepository, profileRepository, accountRepository,
 				identityRepository, requestRepository, consentRepository, storage, moderationAuditService,
-				new VerificationRoutingService(), appealRepository, funnelService, adService);
+				new VerificationRoutingService(), appealRepository, funnelService, adService, siteConfigService);
+		when(siteConfigService.valueOr(anyString(), any())).thenAnswer(invocation -> invocation.getArgument(1));
 		org.springframework.test.util.ReflectionTestUtils.setField(service, "documentsEnabled", true);
 
 		account = new Account();

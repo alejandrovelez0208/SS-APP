@@ -245,3 +245,11 @@ g serve/build ya no consultan el backend al iniciar; se renderizan bajo demanda 
 - Las rutas de API pasaron de /api/public/ads y /api/panel/ads a /api/public/listings y /api/panel/listings para evitar falsos positivos de bloqueadores (reglas genericas sobre el segmento ads).
 - La vista previa paso de /preview/ads/:id a /preview/listings/:id; server.ts usa las nuevas rutas publicas.
 - Las clases CSS ad-* y ads-* de detalle publico, listado del panel, asistente y selector de Resumen se renombraron a listing-* / listings-*; se conservan nombres internos Java/TS y campos JSON.
+
+## Configuracion, contenido y opciones editables desde admin
+
+- Nuevas tablas V38: app_setting (claves/valores publicos), legal_document, ad_description_template, boost_option, app_option; plan gana featured/cta_label/cta_route.
+- Endpoints publicos: GET /api/public/site-config (settings + boostOptions), GET /api/public/legal/{slug}, GET /api/public/options, GET /api/public/reference/nationalities|phone-codes. GET /api/panel/ad-templates para plantillas activas. GET /api/catalogs/types expone tipos de catalogo.
+- Endpoints admin: GET/PUT /api/admin/site/settings; CRUD /api/admin/site/legal-documents, /ad-templates, /boost-options, /options; GET /api/admin/plans y PATCH /api/admin/plans/{code} con todos los campos del plan.
+- Admin > Sitio y contenido permite editar configuracion, planes, legales, plantillas, boosts y opciones sin redeploy.
+- Frontend consume SiteConfigService/AppOptionsService cargados en app initializer; planes usan featured/ctaLabel/ctaRoute/benefits desde backend; boosts y garantia usan boostOptions y settings; legales/terminos/version vienen de backend; se eliminaron perfiles demo y datos de referencia locales.

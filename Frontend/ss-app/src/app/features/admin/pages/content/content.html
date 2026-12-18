@@ -1,0 +1,257 @@
+<header class="page-header">
+  <div>
+    <h1>Sitio y contenido</h1>
+    <p class="page-description">
+      Configura la marca, textos legales, planes, plantillas, boosts y opciones visibles en la aplicación.
+    </p>
+  </div>
+  <button mat-stroked-button class="text-button" type="button" (click)="loadAll()">
+    <mat-icon>refresh</mat-icon>
+    Recargar
+  </button>
+</header>
+
+@if (loading()) {
+  <section class="data-panel empty-state">
+    <mat-icon>hourglass_empty</mat-icon>
+    <p>Cargando configuración…</p>
+  </section>
+}
+
+<section class="data-panel content-card">
+  <div class="section-head">
+    <h2>Configuración del sitio</h2>
+    <button mat-flat-button class="action-button" type="button" (click)="saveSettings()">Guardar configuración</button>
+  </div>
+  <div class="field-grid">
+    @for (key of settingsKeys(); track key) {
+      <label class="field" [class.wide]="isLongSetting(key)">
+        <span>{{ settingLabel(key) }}</span>
+        @if (isLongSetting(key)) {
+          <textarea rows="3" [value]="settings()[key] ?? ''" (input)="setSetting(key, $event)"></textarea>
+        } @else {
+          <input type="text" [value]="settings()[key] ?? ''" (input)="setSetting(key, $event)" />
+        }
+        <small>{{ key }}</small>
+      </label>
+    }
+  </div>
+</section>
+
+<section class="data-panel content-card">
+  <div class="section-head">
+    <h2>Planes</h2>
+  </div>
+  @for (plan of plans(); track plan.code) {
+    <article class="item-card">
+      <div class="field-grid">
+        <label class="field">
+          <span>Nombre ({{ plan.code }})</span>
+          <input type="text" [value]="plan.name" (input)="planInput(plan.code, 'name', $event)" />
+        </label>
+        <label class="field">
+          <span>Precio COP</span>
+          <input type="number" [value]="plan.priceCop" (input)="planInput(plan.code, 'priceCop', $event, true)" />
+        </label>
+        <label class="field">
+          <span>Anuncios activos</span>
+          <input type="number" [value]="plan.maxProfiles" (input)="planInput(plan.code, 'maxProfiles', $event, true)" />
+        </label>
+        <label class="field">
+          <span>Boosts incluidos</span>
+          <input type="number" [value]="plan.includedBoosts" (input)="planInput(plan.code, 'includedBoosts', $event, true)" />
+        </label>
+        <label class="field">
+          <span>Fotos</span>
+          <input type="number" [value]="plan.maxPhotos" (input)="planInput(plan.code, 'maxPhotos', $event, true)" />
+        </label>
+        <label class="field">
+          <span>Texto botón</span>
+          <input type="text" [value]="plan.ctaLabel ?? ''" (input)="planInput(plan.code, 'ctaLabel', $event)" />
+        </label>
+        <label class="field">
+          <span>Ruta botón</span>
+          <input type="text" [value]="plan.ctaRoute ?? ''" (input)="planInput(plan.code, 'ctaRoute', $event)" />
+        </label>
+        <label class="field wide">
+          <span>Beneficios (separados por coma)</span>
+          <textarea rows="2" [value]="plan.features ?? ''" (input)="planInput(plan.code, 'features', $event)"></textarea>
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" [checked]="plan.analytics" (change)="planCheck(plan.code, 'analytics', $event)" /> Analítica</label>
+        <label><input type="checkbox" [checked]="!!plan.featured" (change)="planCheck(plan.code, 'featured', $event)" /> Destacado</label>
+        <label><input type="checkbox" [checked]="!!plan.active" (change)="planCheck(plan.code, 'active', $event)" /> Activo</label>
+        <button mat-flat-button class="action-button" type="button" (click)="savePlan(plan)">Guardar plan</button>
+      </div>
+    </article>
+  }
+</section>
+
+<section class="data-panel content-card">
+  <div class="section-head">
+    <h2>Documentos legales</h2>
+    <button mat-stroked-button class="text-button" type="button" (click)="addLegal()">
+      <mat-icon>add</mat-icon>
+      Nuevo documento
+    </button>
+  </div>
+  @for (doc of legal(); track doc.slug) {
+    <article class="item-card">
+      <div class="field-grid">
+        <label class="field">
+          <span>Slug</span>
+          <input type="text" [value]="doc.slug" disabled />
+        </label>
+        <label class="field">
+          <span>Título</span>
+          <input type="text" [value]="doc.title" (input)="legalInput(doc.slug, 'title', $event)" />
+        </label>
+        <label class="field">
+          <span>Versión</span>
+          <input type="text" [value]="doc.version" (input)="legalInput(doc.slug, 'version', $event)" />
+        </label>
+        <label class="field wide">
+          <span>Contenido (usa ## para subtítulos y línea en blanco entre párrafos)</span>
+          <textarea rows="7" [value]="doc.body" (input)="legalInput(doc.slug, 'body', $event)"></textarea>
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" [checked]="doc.active" (change)="legalCheck(doc.slug, $event)" /> Activo</label>
+        <button mat-flat-button class="action-button" type="button" (click)="saveLegal(doc)">Guardar documento</button>
+      </div>
+    </article>
+  }
+</section>
+
+<section class="data-panel content-card">
+  <div class="section-head">
+    <h2>Plantillas de descripción</h2>
+    <button mat-stroked-button class="text-button" type="button" (click)="addTemplate()">
+      <mat-icon>add</mat-icon>
+      Nueva plantilla
+    </button>
+  </div>
+  @for (template of templates(); track template.id) {
+    <article class="item-card">
+      <div class="field-grid">
+        <label class="field">
+          <span>Título</span>
+          <input type="text" [value]="template.title" (input)="templateInput(template.id, 'title', $event)" />
+        </label>
+        <label class="field">
+          <span>Orden</span>
+          <input type="number" [value]="template.sortOrder" (input)="templateInput(template.id, 'sortOrder', $event)" />
+        </label>
+        <label class="field wide">
+          <span>Resumen</span>
+          <input type="text" [value]="template.summary" (input)="templateInput(template.id, 'summary', $event)" />
+        </label>
+        <label class="field wide">
+          <span>Descripción</span>
+          <textarea rows="3" [value]="template.description" (input)="templateInput(template.id, 'description', $event)"></textarea>
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" [checked]="template.active" (change)="templateCheck(template.id, $event)" /> Activa</label>
+        <button mat-flat-button class="action-button" type="button" (click)="saveTemplate(template)">Guardar</button>
+        <button mat-stroked-button class="danger-button" type="button" (click)="deleteTemplate(template)">
+          <mat-icon>delete</mat-icon>
+          Eliminar
+        </button>
+      </div>
+    </article>
+  }
+</section>
+
+<section class="data-panel content-card">
+  <div class="section-head">
+    <h2>Opciones de boost</h2>
+    <button mat-stroked-button class="text-button" type="button" (click)="addBoost()">
+      <mat-icon>add</mat-icon>
+      Nueva duración
+    </button>
+  </div>
+  @for (option of boostOptions(); track option.id) {
+    <article class="item-card">
+      <div class="field-grid">
+        <label class="field">
+          <span>Días</span>
+          <input type="number" [value]="option.days" (input)="boostInput(option.id, 'days', $event)" />
+        </label>
+        <label class="field">
+          <span>Créditos</span>
+          <input type="number" [value]="option.credits" (input)="boostInput(option.id, 'credits', $event)" />
+        </label>
+        <label class="field">
+          <span>Etiqueta</span>
+          <input type="text" [value]="option.label" (input)="boostInput(option.id, 'label', $event)" />
+        </label>
+        <label class="field">
+          <span>Orden</span>
+          <input type="number" [value]="option.sortOrder" (input)="boostInput(option.id, 'sortOrder', $event)" />
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" [checked]="option.active" (change)="boostCheck(option.id, $event)" /> Activa</label>
+        <button mat-flat-button class="action-button" type="button" (click)="saveBoost(option)">Guardar</button>
+        <button mat-stroked-button class="danger-button" type="button" (click)="deleteBoost(option)">
+          <mat-icon>delete</mat-icon>
+          Eliminar
+        </button>
+      </div>
+    </article>
+  }
+</section>
+
+<section class="data-panel content-card">
+  <div class="section-head">
+    <h2>Opciones de la aplicación</h2>
+    <button mat-stroked-button class="text-button" type="button" (click)="addOption()">
+      <mat-icon>add</mat-icon>
+      Nueva opción
+    </button>
+  </div>
+  @for (option of options(); track option.id) {
+    <article class="item-card">
+      <div class="field-grid">
+        <label class="field">
+          <span>Grupo</span>
+          <input type="text" [value]="option.groupCode" (input)="optionInput(option.id, 'groupCode', $event)" />
+        </label>
+        <label class="field">
+          <span>Valor</span>
+          <input type="text" [value]="option.optionValue" (input)="optionInput(option.id, 'optionValue', $event)" />
+        </label>
+        <label class="field">
+          <span>Etiqueta</span>
+          <input type="text" [value]="option.label" (input)="optionInput(option.id, 'label', $event)" />
+        </label>
+        <label class="field">
+          <span>Orden</span>
+          <input type="number" [value]="option.sortOrder" (input)="optionInput(option.id, 'sortOrder', $event)" />
+        </label>
+        <label class="field">
+          <span>Imagen (URL)</span>
+          <input type="text" [value]="option.imageUrl ?? ''" (input)="optionInput(option.id, 'imageUrl', $event)" />
+        </label>
+        <label class="field">
+          <span>Icono / clase</span>
+          <input type="text" [value]="option.icon ?? ''" (input)="optionInput(option.id, 'icon', $event)" />
+        </label>
+        <label class="field wide">
+          <span>Descripción</span>
+          <input type="text" [value]="option.description ?? ''" (input)="optionInput(option.id, 'description', $event)" />
+        </label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" [checked]="option.active" (change)="optionCheck(option.id, $event)" /> Activa</label>
+        <button mat-flat-button class="action-button" type="button" (click)="saveOption(option)">Guardar</button>
+        <button mat-stroked-button class="danger-button" type="button" (click)="deleteOption(option)">
+          <mat-icon>delete</mat-icon>
+          Eliminar
+        </button>
+      </div>
+    </article>
+  }
+</section>

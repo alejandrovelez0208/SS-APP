@@ -8,5 +8,4 @@ export const environment = {
   apiUrl: '/api/',
   sessionIdleMinutes: 30,
   sessionWarningSeconds: 60,
-  demoProfiles: false,
 };

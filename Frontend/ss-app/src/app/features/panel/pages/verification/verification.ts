@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -7,6 +7,8 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { NotificationService } from '@shared/services/notification/notification.service';
+import { AppOptionsService } from '@core/config/app-options.service';
+import { SiteConfigService } from '@core/config/site-config.service';
 import { ProfileStateService } from '../../data-access/profile-state.service';
 import {
   VerificationApiService,
@@ -38,6 +40,8 @@ export class PanelVerification implements OnInit {
   private readonly api = inject(VerificationApiService);
   private readonly state = inject(ProfileStateService);
   private readonly notification = inject(NotificationService);
+  readonly siteConfig = inject(SiteConfigService);
+  private readonly appOptions = inject(AppOptionsService);
 
   readonly overview = signal<VerificationOverview | null>(null);
   readonly loading = signal(false);
@@ -58,11 +62,12 @@ export class PanelVerification implements OnInit {
   readonly trustAccepted = signal(false);
   readonly appealBusy = signal<number | null>(null);
 
-  readonly documentTypes: Array<{ value: VerificationDocumentType; label: string }> = [
-    { value: 'CEDULA_CIUDADANIA', label: 'Cédula de ciudadanía' },
-    { value: 'CEDULA_EXTRANJERIA', label: 'Cédula de extranjería' },
-    { value: 'PASAPORTE', label: 'Pasaporte' },
-  ];
+  readonly documentTypes = computed<Array<{ value: VerificationDocumentType; label: string }>>(() =>
+    this.appOptions.optionsFor('DOCUMENT_TYPE').map((option) => ({
+      value: option.optionValue as VerificationDocumentType,
+      label: option.label,
+    })),
+  );
 
   readonly profiles = this.state.profiles;
   readonly isAgency = this.state.isAgency;
@@ -212,7 +217,7 @@ export class PanelVerification implements OnInit {
       documentFront: front,
       documentBack: this.documentBack(),
       selfie,
-      consentVersion: 'v1',
+      consentVersion: this.siteConfig.value('verification_consent_version', ''),
     };
 
     this.submitting.set(true);

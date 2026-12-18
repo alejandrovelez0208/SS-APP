@@ -2,7 +2,7 @@
   <div>
     <h1>Boosts and credits</h1>
     <p class="page-description">
-      Highlight a profile for 7 or 30 days. Boosts are paid with credits.
+      Highlight a profile for {{ durationText() }}. Boosts are paid with credits.
     </p>
   </div>
 </header>
@@ -10,7 +10,7 @@
 <section class="balance-card">
   <span class="balance-label">Available credits</span>
   <strong class="balance-value">{{ balance()?.balance ?? 0 }}</strong>
-  <span class="balance-hint">1 credit = 7 days · 3 credits = 30 days</span>
+  <span class="balance-hint">{{ costSummary() }}</span>
 </section>
 
 <section class="data-panel boost-form">
@@ -32,9 +32,13 @@
 
     <mat-form-field appearance="outline" class="form-field">
       <mat-label>Duration</mat-label>
-      <mat-select [value]="days()" (valueChange)="days.set($event)">
-        <mat-option [value]="7">7 days · 1 credit</mat-option>
-        <mat-option [value]="30">30 days · 3 credits</mat-option>
+      <mat-select [value]="days()" (valueChange)="selectDays($event)">
+        <mat-option [value]="null">Select a duration</mat-option>
+        @for (option of boostOptions(); track option.days) {
+          <mat-option [value]="option.days">
+            {{ option.label }} · {{ option.credits }} credits
+          </mat-option>
+        }
       </mat-select>
     </mat-form-field>
   </div>
@@ -43,11 +47,11 @@
     mat-flat-button
     class="btn-primary"
     type="button"
-    [disabled]="busy()"
+    [disabled]="busy() || !days()"
     (click)="buy()"
   >
     <mat-icon>bolt</mat-icon>
-    {{ busy() ? 'Activating…' : 'Activate boost · ' + costFor(days()) + ' credits' }}
+    {{ busy() ? 'Activating…' : 'Activate boost · ' + activeCost() + ' credits' }}
   </button>
 </section>
 
@@ -61,7 +65,7 @@
         <div>
           <strong>{{ boost.profileName ?? 'Profile' }}</strong>
           <span class="boost-meta">
-            {{ boost.startsAt | date: 'short' }} → {{ boost.endsAt | date: 'short' }}
+            {{ boost.startsAt | date: 'short' }} – {{ boost.endsAt | date: 'short' }}
           </span>
         </div>
         <span class="boost-status" [class.active]="boost.active">
@@ -79,10 +83,9 @@
 
 <section class="data-panel info-panel">
   <h2>Buy credits</h2>
-  <p class="balance-hint">
-    Transfer to Nequi or Bancolombia and attach the receipt. An admin approves it and
-    credits your balance.
-  </p>
+  @if (siteConfig.value('payment_instructions')) {
+    <p class="balance-hint">{{ siteConfig.value('payment_instructions') }}</p>
+  }
 
   <mat-form-field appearance="outline" class="form-field">
     <mat-label>Credit pack</mat-label>
@@ -124,13 +127,16 @@
   }
 </section>
 
-<section class="data-panel info-panel">
-  <h2>Pro guarantee</h2>
-  <p class="balance-hint">
-    If a Pro profile receives fewer than 10 contact clicks in 30 days, 3 credits are
-    returned automatically.
-  </p>
-</section>
+@if (siteConfig.bool('guarantee_enabled')) {
+  <section class="data-panel info-panel">
+    <h2>Pro guarantee</h2>
+    <p class="balance-hint">
+      If a Pro profile receives fewer than {{ siteConfig.value('guarantee_min_contacts') }} contact clicks
+      in {{ siteConfig.value('guarantee_period_days') }} days, {{ siteConfig.value('guarantee_credits') }}
+      credits are returned automatically.
+    </p>
+  </section>
+}
 
 <section class="data-panel info-panel">
   <h2>Plans</h2>

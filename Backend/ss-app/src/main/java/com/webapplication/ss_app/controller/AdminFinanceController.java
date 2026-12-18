@@ -1,7 +1,10 @@
 package com.webapplication.ss_app.controller;
 
+import java.util.List;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,10 +35,15 @@ public class AdminFinanceController {
 
 	private final CreditService creditService;
 
+	@GetMapping("/plans")
+	public ResponseEntity<List<PublicPlanDto>> listPlans() {
+		return ResponseEntity.ok(planCatalogService.listAll());
+	}
+
 	@PatchMapping("/plans/{code}")
 	public ResponseEntity<PublicPlanDto> updatePlan(@PathVariable String code,
 			@RequestBody AdminPlanUpdateRequest request) {
-		return ResponseEntity.ok(planCatalogService.update(code, request.getPriceCop(), request.getActive()));
+		return ResponseEntity.ok(planCatalogService.update(code, request));
 	}
 
 	@PostMapping("/credits/grant")

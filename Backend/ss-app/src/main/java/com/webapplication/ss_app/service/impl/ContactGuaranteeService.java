@@ -52,6 +52,8 @@ public class ContactGuaranteeService {
 
 	private final ModerationAuditService moderationAuditService;
 
+	private final SiteConfigService siteConfigService;
+
 	@Value("${app.guarantee.enabled:true}")
 	private boolean enabled;
 
@@ -67,9 +69,12 @@ public class ContactGuaranteeService {
 	@Scheduled(cron = "0 30 5 * * *")
 	@Transactional
 	public void evaluate() {
-		if (!enabled) {
+		if (!siteConfigService.boolValue("guarantee_enabled", enabled)) {
 			return;
 		}
+		long minContactsValue = siteConfigService.longValue("guarantee_min_contacts", minContacts);
+		long periodDaysValue = siteConfigService.longValue("guarantee_period_days", periodDays);
+		int refundCreditsValue = siteConfigService.intValue("guarantee_credits", refundCredits);
 
 		Instant now = Instant.now();
 		List<AccountSubscription> subscriptions = subscriptionRepository
@@ -79,11 +84,11 @@ public class ContactGuaranteeService {
 			if (subscription.getEndsAt() != null && subscription.getEndsAt().isBefore(now)) {
 				continue;
 			}
-			Instant periodStart = latestCompletedPeriodStart(subscription.getStartsAt(), now);
+			Instant periodStart = latestCompletedPeriodStart(subscription.getStartsAt(), now, periodDaysValue);
 			if (periodStart == null) {
 				continue;
 			}
-			Instant periodEnd = periodStart.plus(periodDays, ChronoUnit.DAYS);
+			Instant periodEnd = periodStart.plus(periodDaysValue, ChronoUnit.DAYS);
 			LocalDate startDate = periodStart.atZone(ZoneOffset.UTC).toLocalDate();
 			LocalDate endDate = periodEnd.atZone(ZoneOffset.UTC).toLocalDate();
 			Long accountId = subscription.getAccount().getIdAccount();
@@ -95,11 +100,11 @@ public class ContactGuaranteeService {
 
 				long contacts = contactEventRepository.countByProfileIdAndEventTypeAndOccurredAtBetween(
 						profile.getId(), CONTACT_CLICK, periodStart, periodEnd);
-				if (contacts >= minContacts) {
+				if (contacts >= minContactsValue) {
 					continue;
 				}
 
-				creditService.credit(accountId, refundCredits, "GUARANTEE", "profile:" + profile.getId());
+				creditService.credit(accountId, refundCreditsValue, "GUARANTEE", "profile:" + profile.getId());
 
 				GuaranteeRefund refund = new GuaranteeRefund();
 				refund.setProfileId(profile.getId());
@@ -107,27 +112,27 @@ public class ContactGuaranteeService {
 				refund.setPeriodStart(startDate);
 				refund.setPeriodEnd(endDate);
 				refund.setContacts((int) contacts);
-				refund.setCredits(refundCredits);
+				refund.setCredits(refundCreditsValue);
 				refundRepository.save(refund);
 
 				moderationAuditService.record("system", "GUARANTEE_REFUND", "PROFILE",
-						String.valueOf(profile.getId()), contacts + " contacts, " + refundCredits + " credits");
+						String.valueOf(profile.getId()), contacts + " contacts, " + refundCreditsValue + " credits");
 
 				log.info("Guarantee refund for profile {}: {} contacts, {} credits", profile.getId(),
-						contacts, refundCredits);
+						contacts, refundCreditsValue);
 			}
 		}
 	}
 
-	private Instant latestCompletedPeriodStart(Instant start, Instant now) {
+	private Instant latestCompletedPeriodStart(Instant start, Instant now, long periodDaysValue) {
 		if (start == null) {
 			return null;
 		}
 		long days = ChronoUnit.DAYS.between(start, now);
-		long completed = days / periodDays;
+		long completed = days / periodDaysValue;
 		if (completed < 1) {
 			return null;
 		}
-		return start.plus((completed - 1) * periodDays, ChronoUnit.DAYS);
+		return start.plus((completed - 1) * periodDaysValue, ChronoUnit.DAYS);
 	}
 }

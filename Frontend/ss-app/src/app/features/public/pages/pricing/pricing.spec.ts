@@ -13,7 +13,11 @@ const plans: PublicPlan[] = [
     includedBoosts: 0,
     maxPhotos: 3,
     analytics: false,
-    features: '3 anuncios activos, 3 fotos, edad verificada, sin analítica ni boosts incluidos',
+    features: 'edad verificada, sin análisis ni boosts incluidos',
+    benefits: ['edad verificada', 'sin análisis ni boosts incluidos'],
+    featured: false,
+    ctaLabel: 'Empezar gratis',
+    ctaRoute: '/signup',
   },
   {
     code: 'PRO',
@@ -23,7 +27,11 @@ const plans: PublicPlan[] = [
     includedBoosts: 2,
     maxPhotos: 12,
     analytics: true,
-    features: '3 anuncios activos, 12 fotos, analítica, 2 boosts/mes, sello de identidad',
+    features: 'sello de identidad',
+    benefits: ['sello de identidad'],
+    featured: true,
+    ctaLabel: 'Elegir plan',
+    ctaRoute: '/panel/anuncios',
   },
 ];
 
@@ -55,11 +63,10 @@ describe('Pricing', () => {
     expect(text).toContain('Gratis');
   });
 
-  it('evita duplicar en la lista los limites ya mostrados', () => {
-    expect(component.featureList(plans[0])).toEqual([
-      'edad verificada',
-      'sin analítica ni boosts incluidos',
-    ]);
-    expect(component.featureList(plans[1])).toEqual(['sello de identidad']);
+  it('muestra los beneficios y CTA devueltos por el backend', () => {
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('sello de identidad');
+    expect(text).toContain('Empezar gratis');
+    expect(component.plans()[1].featured).toBe(true);
   });
 });

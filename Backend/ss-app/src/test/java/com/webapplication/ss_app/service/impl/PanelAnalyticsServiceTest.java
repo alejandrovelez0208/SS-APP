@@ -3,6 +3,7 @@ package com.webapplication.ss_app.service.impl;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -42,6 +43,8 @@ class PanelAnalyticsServiceTest {
 	private AdRepository adRepository;
 	@Mock
 	private ProfileContactEventRepository contactEventRepository;
+	@Mock
+	private SiteConfigService siteConfigService;
 
 	@InjectMocks
 	private PanelAnalyticsService service;
@@ -50,6 +53,8 @@ class PanelAnalyticsServiceTest {
 	void calculatesZonePositionAndAnonymousBenchmark() {
 		ReflectionTestUtils.setField(service, "periodDays", 30L);
 		ReflectionTestUtils.setField(service, "minComparableProfiles", 2);
+		when(siteConfigService.intValue(eq("analytics_period_days"), anyInt())).thenReturn(30);
+		when(siteConfigService.intValue(eq("benchmark_min_profiles"), anyInt())).thenAnswer(invocation -> invocation.getArgument(1));
 
 		Account account = new Account();
 		account.setIdAccount(10L);
