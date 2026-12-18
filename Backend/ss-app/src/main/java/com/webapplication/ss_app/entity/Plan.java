@@ -50,6 +50,15 @@ public class Plan {
 	@Column(length = 500)
 	private String features;
 
+	@Column(nullable = false)
+	private boolean featured = false;
+
+	@Column(name = "cta_label", length = 80)
+	private String ctaLabel;
+
+	@Column(name = "cta_route", length = 120)
+	private String ctaRoute;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 

@@ -111,7 +111,7 @@
       <mat-form-field appearance="outline" class="form-field">
         <mat-label>Tipo de documento</mat-label>
         <mat-select [value]="documentType()" (valueChange)="documentType.set($event)">
-          @for (option of documentTypes; track option.value) {
+          @for (option of documentTypes(); track option.value) {
             <mat-option [value]="option.value">{{ option.label }}</mat-option>
           }
         </mat-select>
@@ -175,7 +175,7 @@
   <section class="data-panel verification-card">
     <h2 class="section-title">Verificación rápida de edad</h2>
     <p class="field-hint">
-      Solo selfie. Una edad estimada mayor a 23 pasa; entre 18 y 22 se escala a documento.
+      Solo selfie. Una edad estimada mayor a {{ siteConfig.value('verification_age_pass_min') }} pasa; el resto se escala a documento.
     </p>
 
     <label class="file-field">

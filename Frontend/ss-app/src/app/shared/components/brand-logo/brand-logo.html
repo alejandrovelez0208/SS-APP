@@ -1,7 +1,9 @@
-<img src="/logo.png" alt="SweetScort" />
+@if (logoUrl()) {
+  <img [src]="logoUrl()" [alt]="brandName()" />
+}
 
 <div class="logo-title">
-  <span class="logo-text">WEETSCORT</span>
+  <span class="logo-text">{{ logoText() }}</span>
 
   <div class="divider">
     <div class="line"></div>

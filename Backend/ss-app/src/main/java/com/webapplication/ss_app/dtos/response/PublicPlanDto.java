@@ -1,6 +1,7 @@
 package com.webapplication.ss_app.dtos.response;
 
 import java.io.Serializable;
+import java.util.List;
 
 import lombok.Builder;
 import lombok.Data;
@@ -19,4 +20,9 @@ public class PublicPlanDto implements Serializable {
 	private int maxPhotos;
 	private boolean analytics;
 	private String features;
+	private List<String> benefits;
+	private boolean featured;
+	private String ctaLabel;
+	private String ctaRoute;
+	private boolean active;
 }

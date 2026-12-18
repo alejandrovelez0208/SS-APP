@@ -40,21 +40,4 @@ export class Pricing implements OnInit {
       },
     });
   }
-
-  featureList(plan: PublicPlan): string[] {
-    if (!plan.features) {
-      return [];
-    }
-    return plan.features
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean)
-      .filter(
-        (item) =>
-          !/^\d+\s+anuncios activos$/i.test(item) &&
-          !/^\d+\s+fotos$/i.test(item) &&
-          !/^\d+\s+boosts\/mes$/i.test(item) &&
-          !/^anal[ií]tica$/i.test(item),
-      );
-  }
 }

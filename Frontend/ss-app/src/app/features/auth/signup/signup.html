@@ -7,7 +7,7 @@
         <h1>Profile Type</h1>
 
         <div class="options">
-          @for (option of profileOptions; track option.value) {
+          @for (option of profileOptions(); track option.value) {
             <mat-card
               class="profile-card"
               [class]="option.class"
@@ -35,7 +35,7 @@
 
         <app-step-actions [showBack]="false" [nextDisabled]="!selectedType" (next)="continue()" />
       }
-      @if (selectedType === 'member' && memberSignupEnabled && currentStep > 0) {
+      @if (selectedType === 'member' && currentStep > 0) {
         <app-member-step [memberform]="memberForm" (backToProfileType)="back()" />
       } @else if (
         (selectedType === 'independent' || selectedType === 'agency') &&

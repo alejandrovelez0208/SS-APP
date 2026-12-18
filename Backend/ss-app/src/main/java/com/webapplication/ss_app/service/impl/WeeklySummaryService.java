@@ -36,6 +36,8 @@ public class WeeklySummaryService {
 
 	private final EmailOutboxService emailOutboxService;
 
+	private final SiteConfigService siteConfigService;
+
 	@Value("${app.public.url:http://localhost:4200}")
 	private String publicUrl;
 
@@ -45,7 +47,7 @@ public class WeeklySummaryService {
 	@Value("${app.whatsapp.api-token:}")
 	private String whatsappApiToken;
 
-	@Value("${app.whatsapp.weekly-template:Resumen semanal SweetScort: {views} vistas y {clicks} clics en tus anuncios. Baja: {unsubscribe}}")
+	@Value("${app.whatsapp.weekly-template:}")
 	private String whatsappWeeklyTemplate;
 
 	@Transactional
@@ -120,11 +122,12 @@ public class WeeklySummaryService {
 			String base = publicUrl == null ? "" : publicUrl.replaceAll("/+$", "");
 			String unsubscribe = base + "/api/public/weekly/unsubscribe?token="
 					+ account.getWeeklyUnsubscribeToken();
-			String body = "Hola,\n\nResumen semanal de tus anuncios en SweetScort:\n"
+			String brand = siteConfigService.valueOr("brand_name", "");
+			String body = "Hola,\n\nResumen semanal de tus anuncios en " + brand + ":\n"
 					+ "- Vistas: " + views + "\n"
 					+ "- Clics de contacto: " + clicks + "\n\n"
 					+ "Para dejar de recibir este correo: " + unsubscribe + "\n";
-			emailOutboxService.enqueue(owner.getEmail(), "SweetScort - Resumen semanal", body);
+			emailOutboxService.enqueue(owner.getEmail(), brand + " - Resumen semanal", body);
 
 			if (account.isWeeklySummaryWhatsappOptIn()) {
 				String phone = profiles.stream()
@@ -135,7 +138,7 @@ public class WeeklySummaryService {
 						.findFirst()
 						.orElse(null);
 				if (phone != null) {
-					String message = whatsappWeeklyTemplate
+					String message = siteConfigService.valueOr("whatsapp_weekly_template", whatsappWeeklyTemplate)
 							.replace("{views}", String.valueOf(views))
 							.replace("{clicks}", String.valueOf(clicks))
 							.replace("{unsubscribe}", unsubscribe);

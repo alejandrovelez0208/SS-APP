@@ -2,11 +2,15 @@ package com.webapplication.ss_app.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -52,9 +56,17 @@ class PublicAdServiceTest {
 	private ProfileReportRepository profileReportRepository;
 	@Mock
 	private ProfileVideoRepository profileVideoRepository;
+	@Mock
+	private SiteConfigService siteConfigService;
 
 	@InjectMocks
 	private PublicAdService service;
+
+	@BeforeEach
+	void setUpSiteConfig() {
+		when(siteConfigService.valueOr(anyString(), any())).thenAnswer(invocation -> invocation.getArgument(1));
+		when(siteConfigService.longValue(anyString(), anyLong())).thenAnswer(invocation -> invocation.getArgument(1));
+	}
 
 	@Test
 	void oldSlugResolvesTheCanonicalAdThroughHistory() {
@@ -87,6 +99,24 @@ class PublicAdServiceTest {
 		when(adRepository.findBySlugWithDetails("aviso-nuevo")).thenReturn(Optional.of(ad));
 
 		assertThrows(ResourceNotFoundException.class, () -> service.getBySlug("aviso-nuevo"));
+	}
+
+	@Test
+	void activeAdWithoutZoneOrApprovedCoverIsNotFoundPublicly() {
+		Ad noZone = activeAd();
+		noZone.setZoneSlug(null);
+		when(adRepository.findBySlugWithDetails("aviso-nuevo")).thenReturn(Optional.of(noZone));
+		assertThrows(ResourceNotFoundException.class, () -> service.getBySlug("aviso-nuevo"));
+
+		Ad noCover = activeAd();
+		noCover.setCoverPhoto(null);
+		when(adRepository.findByIdWithDetails(5L)).thenReturn(Optional.of(noCover));
+		assertThrows(ResourceNotFoundException.class, () -> service.getById(5L));
+
+		Ad pendingCover = activeAd();
+		pendingCover.getCoverPhoto().setModerationStatus(com.webapplication.ss_app.dtos.enums.ModerationStatus.PENDING);
+		when(adRepository.findByIdWithDetails(5L)).thenReturn(Optional.of(pendingCover));
+		assertThrows(ResourceNotFoundException.class, () -> service.getById(5L));
 	}
 
 	@Test
@@ -126,6 +156,10 @@ class PublicAdServiceTest {
 		ad.setCity("Medellin");
 		ad.setZoneSlug("el-poblado");
 		ad.setCurrency("COP");
+		com.webapplication.ss_app.entity.ProfilePhoto cover = new com.webapplication.ss_app.entity.ProfilePhoto();
+		cover.setId(1L);
+		cover.setModerationStatus(com.webapplication.ss_app.dtos.enums.ModerationStatus.APPROVED);
+		ad.setCoverPhoto(cover);
 		return ad;
 	}
 }

@@ -1,6 +1,6 @@
 <div class="discover-page">
   <header class="discover-header">
-    <a class="brand" routerLink="/" aria-label="SweetScort home">
+    <a class="brand" routerLink="/" [attr.aria-label]="siteConfig.value('brand_name') + ' home'">
       <app-brand-logo />
     </a>
 
@@ -33,8 +33,8 @@
           [routerLink]="['/', zone.citySlug, zone.slug]"
         >
           {{ zone.name }}
-          @if (zone.profileCount < 5) {
-            <span class="zone-chip-tag">Nuevo</span>
+          @if (zone.profileCount < siteConfig.number('catalog_new_threshold', 0)) {
+            <span class="zone-chip-tag">{{ siteConfig.value('zone_new_label') }}</span>
           }
         </a>
       }
@@ -45,35 +45,30 @@
 
     @if (zoneInfo(); as zone) {
       <section class="discover-hero zone-hero">
-        <span class="eyebrow">Zona verificada</span>
-        <h1>Acompañantes verificadas en {{ zone.name }}</h1>
+        <span class="eyebrow">{{ siteConfig.value('zone_eyebrow') }}</span>
+        <h1>{{ zoneTitle(zone.name) }}</h1>
         <p>{{ zone.introText || zone.seoDescription }}</p>
 
         <div class="hero-stats" aria-label="Resumen de la zona">
           <span><strong>{{ total() }}</strong> perfiles</span>
-          <span><mat-icon>verified</mat-icon> Solo verificados</span>
+          <span><mat-icon>verified</mat-icon> {{ siteConfig.value('zone_verified_badge') }}</span>
           <span><mat-icon>location_on</mat-icon> {{ zone.city }}</span>
         </div>
       </section>
 
-      @if (total() < 5) {
-        <p class="zone-notice">
-          Estamos incorporando perfiles verificados en esta zona. Vuelve pronto.
-        </p>
+      @if (total() < siteConfig.number('catalog_new_threshold', 0)) {
+        <p class="zone-notice">{{ siteConfig.value('zone_notice') }}</p>
       }
     } @else {
       <section class="discover-hero">
-        <span class="eyebrow">Verified directory</span>
-        <h1>Discover profiles near you</h1>
-        <p>
-          Explore independent and agency profiles. Filter by city, service and modality
-          to find exactly what you are looking for.
-        </p>
+        <span class="eyebrow">{{ siteConfig.value('directory_eyebrow') }}</span>
+        <h1>{{ siteConfig.value('directory_title') }}</h1>
+        <p>{{ siteConfig.value('directory_description') }}</p>
 
         <div class="hero-stats" aria-label="Directory summary">
           <span><strong>{{ total() }}</strong> profiles</span>
-          <span><mat-icon>verified</mat-icon> Verified only</span>
-          <span><mat-icon>bolt</mat-icon> Updated daily</span>
+          <span><mat-icon>verified</mat-icon> {{ siteConfig.value('directory_verified_badge') }}</span>
+          <span><mat-icon>bolt</mat-icon> {{ siteConfig.value('directory_updated_badge') }}</span>
         </div>
       </section>
     }
@@ -84,7 +79,7 @@
         <input
           matInput
           aria-label="Filter by city"
-          placeholder="Medellín"
+          [placeholder]="siteConfig.value('default_city_hint')"
           [value]="city()"
           (input)="updateCity($event)"
         />
@@ -98,7 +93,7 @@
           [value]="gender()"
           (valueChange)="updateGender($event)"
         >
-          @for (option of genderOptions; track option.label) {
+          @for (option of genderOptions(); track option.label) {
             <mat-option [value]="option.value">{{ option.label }}</mat-option>
           }
         </mat-select>
@@ -177,8 +172,7 @@
           <article class="profile-card">
             <a
               class="card-main"
-              [routerLink]="profile.demo ? null : ['/profiles', profile.id]"
-              [attr.aria-disabled]="profile.demo ? 'true' : null"
+              [routerLink]="['/profiles', profile.id]"
               [attr.aria-label]="'Ver anuncio de ' + profile.profileName"
             >
               <div class="card-media">

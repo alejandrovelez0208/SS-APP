@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import { DialogService } from '@shared/services/dialog/dialog.service';
+import { SiteConfigService } from '@core/config/site-config.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { resolveApiUrl } from '@shared/utils/api-url';
 import { Zone, ZoneApiService } from '@shared/services/zones/zone-api.service';
@@ -27,30 +28,6 @@ export interface DescriptionTemplate {
   description: string;
 }
 
-const DESCRIPTION_TEMPLATES: DescriptionTemplate[] = [
-  {
-    id: 'personalized',
-    title: 'Atención personalizada',
-    summary: 'Atención personalizada y discreción en un ambiente cómodo.',
-    description:
-      'Comparto momentos con personas que buscan una experiencia agradable y sin prisas. Escríbeme para coordinar horario, lugar y detalles.',
-  },
-  {
-    id: 'events',
-    title: 'Cenas y eventos',
-    summary: 'Acompañamiento para cenas, eventos y planes especiales.',
-    description:
-      'Te acompaño a cenas, eventos o planes fuera de casa con buena conversación y presencia. Cuéntame qué necesitas y lo organizamos.',
-  },
-  {
-    id: 'appointments',
-    title: 'Visitas con cita previa',
-    summary: 'Disponible para visitas y encuentros con cita previa.',
-    description:
-      'Atiendo con cita previa en mi zona. Revisa mis servicios y modalidades, y escríbeme para confirmar disponibilidad y tarifa.',
-  },
-];
-
 @Component({
   selector: 'app-panel-ad-editor',
   imports: [MatButtonModule, MatIconModule, RouterLink],
@@ -66,6 +43,7 @@ export class PanelAdEditor implements OnInit {
   private readonly catalogOptions = inject(CatalogOptionService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(DialogService);
+  private readonly siteConfig = inject(SiteConfigService);
 
   readonly stepLabels = STEP_LABELS;
   readonly profiles = this.state.profiles;
@@ -73,7 +51,8 @@ export class PanelAdEditor implements OnInit {
   readonly zones = signal<Zone[]>([]);
   readonly services = this.catalogOptions.services;
   readonly modalities = this.catalogOptions.modalities;
-  readonly descriptionTemplates = DESCRIPTION_TEMPLATES;
+  readonly descriptionTemplates = signal<DescriptionTemplate[]>([]);
+  readonly titlePlaceholder = computed(() => this.siteConfig.value('ad_editor_placeholder', ''));
 
   readonly adId = signal<string | null>(null);
   readonly adStatus = signal('DRAFT');
@@ -98,8 +77,8 @@ export class PanelAdEditor implements OnInit {
   readonly description = signal('');
   readonly priceFrom = signal('');
   readonly availableAllDay = signal(true);
-  readonly scheduleFrom = signal('09:00');
-  readonly scheduleTo = signal('21:00');
+  readonly scheduleFrom = signal(this.siteConfig.value('default_schedule_from', ''));
+  readonly scheduleTo = signal(this.siteConfig.value('default_schedule_to', ''));
   readonly photoIds = signal<number[]>([]);
   readonly coverPhotoId = signal<number | null>(null);
   readonly serviceIds = signal<number[]>([]);
@@ -109,7 +88,7 @@ export class PanelAdEditor implements OnInit {
   readonly hairColor = signal('');
   readonly heightCm = signal<number | null>(null);
   readonly weightKg = signal<number | null>(null);
-  readonly orientation = signal('HETEROSEXUAL');
+  readonly orientation = signal(this.siteConfig.value('default_orientation', ''));
   readonly bustCm = signal<number | null>(null);
   readonly waistCm = signal<number | null>(null);
   readonly hipsCm = signal<number | null>(null);
@@ -254,7 +233,7 @@ export class PanelAdEditor implements OnInit {
         if (this.weightKg() === null) {
           this.weightKg.set(profile.weightKg || null);
         }
-        this.orientation.set(profile.orientation || 'HETEROSEXUAL');
+        this.orientation.set(profile.orientation || this.siteConfig.value('default_orientation', ''));
         if (this.bustCm() === null) {
           this.bustCm.set(profile.bustCm);
         }
@@ -315,6 +294,18 @@ export class PanelAdEditor implements OnInit {
 
   ngOnInit(): void {
     this.catalogOptions.load();
+    this.api.adTemplates().subscribe({
+      next: (templates) =>
+        this.descriptionTemplates.set(
+          templates.map((template) => ({
+            id: String(template.id),
+            title: template.title,
+            summary: template.summary,
+            description: template.description,
+          })),
+        ),
+      error: () => this.descriptionTemplates.set([]),
+    });
     this.zoneApi.getZones().subscribe({
       next: (zones) => this.zones.set(zones),
       error: () => this.zones.set([]),
@@ -577,7 +568,7 @@ export class PanelAdEditor implements OnInit {
       summary: this.summary().trim(),
       description: this.description().trim(),
       priceFrom: priceText ? Number(priceText) : null,
-      currency: 'COP',
+      currency: this.siteConfig.value('default_currency', ''),
       availableAllDay: this.availableAllDay(),
       scheduleFrom: this.scheduleFrom() || null,
       scheduleTo: this.scheduleTo() || null,
@@ -833,8 +824,12 @@ export class PanelAdEditor implements OnInit {
     this.description.set(ad.description ?? '');
     this.priceFrom.set(ad.priceFrom != null ? String(ad.priceFrom) : '');
     this.availableAllDay.set(ad.availableAllDay);
-    this.scheduleFrom.set(ad.scheduleFrom ? ad.scheduleFrom.slice(0, 5) : '09:00');
-    this.scheduleTo.set(ad.scheduleTo ? ad.scheduleTo.slice(0, 5) : '21:00');
+    this.scheduleFrom.set(
+      ad.scheduleFrom ? ad.scheduleFrom.slice(0, 5) : this.siteConfig.value('default_schedule_from', ''),
+    );
+    this.scheduleTo.set(
+      ad.scheduleTo ? ad.scheduleTo.slice(0, 5) : this.siteConfig.value('default_schedule_to', ''),
+    );
     this.photoIds.set(ad.photoIds ?? []);
     this.coverPhotoId.set(ad.coverPhotoId ?? null);
     this.serviceIds.set(ad.serviceIds ?? []);
@@ -842,7 +837,7 @@ export class PanelAdEditor implements OnInit {
     this.hairColor.set(ad.hairColor ?? '');
     this.heightCm.set(ad.heightCm ?? null);
     this.weightKg.set(ad.weightKg ?? null);
-    this.orientation.set(ad.orientation ?? 'HETEROSEXUAL');
+    this.orientation.set(ad.orientation ?? this.siteConfig.value('default_orientation', ''));
     this.bustCm.set(ad.bustCm ?? null);
     this.waistCm.set(ad.waistCm ?? null);
     this.hipsCm.set(ad.hipsCm ?? null);

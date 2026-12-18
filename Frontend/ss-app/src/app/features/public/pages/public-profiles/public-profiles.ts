@@ -20,12 +20,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
+import { SiteConfigService } from '@core/config/site-config.service';
+import { AppOptionsService } from '@core/config/app-options.service';
 import { CatalogType } from '@shared/models/catalog.model';
 import { CatalogApiService } from '@shared/services/catalogs/catalog-api.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
-import { environment } from 'environments/environment';
 import { debounceTime, Subject } from 'rxjs';
-import { DEMO_PROFILES } from '../../data-access/demo-profiles';
 import { FavoritesService } from '../../data-access/favorites.service';
 import { PublicProfileApiService } from '../../data-access/public-profile-api.service';
 import { Zone, ZoneApiService } from '@shared/services/zones/zone-api.service';
@@ -52,6 +52,8 @@ import {
 })
 export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   private readonly api = inject(PublicProfileApiService);
+  readonly siteConfig = inject(SiteConfigService);
+  private readonly appOptions = inject(AppOptionsService);
   private readonly catalogApi = inject(CatalogApiService);
   private readonly favoritesService = inject(FavoritesService);
   private readonly notification = inject(NotificationService);
@@ -99,13 +101,12 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   readonly failedImages = signal<Set<string>>(new Set());
   readonly favorites = this.favoritesService.favorites;
 
-  readonly genderOptions: Array<{ value: PublicProfileGender | null; label: string }> = [
+  readonly genderOptions = computed<Array<{ value: PublicProfileGender | null; label: string }>>(() => [
     { value: null, label: 'All genders' },
-    { value: 'FEMALE', label: 'Female' },
-    { value: 'MALE', label: 'Male' },
-    { value: 'NON_BINARY', label: 'Non-binary' },
-    { value: 'OTHER', label: 'Other' },
-  ];
+    ...this.appOptions
+      .optionsFor('GENDER')
+      .map((option) => ({ value: option.optionValue as PublicProfileGender, label: option.label })),
+  ]);
 
   constructor() {
     this.filtersInput$
@@ -114,11 +115,12 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.title.setTitle('Discover profiles | SweetScort');
+    const brand = this.siteConfig.value('brand_name', '');
+    const directoryTitle = this.siteConfig.value('directory_title', '');
+    this.title.setTitle(directoryTitle ? `${directoryTitle} | ${brand}` : brand);
     this.meta.updateTag({
       name: 'description',
-      content:
-        'Explore verified independent and agency profiles. Filter by city, service and modality.',
+      content: this.siteConfig.value('directory_description', ''),
     });
     this.loadCatalogOptions();
     this.loadZones();
@@ -235,6 +237,10 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     return this.failedImages().has(id);
   }
 
+  zoneTitle(name: string): string {
+    return this.siteConfig.value('zone_title_template', '').replace('{zone}', name);
+  }
+
   initial(name: string): string {
     return name.charAt(0).toUpperCase();
   }
@@ -272,7 +278,10 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     if (zone) {
       this.meta.updateTag({
         name: 'robots',
-        content: zone.profileCount >= 5 ? 'index,follow' : 'noindex,follow',
+        content:
+        zone.profileCount >= this.siteConfig.number('catalog_index_threshold', 0)
+          ? 'index,follow'
+          : 'noindex,follow',
       });
       return;
     }
@@ -330,7 +339,10 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     });
     this.meta.updateTag({
       name: 'robots',
-      content: zone.profileCount >= 5 ? 'index,follow' : 'noindex,follow',
+      content:
+        zone.profileCount >= this.siteConfig.number('catalog_index_threshold', 0)
+          ? 'index,follow'
+          : 'noindex,follow',
     });
   }
 
@@ -380,24 +392,12 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
           if (currentRequest !== this.requestId) {
             return;
           }
-
-          const noFilters =
-            !this.search().trim() &&
-            !this.city().trim() &&
-            !this.zone() &&
-            this.gender() === null &&
-            this.serviceId() === null &&
-            this.modalityId() === null &&
-            !this.availableNow();
-          const demo =
-            environment.demoProfiles && reset && noFilters ? DEMO_PROFILES : [];
-
           const merged = reset
-            ? [...page.content, ...demo]
+            ? [...page.content]
             : this.mergeUnique(this.profiles(), page.content);
 
           this.profiles.set(merged);
-          this.total.set(page.totalElements + demo.length);
+          this.total.set(page.totalElements);
           this.hasMore.set(this.page + 1 < page.totalPages);
           this.loading.set(false);
           this.loadingMore.set(false);

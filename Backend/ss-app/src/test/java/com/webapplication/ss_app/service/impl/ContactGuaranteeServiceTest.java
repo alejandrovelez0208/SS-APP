@@ -2,6 +2,8 @@ package com.webapplication.ss_app.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -53,6 +55,9 @@ class ContactGuaranteeServiceTest {
 	@Mock
 	private ModerationAuditService moderationAuditService;
 
+	@Mock
+	private SiteConfigService siteConfigService;
+
 	private ContactGuaranteeService service;
 
 	private AccountSubscription subscription;
@@ -61,7 +66,11 @@ class ContactGuaranteeServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new ContactGuaranteeService(subscriptionRepository, profileRepository, contactEventRepository,
-				refundRepository, creditService, moderationAuditService);
+				refundRepository, creditService, moderationAuditService, siteConfigService);
+		when(siteConfigService.boolValue(eq("guarantee_enabled"), anyBoolean())).thenReturn(true);
+		when(siteConfigService.longValue(eq("guarantee_min_contacts"), anyLong())).thenReturn(10L);
+		when(siteConfigService.longValue(eq("guarantee_period_days"), anyLong())).thenReturn(30L);
+		when(siteConfigService.intValue(eq("guarantee_credits"), anyInt())).thenReturn(3);
 		ReflectionTestUtils.setField(service, "enabled", true);
 		ReflectionTestUtils.setField(service, "minContacts", 10L);
 		ReflectionTestUtils.setField(service, "periodDays", 30L);

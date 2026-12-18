@@ -1,9 +1,10 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
+import { SiteConfigService } from '@core/config/site-config.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { ProfileStateService } from '../../data-access/profile-state.service';
 import {
@@ -35,6 +36,7 @@ export class PanelBoosts implements OnInit {
   private readonly api = inject(FinanceApiService);
   private readonly state = inject(ProfileStateService);
   private readonly notification = inject(NotificationService);
+  readonly siteConfig = inject(SiteConfigService);
 
   readonly balance = signal<CreditSummary | null>(null);
   readonly packs = signal<CreditPack[]>([]);
@@ -46,10 +48,25 @@ export class PanelBoosts implements OnInit {
   readonly busy = signal(false);
 
   readonly selectedProfileId = signal('');
-  readonly days = signal(7);
+  readonly days = signal<number | null>(null);
   readonly selectedPackId = signal('');
   readonly proofFile = signal<File | null>(null);
   readonly ordering = signal(false);
+
+  readonly boostOptions = computed(() => this.siteConfig.boostOptions());
+  readonly durationText = computed(() =>
+    this.boostOptions()
+      .map((option) => option.label || `${option.days} days`)
+      .join(' / '),
+  );
+  readonly costSummary = computed(() =>
+    this.boostOptions()
+      .map((option) => `${option.credits} credits = ${option.label || `${option.days} days`}`)
+      .join(' · '),
+  );
+  readonly activeCost = computed(
+    () => this.boostOptions().find((option) => option.days === this.days())?.credits ?? 0,
+  );
 
   ngOnInit(): void {
     void this.state.load();
@@ -91,15 +108,20 @@ export class PanelBoosts implements OnInit {
     this.selectedProfileId.set(value);
   }
 
+  selectDays(value: number | null): void {
+    this.days.set(value);
+  }
+
   buy(): void {
     const profileId = this.selectedProfileId() ? Number(this.selectedProfileId()) : null;
-    if (!profileId || this.busy()) {
-      this.notification.error('Select a profile first.');
+    const days = this.days();
+    if (!profileId || !days || this.busy()) {
+      this.notification.error('Select a profile and duration first.');
       return;
     }
 
     this.busy.set(true);
-    this.api.purchase(profileId, this.days()).subscribe({
+    this.api.purchase(profileId, days).subscribe({
       next: () => {
         this.busy.set(false);
         this.notification.success('Boost activated.');
@@ -114,10 +136,6 @@ export class PanelBoosts implements OnInit {
         this.notification.error(message);
       },
     });
-  }
-
-  costFor(days: number): number {
-    return days === 30 ? 3 : 1;
   }
 
   selectPack(value: string): void {

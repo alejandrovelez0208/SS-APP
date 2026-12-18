@@ -21,12 +21,14 @@ import com.webapplication.ss_app.dtos.response.BoostDto;
 import com.webapplication.ss_app.entity.Account;
 import com.webapplication.ss_app.entity.AccountCredit;
 import com.webapplication.ss_app.entity.Ad;
+import com.webapplication.ss_app.entity.BoostOption;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.ProfileBoost;
 import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.repositories.interfaz.AccountCreditRepository;
 import com.webapplication.ss_app.repositories.interfaz.AdRepository;
+import com.webapplication.ss_app.repositories.interfaz.BoostOptionRepository;
 import com.webapplication.ss_app.repositories.interfaz.CreditTransactionRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileBoostRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
@@ -47,6 +49,8 @@ class BoostServiceTest {
 	private CreditTransactionRepository transactionRepository;
 	@Mock
 	private ProfileBoostRepository boostRepository;
+	@Mock
+	private BoostOptionRepository boostOptionRepository;
 
 	private BoostService service;
 	private User user;
@@ -57,7 +61,7 @@ class BoostServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new BoostService(userRepository, profileRepository, adRepository, creditRepository,
-				transactionRepository, boostRepository);
+				transactionRepository, boostRepository, boostOptionRepository);
 		Account account = new Account();
 		account.setIdAccount(10L);
 		user = new User();
@@ -77,6 +81,7 @@ class BoostServiceTest {
 
 	@Test
 	void purchasesABoostAndDeductsCredits() {
+		when(boostOptionRepository.findByDaysAndActiveTrue(7)).thenReturn(Optional.of(option(7, 1)));
 		when(userRepository.findByEmail("ava@test.com")).thenReturn(Optional.of(user));
 		when(profileRepository.findById(2L)).thenReturn(Optional.of(profile));
 		when(adRepository.findByProfile_IdOrderByUpdatedAtDesc(2L)).thenReturn(List.of(ad));
@@ -99,6 +104,7 @@ class BoostServiceTest {
 
 	@Test
 	void rejectsBoostsWithoutEnoughCredits() {
+		when(boostOptionRepository.findByDaysAndActiveTrue(30)).thenReturn(Optional.of(option(30, 3)));
 		credit.setBalance(0);
 		when(userRepository.findByEmail("ava@test.com")).thenReturn(Optional.of(user));
 		when(profileRepository.findById(2L)).thenReturn(Optional.of(profile));
@@ -111,5 +117,14 @@ class BoostServiceTest {
 	@Test
 	void rejectsInvalidDurations() {
 		assertThrows(BusinessRuleException.class, () -> service.purchase("ava@test.com", 2L, 15));
+	}
+
+	private BoostOption option(int days, int credits) {
+		BoostOption option = new BoostOption();
+		option.setDays(days);
+		option.setCredits(credits);
+		option.setLabel(days + " days");
+		option.setActive(true);
+		return option;
 	}
 }

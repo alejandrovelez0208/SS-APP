@@ -34,6 +34,7 @@ import com.webapplication.ss_app.entity.AdPhoto;
 import com.webapplication.ss_app.entity.Catalog;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.ProfileContactEvent;
+import com.webapplication.ss_app.entity.ProfilePhoto;
 import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.exception.TooManyAttemptsException;
@@ -62,15 +63,17 @@ public class PublicAdService {
 	private final ProfileReportRepository profileReportRepository;
 	private final ProfileVideoRepository profileVideoRepository;
 
+	private final SiteConfigService siteConfigService;
+
 	@Value("${app.contact.ip-salt:change-me}")
 	private String ipSalt;
 	@Value("${app.contact.rate-limit-per-hour:30}")
 	private long contactRateLimit;
 	@Value("${app.contact.view-limit-per-hour:120}")
 	private long viewRateLimit;
-	@Value("${app.brand.name:SweetScort}")
+	@Value("${app.brand.name:}")
 	private String brandName;
-	@Value("${app.contact.whatsapp-message-template:Hola, vi tu perfil en {brand}, ¿estás disponible?}")
+	@Value("${app.contact.whatsapp-message-template:}")
 	private String whatsappMessageTemplate;
 
 	@Value("${app.ads.new-days:7}")
@@ -96,7 +99,8 @@ public class PublicAdService {
 			List<Ad> ads = adRepository.findByIdsWithProfile(ids);
 			Map<Long, Ad> adsById = ads.stream()
 					.collect(Collectors.toMap(Ad::getId, Function.identity(), (a, b) -> a));
-			content = ids.stream().map(adsById::get).filter(Objects::nonNull).map(this::toSummary).toList();
+			content = ids.stream().map(adsById::get).filter(Objects::nonNull).filter(this::isPublic)
+					.map(this::toSummary).toList();
 		}
 		return new PublicProfilePageDto(content, idsPage.getTotalElements(), idsPage.getTotalPages(), safePage,
 				safeSize);
@@ -163,8 +167,9 @@ public class PublicAdService {
 		if (channel != null && "telegram".equalsIgnoreCase(channel.trim())) {
 			return "https://t.me/+" + phone;
 		}
-		String message = whatsappMessageTemplate == null ? ""
-				: whatsappMessageTemplate.replace("{brand}", brandName == null ? "" : brandName);
+		String template = siteConfigService.valueOr("whatsapp_message_template", whatsappMessageTemplate);
+		String brand = siteConfigService.valueOr("brand_name", brandName == null ? "" : brandName);
+		String message = template == null ? "" : template.replace("{brand}", brand == null ? "" : brand);
 		String suffix = message.isBlank() ? ""
 				: "?text=" + java.net.URLEncoder.encode(message, StandardCharsets.UTF_8);
 		return "https://wa.me/" + phone + suffix;
@@ -196,6 +201,14 @@ public class PublicAdService {
 
 	private boolean isPublic(Ad ad) {
 		if (ad.getStatus() != AdStatus.ACTIVE || ad.getProfile() == null) {
+			return false;
+		}
+		if (ad.getCity() == null || ad.getCity().isBlank()
+				|| ad.getZoneSlug() == null || ad.getZoneSlug().isBlank()) {
+			return false;
+		}
+		ProfilePhoto cover = ad.getCoverPhoto();
+		if (cover == null || cover.getModerationStatus() != ModerationStatus.APPROVED) {
 			return false;
 		}
 		Profile profile = ad.getProfile();
@@ -240,7 +253,8 @@ public class PublicAdService {
 				.headlineEn(ad.getSummaryEn())
 				.aboutShortEn(ad.getSummaryEn())
 				.cleanHistory(profileReportRepository.countByProfile_IdAndStatusAndCreatedAtAfter(profile.getId(),
-						ReportStatus.REVIEWED, Instant.now().minus(365, ChronoUnit.DAYS)) == 0)
+						ReportStatus.REVIEWED, Instant.now().minus(
+								siteConfigService.longValue("clean_history_months", 12) * 30L, ChronoUnit.DAYS)) == 0)
 				.video(profileVideoRepository
 						.findFirstByProfile_IdAndModerationStatusOrderByCreatedAtDesc(profile.getId(),
 								ModerationStatus.APPROVED)
