@@ -42,14 +42,11 @@ class SubscriptionServiceImplTest {
 
 	@Test
 	void planLimitsAndPricesComeFromTheDatabaseWithoutRedeploying() {
-		when(planRepository.findByCodeIgnoreCaseAndActiveTrue("FREE"))
-				.thenReturn(Optional.of(plan("FREE", "Free", 0, 3, 3, 0)));
-		when(planRepository.findByCodeIgnoreCaseAndActiveTrue("PRO"))
-				.thenReturn(Optional.of(plan("PRO", "Pro", 75_000, 4, 12, 2)));
-		when(planRepository.findByCodeIgnoreCaseAndActiveTrue("AGENCY_3"))
-				.thenReturn(Optional.of(plan("AGENCY_3", "Agency 3", 149_000, 6, 12, 4)));
-		when(planRepository.findByCodeIgnoreCaseAndActiveTrue("AGENCY_8"))
-				.thenReturn(Optional.of(plan("AGENCY_8", "Agency 8", 299_000, 12, 12, 12)));
+		when(planRepository.findByActiveTrueOrderByPriceCopAsc()).thenReturn(List.of(
+				plan("FREE", "Free", 0, 3, 3, 0),
+				plan("PRO", "Pro", 75_000, 4, 12, 2),
+				plan("AGENCY_3", "Agency 3", 149_000, 6, 12, 4),
+				plan("AGENCY_8", "Agency 8", 299_000, 12, 12, 12)));
 
 		List<PlanDto> plans = service.getPlans();
 

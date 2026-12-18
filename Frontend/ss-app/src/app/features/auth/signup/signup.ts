@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, inject } from '@angular/core';
+import { AppOptionsService } from '@core/config/app-options.service';
 import {
   AbstractControl,
   FormBuilder,
@@ -10,11 +11,7 @@ import {
 import { MatCardModule } from '@angular/material/card';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { StepActions } from '@shared/components/step-actions/step-actions';
-import {
-  MEMBER_SIGNUP_ENABLED,
-  PROFILE_TYPE_OPTIONS,
-  ProfileType,
-} from './constants/signup-fields';
+import { ProfileType } from './constants/signup-fields';
 import { createCredentialsFormGroup } from './steps/credentials-step/credentials-form.factory';
 import { EscortStep } from './steps/escort-step/escort-step';
 import { MemberStep } from './steps/member-step/member-step';
@@ -53,10 +50,17 @@ export function adultBirthDateValidator(control: AbstractControl): ValidationErr
   styleUrl: './signup.css',
 })
 export class Signup {
-  readonly profileOptions = PROFILE_TYPE_OPTIONS.filter(
-    (option) => option.value !== 'member' || MEMBER_SIGNUP_ENABLED,
+  private readonly appOptions = inject(AppOptionsService);
+
+  readonly profileOptions = computed(() =>
+    this.appOptions.optionsFor('PROFILE_TYPE').map((option) => ({
+      value: option.optionValue as ProfileType,
+      title: option.label,
+      description: option.description ?? '',
+      img: option.imageUrl ?? '',
+      class: option.icon ?? '',
+    })),
   );
-  readonly memberSignupEnabled = MEMBER_SIGNUP_ENABLED;
 
   signupForm: FormGroup;
   currentStep = 0;

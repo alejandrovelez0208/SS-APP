@@ -17,6 +17,15 @@ export interface WeeklyPreference {
 
 export type AdStatus = 'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'PAUSED' | 'REJECTED';
 
+export interface AdTemplate {
+  id: number;
+  title: string;
+  summary: string;
+  description: string;
+  sortOrder?: number;
+  active?: boolean;
+}
+
 export interface AdCompletionStep {
   code: string;
   done: boolean;
@@ -160,6 +169,10 @@ export class PanelAdApiService {
 
   shareAssets(id: string): Observable<ShareAssets> {
     return this.http.get<ShareAssets>(`${this.apiUrl}/${id}/share-assets`);
+  }
+
+  adTemplates(): Observable<AdTemplate[]> {
+    return this.http.get<AdTemplate[]>(`${environment.apiUrl}panel/ad-templates`);
   }
 
   preview(id: string): Observable<unknown> {

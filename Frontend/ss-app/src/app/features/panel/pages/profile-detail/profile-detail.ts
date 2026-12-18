@@ -31,11 +31,8 @@ import {
   VerificationStatus,
 } from '../../models/profile.model';
 import { CatalogOptionService } from '@features/panel/data-access/catalog-option-service';
-import {
-  GENDER_OPTIONS,
-  HAIR_COLORS,
-  ORIENTATION_OPTIONS,
-} from '@features/panel/constants/profile-options';
+import { AppOptionsService } from '@core/config/app-options.service';
+import { SiteConfigService } from '@core/config/site-config.service';
 
 @Component({
   selector: 'app-panel-profile-detail',
@@ -72,6 +69,8 @@ export class ProfileDetail {
   private readonly profileApi = inject(ProfileApiService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly appOptions = inject(AppOptionsService);
+  private readonly siteConfig = inject(SiteConfigService);
 
   readonly returnTo = signal<string | null>(this.route.snapshot.queryParamMap.get('returnTo'));
   private readonly authApi = inject(AuthApiService);
@@ -85,9 +84,21 @@ export class ProfileDetail {
   readonly departures = this.catalogOptions.departures;
   readonly modalities = this.catalogOptions.modalities;
   readonly cities = this.catalogOptions.cities;
-  readonly genders = GENDER_OPTIONS;
-  readonly orientations = ORIENTATION_OPTIONS;
-  readonly hairColors = HAIR_COLORS;
+  readonly genders = computed(() =>
+    this.appOptions.optionsFor('GENDER').map((option) => ({
+      value: option.optionValue as Profile['gender'],
+      label: option.label,
+    })),
+  );
+  readonly orientations = computed(() =>
+    this.appOptions.optionsFor('ORIENTATION').map((option) => ({
+      value: option.optionValue as Profile['orientation'],
+      label: option.label,
+    })),
+  );
+  readonly hairColors = computed(() =>
+    this.appOptions.optionsFor('HAIR_COLOR').map((option) => option.optionValue),
+  );
 
   countries: string[] = [];
 
@@ -123,14 +134,21 @@ export class ProfileDetail {
 
   form = new FormGroup({
     profileName: new FormControl('', { nonNullable: true }),
-    gender: new FormControl<Profile['gender']>('FEMALE', { nonNullable: true }),
+    gender: new FormControl<Profile['gender']>(
+      (this.appOptions.optionsFor('GENDER')[0]?.optionValue ?? '') as Profile['gender'],
+      { nonNullable: true },
+    ),
     birthDate: new FormControl('', { nonNullable: true }),
-    hairColor: new FormControl('Brown', { nonNullable: true }),
+    hairColor: new FormControl(
+      this.appOptions.optionsFor('HAIR_COLOR')[0]?.optionValue ?? '',
+      { nonNullable: true },
+    ),
     heightCm: new FormControl(168, { nonNullable: true }),
     weightKg: new FormControl(58, { nonNullable: true }),
-    orientation: new FormControl<Profile['orientation']>('HETEROSEXUAL', {
-      nonNullable: true,
-    }),
+    orientation: new FormControl<Profile['orientation']>(
+      this.siteConfig.value('default_orientation', '') as Profile['orientation'],
+      { nonNullable: true },
+    ),
     country: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required],
@@ -147,7 +165,9 @@ export class ProfileDetail {
       Validators.min(20),
       Validators.max(300),
     ]),
-    phoneCountryCode: new FormControl('+57', { nonNullable: true }),
+    phoneCountryCode: new FormControl(this.siteConfig.value('default_phone_code', ''), {
+      nonNullable: true,
+    }),
     phoneNumber: new FormControl('', { nonNullable: true }),
     website: new FormControl('', { nonNullable: true }),
   });
@@ -163,7 +183,10 @@ export class ProfileDetail {
     this.dataService.getNationalities().subscribe({
       next: (data) => {
         const names = data.map((country) => country.names.common).sort((a, b) => a.localeCompare(b));
-        this.countries = ['Colombia', ...names.filter((name) => name !== 'Colombia')];
+        const defaultCountry = this.siteConfig.value('default_country', '');
+        this.countries = defaultCountry
+          ? [defaultCountry, ...names.filter((name) => name !== defaultCountry)]
+          : names;
 
         const selected = this.form.controls.country.value;
         if (selected && !this.countries.includes(selected)) {

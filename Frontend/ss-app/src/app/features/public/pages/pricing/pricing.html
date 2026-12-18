@@ -33,7 +33,7 @@
     } @else {
       <section class="plan-grid" aria-label="Planes disponibles">
         @for (plan of plans(); track plan.code) {
-          <article class="plan-card" [class.featured]="plan.code === 'PRO'">
+          <article class="plan-card" [class.featured]="plan.featured">
             <header>
               <h2>{{ plan.name }}</h2>
               <p class="plan-price">
@@ -67,7 +67,7 @@
                   {{ plan.includedBoosts }} boosts/mes incluidos
                 </li>
               }
-              @for (feature of featureList(plan); track feature) {
+              @for (feature of plan.benefits ?? []; track feature) {
                 <li>
                   <mat-icon>check_circle</mat-icon>
                   {{ feature }}
@@ -78,10 +78,10 @@
             <a
               mat-flat-button
               class="plan-action"
-              [class.primary-button]="plan.code === 'PRO'"
-              [routerLink]="plan.code === 'FREE' ? ['/signup'] : ['/panel/anuncios']"
+              [class.primary-button]="plan.featured"
+              [routerLink]="plan.ctaRoute || '/profiles'"
             >
-              {{ plan.code === 'FREE' ? 'Empezar gratis' : 'Elegir plan' }}
+              {{ plan.ctaLabel || 'Elegir plan' }}
             </a>
           </article>
         }

@@ -12,6 +12,10 @@ export interface PublicPlan {
   maxPhotos: number;
   analytics: boolean;
   features: string | null;
+  benefits?: string[];
+  featured?: boolean;
+  ctaLabel?: string | null;
+  ctaRoute?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

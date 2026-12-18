@@ -32,6 +32,7 @@ import com.webapplication.ss_app.repositories.interfaz.ProfileContactEventReposi
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 import com.webapplication.ss_app.service.impl.AdService;
 import com.webapplication.ss_app.service.impl.PublicAdService;
+import com.webapplication.ss_app.service.impl.SiteConfigService;
 import com.webapplication.ss_app.service.interfaz.SubscriptionService;
 import com.webapplication.ss_app.util.Slugs;
 
@@ -58,6 +59,8 @@ public class PanelAdController {
 	private final AdRepository adRepository;
 
 	private final ProfileContactEventRepository contactEventRepository;
+
+	private final SiteConfigService siteConfigService;
 
 	@Value("${app.public.url:${app.frontend.url:http://localhost:4200}}")
 	private String publicUrl;
@@ -173,7 +176,7 @@ public class PanelAdController {
 				+ "style=\"display:inline-flex;align-items:center;gap:6px;padding:6px 12px;"
 				+ "border:1px solid #e0c27f;border-radius:999px;background:#121212;color:#e0c27f;"
 				+ "font-family:sans-serif;font-size:13px;text-decoration:none\">&#10003; " + safeTitle
-				+ " - perfil verificado en SweetScort</a>";
+				+ " - perfil verificado en " + siteConfigService.valueOr("brand_name", "") + "</a>";
 		return ResponseEntity.ok(ShareAssetsDto.builder().url(url).path(path).embedHtml(embedHtml).build());
 	}
 

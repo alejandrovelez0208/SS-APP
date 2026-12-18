@@ -3,6 +3,7 @@ package com.webapplication.ss_app.service.impl;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,11 +19,15 @@ class EmailServiceImplTest {
 	@Mock
 	private EmailOutboxService outboxService;
 
+	@Mock
+	private SiteConfigService siteConfigService;
+
 	private EmailServiceImpl emailService;
 
 	@BeforeEach
 	void setUp() {
-		emailService = new EmailServiceImpl(outboxService);
+		emailService = new EmailServiceImpl(outboxService, siteConfigService);
+		when(siteConfigService.valueOr("brand_name", "")).thenReturn("SweetScort");
 		ReflectionTestUtils.setField(emailService, "frontendUrl", "http://localhost:4200");
 	}
 
