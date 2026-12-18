@@ -85,6 +85,8 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 
 	private final AdService adService;
 
+	private final SiteConfigService siteConfigService;
+
 	@Value("${app.retention.verification-document-days:30}")
 	private long documentRetentionDays;
 
@@ -118,7 +120,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 				.profileVerificationAvailable(
 						account.getType() == AccountType.AGENCY || account.getType() == AccountType.INDEPENDENT)
 				.pendingCount(pending)
-				.supportWhatsapp(supportWhatsapp)
+				.supportWhatsapp(siteConfigService.valueOr("support_whatsapp", supportWhatsapp))
 				.verifiedProfileIds(verifiedProfileIds)
 				.requests(requests.stream().map(request -> toDto(request, false)).toList())
 				.build();
@@ -178,7 +180,9 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 		ProfileConsent consent = new ProfileConsent();
 		consent.setProfile(profile);
 		consent.setStatus(ConsentStatus.ACCEPTED);
-		consent.setConsentVersion(isBlank(consentVersion) ? "v1" : consentVersion.trim());
+		consent.setConsentVersion(isBlank(consentVersion)
+				? siteConfigService.valueOr("verification_consent_version", "v1")
+				: consentVersion.trim());
 		consent.setAcceptedAt(Instant.now());
 		consentRepository.save(consent);
 
@@ -376,7 +380,7 @@ public class IdentityVerificationServiceImpl implements IdentityVerificationServ
 				.orElseGet(() -> {
 					ProfileConsent created = new ProfileConsent();
 					created.setProfile(profile);
-					created.setConsentVersion("v1");
+					created.setConsentVersion(siteConfigService.valueOr("verification_consent_version", "v1"));
 					created.setAcceptedAt(Instant.now());
 					return created;
 				});

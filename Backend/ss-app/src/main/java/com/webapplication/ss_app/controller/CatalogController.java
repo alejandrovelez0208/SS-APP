@@ -2,7 +2,9 @@ package com.webapplication.ss_app.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -41,6 +43,13 @@ public class CatalogController {
 	public ResponseEntity<List<CatalogResponse>> getAll(@RequestParam(required = false) CatalogType type,
 			@RequestParam(required = false) Boolean active) {
 		return ResponseEntity.ok(catalogService.getAllCatalogs(type, active));
+	}
+
+	@GetMapping("/types")
+	public ResponseEntity<List<Map<String, String>>> getTypes() {
+		return ResponseEntity.ok(Arrays.stream(CatalogType.values())
+				.map(type -> Map.of("value", type.name(), "label", type.getLabel()))
+				.toList());
 	}
 
 	@GetMapping("/page")

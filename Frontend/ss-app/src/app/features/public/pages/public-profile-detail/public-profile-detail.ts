@@ -17,6 +17,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { AuthSessionService } from '@core/auth/auth-session.service';
+import { SiteConfigService } from '@core/config/site-config.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { PublicProfileApiService } from '../../data-access/public-profile-api.service';
@@ -36,6 +37,7 @@ export class PublicProfileDetailPage implements OnInit {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly auth = inject(AuthSessionService);
+  private readonly siteConfig = inject(SiteConfigService);
   private readonly notification = inject(NotificationService);
 
   private readonly strip = viewChild<ElementRef<HTMLDivElement>>('strip');
@@ -46,6 +48,13 @@ export class PublicProfileDetailPage implements OnInit {
   readonly error = signal<string | null>(null);
   readonly lightboxPhotoIndex = signal<number | null>(null);
   readonly language = signal<'es' | 'en'>('es');
+  readonly cleanHistoryText = computed(() => {
+    const months = this.siteConfig.number('clean_history_months', 0);
+    return this.tr(
+      `Sin reportes en los últimos ${months} meses`,
+      `No reports in the last ${months} months`,
+    );
+  });
   readonly canBlock = this.auth.isLoggedIn();
   readonly contactUrl = computed(() => {
     const profile = this.profile();
@@ -392,16 +401,17 @@ export class PublicProfileDetailPage implements OnInit {
     this.profile.set(profile);
     const zone = profile.zoneSlug ? this.zoneLabel(profile.zoneSlug) : profile.city;
     const location = [zone, profile.city].filter(Boolean).join(', ');
+    const brand = this.siteConfig.value('brand_name', '');
     this.title.setTitle(
       this.preview
         ? `Vista previa — ${profile.profileName}`
-        : `${profile.profileName} · ${location} | SweetScort`,
+        : `${profile.profileName} · ${location} | ${brand}`,
     );
     const rawDescription =
       profile.aboutShort ||
       profile.aboutLong ||
       profile.headline ||
-      `${profile.profileName} en ${location}. Perfil verificado en SweetScort.`;
+      `${profile.profileName} en ${location}. Perfil verificado en ${this.siteConfig.value('brand_name', '')}.`;
     this.meta.updateTag({
       name: 'description',
       content: rawDescription.length > 155 ? rawDescription.slice(0, 155).trim() : rawDescription,

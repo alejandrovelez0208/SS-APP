@@ -20,6 +20,7 @@ import com.webapplication.ss_app.repositories.interfaz.AccountCreditRepository;
 import com.webapplication.ss_app.repositories.interfaz.AdRepository;
 import com.webapplication.ss_app.repositories.interfaz.CreditTransactionRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileBoostRepository;
+import com.webapplication.ss_app.repositories.interfaz.BoostOptionRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 
@@ -28,10 +29,6 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class BoostService {
-
-	private static final int BOOST_7_DAYS_CREDITS = 1;
-
-	private static final int BOOST_30_DAYS_CREDITS = 3;
 
 	private final UserRepository userRepository;
 
@@ -45,12 +42,13 @@ public class BoostService {
 
 	private final ProfileBoostRepository boostRepository;
 
+	private final BoostOptionRepository boostOptionRepository;
+
 	@Transactional
 	public BoostDto purchase(String email, Long profileId, int days) {
-		if (days != 7 && days != 30) {
-			throw new BusinessRuleException("Boost duration must be 7 or 30 days");
-		}
-		int cost = days == 30 ? BOOST_30_DAYS_CREDITS : BOOST_7_DAYS_CREDITS;
+		int cost = boostOptionRepository.findByDaysAndActiveTrue(days)
+				.map(option -> option.getCredits())
+				.orElseThrow(() -> new BusinessRuleException("Boost duration is not available: " + days));
 
 		User user = findUser(email);
 		Long accountId = user.getAccount().getIdAccount();

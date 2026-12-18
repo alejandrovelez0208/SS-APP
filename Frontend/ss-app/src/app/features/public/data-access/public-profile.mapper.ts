@@ -22,7 +22,7 @@ export function toPublicProfileSummary(
     country: dto.country ?? '',
     coverUrl: resolveApiUrl(dto.coverUrl),
     basicRate: dto.basicRate,
-    currency: dto.currency ?? 'COP',
+    currency: dto.currency ?? '',
     verified: dto.verified,
     availableNow: dto.availableNow === true,
     featured: dto.featured === true,

@@ -34,6 +34,8 @@ public class AgeEstimationService {
 
 	private final FunnelService funnelService;
 
+	private final SiteConfigService siteConfigService;
+
 	@Value("${app.verification.age.pass-min:23}")
 	private double passMin;
 
@@ -52,7 +54,7 @@ public class AgeEstimationService {
 		String result;
 		if (age == null || !livenessOk) {
 			result = "ESCALATE";
-		} else if (age > passMin) {
+		} else if (age > siteConfigService.doubleValue("verification_age_pass_min", passMin)) {
 			result = "PASS";
 		} else {
 			result = "ESCALATE";

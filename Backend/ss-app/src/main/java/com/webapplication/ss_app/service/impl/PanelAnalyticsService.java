@@ -36,6 +36,8 @@ public class PanelAnalyticsService {
 
 	private final ProfileContactEventRepository contactEventRepository;
 
+	private final SiteConfigService siteConfigService;
+
 	@Value("${app.analytics.period-days:30}")
 	private long periodDays;
 
@@ -53,8 +55,10 @@ public class PanelAnalyticsService {
 			throw new ResourceNotFoundException("Profile not found: " + profileId);
 		}
 
+		int effectivePeriodDays = siteConfigService.intValue("analytics_period_days", (int) periodDays);
+		int effectiveMinProfiles = siteConfigService.intValue("benchmark_min_profiles", minComparableProfiles);
 		Instant now = Instant.now();
-		Instant since = now.minus(periodDays, ChronoUnit.DAYS);
+		Instant since = now.minus(effectivePeriodDays, ChronoUnit.DAYS);
 		Ad activeAd = adRepository.findByProfile_IdOrderByUpdatedAtDesc(profileId).stream()
 				.filter(ad -> ad.getStatus() == AdStatus.ACTIVE)
 				.findFirst().orElse(null);
@@ -83,7 +87,7 @@ public class PanelAnalyticsService {
 					.findPublicProfileIdsByZoneAndLevel(zoneSlug, profile.getVerificationLevel(), AdStatus.ACTIVE,
 							AccountStatus.ACTIVE));
 			comparableProfileIds.remove(profileId);
-			if (comparableProfileIds.size() >= minComparableProfiles) {
+			if (comparableProfileIds.size() >= effectiveMinProfiles) {
 				long totalClicks = contactEventRepository.countByProfileIdsAndEventTypeAndOccurredAtAfter(
 						comparableProfileIds, "CONTACT_CLICK", since);
 				benchmarkAverage = (double) totalClicks / comparableProfileIds.size();
@@ -105,7 +109,7 @@ public class PanelAnalyticsService {
 				.benchmarkAverageClicks(benchmarkAverage)
 				.benchmarkProfileCount(benchmarkCount)
 				.benchmarkAvailable(benchmarkAvailable)
-				.periodDays((int) periodDays)
+				.periodDays(effectivePeriodDays)
 				.build();
 	}
 }

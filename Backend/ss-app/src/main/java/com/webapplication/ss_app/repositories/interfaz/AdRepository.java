@@ -79,10 +79,15 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
 			JOIN a.profile p
 			JOIN p.account acc
 			JOIN acc.owner u
+			JOIN a.coverPhoto cp
 			WHERE a.status = :activeStatus
 			  AND acc.status = :accountStatus
 			  AND u.isEnabled = true
 			  AND p.verificationLevel <> 'NONE'
+			  AND p.status <> 'INACTIVE'
+			  AND a.city IS NOT NULL AND TRIM(a.city) <> ''
+			  AND a.zoneSlug IS NOT NULL AND TRIM(a.zoneSlug) <> ''
+			  AND cp.moderationStatus = 'APPROVED'
 			  AND (LOWER(a.title) LIKE :searchPattern OR LOWER(COALESCE(a.city, '')) LIKE :searchPattern)
 			  AND (:city = '' OR LOWER(COALESCE(a.city, '')) = LOWER(:city))
 			  AND (:zone = '' OR COALESCE(a.zoneSlug, '') = :zone)
@@ -97,10 +102,15 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
 			JOIN a.profile p
 			JOIN p.account acc
 			JOIN acc.owner u
+			JOIN a.coverPhoto cp
 			WHERE a.status = :activeStatus
 			  AND acc.status = :accountStatus
 			  AND u.isEnabled = true
 			  AND p.verificationLevel <> 'NONE'
+			  AND p.status <> 'INACTIVE'
+			  AND a.city IS NOT NULL AND TRIM(a.city) <> ''
+			  AND a.zoneSlug IS NOT NULL AND TRIM(a.zoneSlug) <> ''
+			  AND cp.moderationStatus = 'APPROVED'
 			  AND (LOWER(a.title) LIKE :searchPattern OR LOWER(COALESCE(a.city, '')) LIKE :searchPattern)
 			  AND (:city = '' OR LOWER(COALESCE(a.city, '')) = LOWER(:city))
 			  AND (:zone = '' OR COALESCE(a.zoneSlug, '') = :zone)
@@ -158,11 +168,16 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
 			JOIN a.profile p
 			JOIN p.account acc
 			JOIN acc.owner u
+			JOIN a.coverPhoto cp
 			WHERE a.zoneSlug = :zoneSlug
 			  AND a.status = :activeStatus
 			  AND acc.status = :accountStatus
 			  AND u.isEnabled = true
 			  AND p.verificationLevel <> 'NONE'
+			  AND p.status <> 'INACTIVE'
+			  AND a.city IS NOT NULL AND TRIM(a.city) <> ''
+			  AND a.zoneSlug IS NOT NULL AND TRIM(a.zoneSlug) <> ''
+			  AND cp.moderationStatus = 'APPROVED'
 			""")
 	long countPublicByZoneSlug(@Param("zoneSlug") String zoneSlug,
 			@Param("activeStatus") AdStatus activeStatus,
@@ -174,11 +189,16 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
 			JOIN a.profile p
 			JOIN p.account acc
 			JOIN acc.owner u
+			JOIN a.coverPhoto cp
 			WHERE a.zoneSlug = :zoneSlug
 			  AND a.status = :activeStatus
 			  AND acc.status = :accountStatus
 			  AND u.isEnabled = true
 			  AND p.verificationLevel <> 'NONE'
+			  AND p.status <> 'INACTIVE'
+			  AND a.city IS NOT NULL AND TRIM(a.city) <> ''
+			  AND a.zoneSlug IS NOT NULL AND TRIM(a.zoneSlug) <> ''
+			  AND cp.moderationStatus = 'APPROVED'
 			ORDER BY CASE WHEN a.featuredUntil > :now THEN 0 ELSE 1 END, a.publishedAt DESC, a.updatedAt DESC
 			""")
 	List<Long> findPublicAdIdsByZoneOrdered(@Param("zoneSlug") String zoneSlug,
@@ -192,11 +212,16 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
 			JOIN a.profile p
 			JOIN p.account acc
 			JOIN acc.owner u
+			JOIN a.coverPhoto cp
 			WHERE a.zoneSlug = :zoneSlug
 			  AND p.verificationLevel = :level
 			  AND a.status = :activeStatus
 			  AND acc.status = :accountStatus
 			  AND u.isEnabled = true
+			  AND p.status <> 'INACTIVE'
+			  AND a.city IS NOT NULL AND TRIM(a.city) <> ''
+			  AND a.zoneSlug IS NOT NULL AND TRIM(a.zoneSlug) <> ''
+			  AND cp.moderationStatus = 'APPROVED'
 			""")
 	List<Long> findPublicProfileIdsByZoneAndLevel(@Param("zoneSlug") String zoneSlug,
 			@Param("level") com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel level,

@@ -1,7 +1,6 @@
 package com.webapplication.ss_app.service.impl;
 
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -41,8 +40,12 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
 	public List<PlanDto> getPlans() {
-		return Arrays.stream(PlanCode.values()).map(this::toPlanDto).toList();
+		return planRepository.findByActiveTrueOrderByPriceCopAsc().stream()
+				.map(this::toPlanDto)
+				.filter(java.util.Objects::nonNull)
+				.toList();
 	}
 
 	@Override
@@ -126,26 +129,28 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 				.build();
 	}
 
-	private PlanDto toPlanDto(PlanCode plan) {
-		PlanValues values = valuesFor(plan);
+	private PlanDto toPlanDto(Plan plan) {
+		PlanCode code = fromTableCode(plan.getCode());
+		if (code == null) {
+			return null;
+		}
 		return PlanDto.builder()
-				.code(plan)
-				.name(values.name())
-				.monthlyPriceCop(values.priceCop())
-				.maxProfiles(values.maxProfiles())
-				.includedBoosts(values.includedBoosts())
+				.code(code)
+				.name(plan.getName())
+				.monthlyPriceCop(plan.getPriceCop())
+				.maxProfiles(plan.getMaxProfiles())
+				.includedBoosts(plan.getIncludedBoosts())
 				.build();
 	}
 
 	/**
-	 * Lee los valores desde la tabla `plan`; el enum queda solo como
-	 * compatibilidad si la fila no existe.
+	 * Lee los valores desde la tabla `plan`; no hay fallbacks en codigo.
 	 */
 	private PlanValues valuesFor(PlanCode plan) {
-		return planRepository.findByCodeIgnoreCaseAndActiveTrue(tableCode(plan))
+		String code = tableCode(plan);
+		return planRepository.findByCodeIgnoreCaseAndActiveTrue(code)
 				.map(this::toValues)
-				.orElseGet(() -> new PlanValues(plan.getDisplayName(), plan.getMonthlyPriceCop(),
-						plan.getMaxProfiles(), plan.getIncludedBoosts()));
+				.orElseThrow(() -> new ResourceNotFoundException("Plan not found: " + code));
 	}
 
 	private PlanValues toValues(Plan plan) {
@@ -159,6 +164,19 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 			case INDEPENDENT_PRO -> "PRO";
 			case AGENCY_3 -> "AGENCY_3";
 			case AGENCY_8 -> "AGENCY_8";
+		};
+	}
+
+	private PlanCode fromTableCode(String code) {
+		if (code == null) {
+			return null;
+		}
+		return switch (code.trim().toUpperCase()) {
+			case "FREE" -> PlanCode.INDEPENDENT_START;
+			case "PRO" -> PlanCode.INDEPENDENT_PRO;
+			case "AGENCY_3" -> PlanCode.AGENCY_3;
+			case "AGENCY_8" -> PlanCode.AGENCY_8;
+			default -> null;
 		};
 	}
 

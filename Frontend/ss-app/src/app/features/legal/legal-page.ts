@@ -1,12 +1,27 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
+import { PublicContentService } from '@shared/services/site/public-content.service';
+import { SiteConfigService } from '@core/config/site-config.service';
 
 @Component({
   selector: 'app-legal-page',
   template: `
     <article class="legal-page">
-      <h1>{{ title }}</h1>
-      <p>{{ body }}</p>
+      @if (loading()) {
+        <p>Cargando…</p>
+      } @else if (error()) {
+        <p>{{ error() }}</p>
+      } @else if (document(); as doc) {
+        <h1>{{ doc.title }}</h1>
+        @for (block of blocks(); track $index) {
+          @if (block.startsWith('## ')) {
+            <h2>{{ block.slice(3) }}</h2>
+          } @else {
+            <p>{{ block }}</p>
+          }
+        }
+      }
     </article>
   `,
   styles: [
@@ -20,15 +35,49 @@ import { ActivatedRoute } from '@angular/router';
       h1 {
         margin-bottom: 16px;
       }
+      h2 {
+        margin: 28px 0 8px;
+        font-size: 20px;
+      }
       p {
         color: var(--gray);
         line-height: 1.8;
+        white-space: pre-line;
       }
     `,
   ],
 })
-export class LegalPage {
+export class LegalPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  readonly title = this.route.snapshot.data['title'] ?? 'Legal';
-  readonly body = this.route.snapshot.data['body'] ?? 'Legal information pending.';
+  private readonly content = inject(PublicContentService);
+  private readonly title = inject(Title);
+  private readonly siteConfig = inject(SiteConfigService);
+
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly document = signal<import('@shared/services/site/public-content.service').LegalDocument | null>(null);
+
+  readonly blocks = computed(() =>
+    (this.document()?.body ?? '')
+      .split(/\n{2,}/)
+      .map((block) => block.trim())
+      .filter(Boolean),
+  );
+
+  ngOnInit(): void {
+    const slug = (this.route.snapshot.data['slug'] as string | undefined) ?? 'terms';
+    this.loading.set(true);
+    this.error.set(null);
+    this.content.getLegal(slug).subscribe({
+      next: (doc) => {
+        this.document.set(doc);
+        this.title.setTitle(`${doc.title} | ${this.siteConfig.value('brand_name', '')}`);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('No se pudo cargar el contenido.');
+        this.loading.set(false);
+      },
+    });
+  }
 }

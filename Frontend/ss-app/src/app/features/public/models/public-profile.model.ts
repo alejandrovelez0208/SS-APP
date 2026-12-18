@@ -107,7 +107,7 @@ export interface PublicProfileSummary {
   newAd?: boolean;
   coverPhotosVerified?: boolean;
   services?: string[];
-  demo?: boolean;
+
 }
 
 export interface PublicProfileDetail extends Omit<PublicProfileSummary, 'coverUrl'> {

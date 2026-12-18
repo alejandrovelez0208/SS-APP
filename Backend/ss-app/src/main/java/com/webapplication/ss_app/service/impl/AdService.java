@@ -145,6 +145,7 @@ public class AdService {
 
 		applyFields(ad, profile, request);
 		if (previousStatus == AdStatus.ACTIVE) {
+			validatePublicContent(ad);
 			// Editar un anuncio activo solo vuelve a revision si la politica la exige
 			// y el perfil no cumple las condiciones de auto-aprobacion. Con edad
 			// verificada y fotos aprobadas el anuncio sigue ACTIVE (moderacion
@@ -385,18 +386,11 @@ public class AdService {
 		return active.size();
 	}
 
-	private void validatePublishable(Ad ad, Profile profile) {
+	private void validatePublicContent(Ad ad) {
 		validateTitle(ad.getTitle());
 		if (ad.getCity() == null || ad.getCity().isBlank() || ad.getZoneSlug() == null
 				|| ad.getZoneSlug().isBlank()) {
 			throw new BusinessRuleException("Selecciona una zona para publicar el anuncio");
-		}
-		if (profile.getVerificationLevel() == null || !profile.getVerificationLevel().canPublish()) {
-			throw new BusinessRuleException("Verifica tu edad antes de publicar este anuncio");
-		}
-		if (profile.getAccount() == null || profile.getAccount().getStatus() != AccountStatus.ACTIVE
-				|| profile.getAccount().getOwner() == null || !profile.getAccount().getOwner().isEnabled()) {
-			throw new BusinessRuleException("La cuenta no está activa para publicar anuncios");
 		}
 		ProfilePhoto cover = ad.getCoverPhoto();
 		if (cover == null) {
@@ -404,6 +398,17 @@ public class AdService {
 		}
 		if (cover.getModerationStatus() != ModerationStatus.APPROVED) {
 			throw new BusinessRuleException("La foto de portada debe estar aprobada");
+		}
+	}
+
+	private void validatePublishable(Ad ad, Profile profile) {
+		validatePublicContent(ad);
+		if (profile.getVerificationLevel() == null || !profile.getVerificationLevel().canPublish()) {
+			throw new BusinessRuleException("Verifica tu edad antes de publicar este anuncio");
+		}
+		if (profile.getAccount() == null || profile.getAccount().getStatus() != AccountStatus.ACTIVE
+				|| profile.getAccount().getOwner() == null || !profile.getAccount().getOwner().isEnabled()) {
+			throw new BusinessRuleException("La cuenta no está activa para publicar anuncios");
 		}
 
 		Long accountId = profile.getAccount().getIdAccount();
@@ -417,6 +422,7 @@ public class AdService {
 		if (sameZone > 0) {
 			throw new BusinessRuleException("Ya tienes un anuncio activo en esta zona para este perfil");
 		}
+		ProfilePhoto cover = ad.getCoverPhoto();
 		long duplicateCover = adRepository.countActiveSameCoverAndZoneForAccount(accountId, AdStatus.ACTIVE,
 				cover.getId(), ad.getCity(), ad.getZoneSlug(), ad.getId() == null ? -1L : ad.getId());
 		if (duplicateCover > 0) {

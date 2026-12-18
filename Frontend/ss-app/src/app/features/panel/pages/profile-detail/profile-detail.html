@@ -128,7 +128,7 @@
         <mat-form-field appearance="outline" class="form-field">
           <mat-label>Gender</mat-label>
           <mat-select [formControl]="form.controls.gender">
-            @for (gender of genders; track gender.value) {
+            @for (gender of genders(); track gender.value) {
             <mat-option [value]="gender.value">{{ gender.label }}</mat-option>
             }
           </mat-select>
@@ -137,7 +137,7 @@
         <mat-form-field appearance="outline" class="form-field">
           <mat-label>Hair color</mat-label>
           <mat-select [formControl]="form.controls.hairColor">
-            @for (color of hairColors; track color) {
+            @for (color of hairColors(); track color) {
             <mat-option [value]="color">{{ color }}</mat-option>
             }
           </mat-select>
@@ -146,7 +146,7 @@
         <mat-form-field appearance="outline" class="form-field">
           <mat-label>Orientation</mat-label>
           <mat-select [formControl]="form.controls.orientation">
-            @for (orientation of orientations; track orientation.value) {
+            @for (orientation of orientations(); track orientation.value) {
             <mat-option [value]="orientation.value">{{ orientation.label }}</mat-option>
             }
           </mat-select>

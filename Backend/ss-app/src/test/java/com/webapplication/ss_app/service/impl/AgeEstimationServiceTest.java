@@ -2,6 +2,8 @@ package com.webapplication.ss_app.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import java.awt.image.BufferedImage;
@@ -15,6 +17,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -24,6 +28,7 @@ import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class AgeEstimationServiceTest {
 
 	@Mock
@@ -38,11 +43,16 @@ class AgeEstimationServiceTest {
 	@Mock
 	private FunnelService funnelService;
 
+	@Mock
+	private SiteConfigService siteConfigService;
+
 	private AgeEstimationService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new AgeEstimationService(diditClient, userRepository, profileRepository, funnelService);
+		service = new AgeEstimationService(diditClient, userRepository, profileRepository, funnelService,
+				siteConfigService);
+		when(siteConfigService.doubleValue(eq("verification_age_pass_min"), anyDouble())).thenReturn(23.0);
 		ReflectionTestUtils.setField(service, "passMin", 23.0);
 	}
 
