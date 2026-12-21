@@ -225,6 +225,12 @@ Base: `/api/public`
 - Mis anuncios: boton "Eliminar" por tarjeta con confirmacion destructiva; si el anuncio esta ACTIVE avisa que dejara de ser visible. Se actualiza el listado y si el filtro actual queda vacio vuelve a "Todos".
 - Pruebas: AdServiceTest (borrado propio y rechazo de anuncio ajeno) y E2E de eliminacion con confirmacion/cancelacion.
 
+## Bloque I - Vitrina de planes separada por audiencia
+
+- `GET /api/public/plans` expone `audience` (`INDEPENDENT`/`AGENCY`) y acepta `accountType` opcional para filtrar.
+- `/precios` muestra Free/Pro a independientes y Agency 3/8 a agencias; anonimos alternan con pestanas, usuarios autenticados ven solo su grupo.
+- Admin conserva todos los planes en Sitio y contenido.
+
 ## Bloque H - Analitica diferencial (RF-43 a RF-47)
 
 - `GET /api/panel/analytics/overview?profileId=` devuelve vistas totales y unicas (por `ip_hash`), clics, tasa de contacto (clics / vistas unicas), comparacion con periodo anterior, serie diaria, demanda por dia/hora, metricas por anuncio, impacto de boosts, visibilidad, posicion/total en zona y benchmark anonimo.

@@ -63,6 +63,11 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - i18n: headline_en, about_short_en; selector ES/EN en detalle publico.
 - Variables relevantes: SUPPORT_WHATSAPP, BRAND_NAME, WHATSAPP_MESSAGE_TEMPLATE, AVAILABLE_NOW_TTL_MINUTES, ANALYTICS_PERIOD_DAYS, BENCHMARK_MIN_PROFILES, VIDEO_MAX_BYTES, VIDEO_MAX_DURATION_SECONDS, WEEKLY_CRON.
 
+## Bloque I - Planes por tipo de cuenta
+
+- `PublicPlanDto.audience` separa planes de independiente y agencia; `/api/public/plans?accountType=` filtra desde backend.
+- `/precios` usa selector para visitantes anonimos y muestra solo el grupo de la cuenta autenticada.
+
 ## Bloque H - Analitica diferencial
 
 - `panel_analytics` combina eventos `profile_contact_event` (`VIEW`, `CONTACT_CLICK`) con `profile_boost`: vistas unicas por `ip_hash`, CTR, comparativa con periodo anterior, serie diaria, demanda por dia/hora, metricas por anuncio e impacto de boosts.

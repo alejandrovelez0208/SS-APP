@@ -7,6 +7,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.webapplication.ss_app.dtos.enums.AccountType;
 import com.webapplication.ss_app.dtos.request.AdminPlanUpdateRequest;
 import com.webapplication.ss_app.dtos.response.PublicPlanDto;
 import com.webapplication.ss_app.entity.Plan;
@@ -24,6 +25,16 @@ public class PlanCatalogService {
 	@Transactional(readOnly = true)
 	public List<PublicPlanDto> listActive() {
 		return planRepository.findByActiveTrueOrderByPriceCopAsc().stream().map(this::toDto).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public List<PublicPlanDto> listActiveFor(AccountType accountType) {
+		if (accountType == null) {
+			return listActive();
+		}
+		return listActive().stream()
+				.filter(plan -> accountType.name().equals(plan.getAudience()))
+				.toList();
 	}
 
 	@Transactional(readOnly = true)
@@ -89,7 +100,19 @@ public class PlanCatalogService {
 				.ctaLabel(plan.getCtaLabel())
 				.ctaRoute(plan.getCtaRoute())
 				.active(plan.isActive())
+				.audience(audienceFor(plan.getCode()))
 				.build();
+	}
+
+	private String audienceFor(String code) {
+		if (code == null) {
+			return null;
+		}
+		return switch (code.trim().toUpperCase()) {
+			case "FREE", "PRO" -> AccountType.INDEPENDENT.name();
+			case "AGENCY_3", "AGENCY_8" -> AccountType.AGENCY.name();
+			default -> null;
+		};
 	}
 
 	private List<String> splitBenefits(String features) {

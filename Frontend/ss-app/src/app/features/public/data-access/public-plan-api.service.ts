@@ -16,6 +16,7 @@ export interface PublicPlan {
   featured?: boolean;
   ctaLabel?: string | null;
   ctaRoute?: string | null;
+  audience?: 'INDEPENDENT' | 'AGENCY' | string | null;
 }
 
 @Injectable({ providedIn: 'root' })
