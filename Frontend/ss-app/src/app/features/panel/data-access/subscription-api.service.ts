@@ -18,6 +18,7 @@ export interface Subscription {
   monthlyPriceCop: number;
   maxProfiles: number;
   includedBoosts: number;
+  analytics: boolean;
   startsAt: string;
   endsAt: string | null;
 }

@@ -19,6 +19,7 @@ public class PanelAdListDto implements Serializable {
 	private long draftCount;
 	private boolean canCreate;
 	private String createBlockedReason;
+	private boolean analyticsEnabled;
 	private List<AdListItemDto> ads;
 
 	@Data

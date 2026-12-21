@@ -2,6 +2,7 @@ package com.webapplication.ss_app.repositories.interfaz;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -32,4 +33,8 @@ public interface ProfileContactEventRepository extends JpaRepository<ProfileCont
 			""")
 	long countByProfileIdsAndEventTypeAndOccurredAtAfter(@Param("profileIds") Collection<Long> profileIds,
 			@Param("eventType") String eventType, @Param("after") Instant after);
+
+	List<ProfileContactEvent> findByProfileIdAndOccurredAtAfter(Long profileId, Instant after);
+
+	List<ProfileContactEvent> findByProfileIdInAndOccurredAtAfter(Collection<Long> profileIds, Instant after);
 }

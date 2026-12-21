@@ -78,14 +78,19 @@ public class PanelAdController {
 		long activeCount = adRepository.countByProfile_Account_IdAccountAndStatus(accountId, AdStatus.ACTIVE);
 		long draftCount = adRepository.countByProfile_Account_IdAccountAndStatus(accountId, AdStatus.DRAFT);
 		boolean canCreate = draftCount < maxDraftsPerAccount;
+		boolean analyticsEnabled = subscription.isAnalytics();
 		Instant since = Instant.now().minus(30, ChronoUnit.DAYS);
 		List<PanelAdListDto.AdListItemDto> ads = adService.listForAccount(authentication.getName()).stream()
 				.map(ad -> PanelAdListDto.AdListItemDto.builder()
 						.ad(ad)
-						.viewsLast30Days(contactEventRepository.countByAdIdAndEventTypeAndOccurredAtAfter(
-								ad.getId(), "VIEW", since))
-						.contactClicksLast30Days(contactEventRepository.countByAdIdAndEventTypeAndOccurredAtAfter(
-								ad.getId(), "CONTACT_CLICK", since))
+						.viewsLast30Days(analyticsEnabled
+								? contactEventRepository.countByAdIdAndEventTypeAndOccurredAtAfter(
+										ad.getId(), "VIEW", since)
+								: 0)
+						.contactClicksLast30Days(analyticsEnabled
+								? contactEventRepository.countByAdIdAndEventTypeAndOccurredAtAfter(
+										ad.getId(), "CONTACT_CLICK", since)
+								: 0)
 						.build())
 				.toList();
 		return ResponseEntity.ok(PanelAdListDto.builder()
@@ -97,6 +102,7 @@ public class PanelAdController {
 				.canCreate(canCreate)
 				.createBlockedReason(canCreate ? null
 						: "Máximo " + maxDraftsPerAccount + " borradores por cuenta")
+				.analyticsEnabled(analyticsEnabled)
 				.ads(ads)
 				.build());
 	}

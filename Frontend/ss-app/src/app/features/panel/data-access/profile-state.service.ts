@@ -21,6 +21,7 @@ export class ProfileStateService {
 
   private readonly accountState = signal<Account | null>(null);
   private readonly planNameState = signal<string | null>(null);
+  private readonly analyticsEnabledState = signal(false);
   private readonly selectedProfileId = signal<string | null>(null);
   private readonly selectedAdIdState = signal<number | null>(null);
 
@@ -32,6 +33,7 @@ export class ProfileStateService {
 
   readonly account = this.accountState.asReadonly();
   readonly planName = this.planNameState.asReadonly();
+  readonly analyticsEnabled = this.analyticsEnabledState.asReadonly();
   readonly accountType = computed(() => this.accountState()?.type);
   readonly isAgency = computed(() => this.accountType() === AccountType.AGENCY);
   readonly profiles = computed(() => this.accountState()?.profiles ?? []);
@@ -77,6 +79,7 @@ export class ProfileStateService {
         ? { ...baseAccount, maxProfiles: subscription.maxProfiles }
         : baseAccount;
       this.planNameState.set(subscription?.planName ?? null);
+      this.analyticsEnabledState.set(subscription?.analytics === true);
       this.accountState.set(account);
 
       const currentId = this.selectedProfileId();

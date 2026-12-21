@@ -74,6 +74,7 @@ export interface PanelAdList {
   draftCount: number;
   canCreate: boolean;
   createBlockedReason: string | null;
+  analyticsEnabled?: boolean;
   ads: Array<{
     ad: AdDto;
     viewsLast30Days: number;

@@ -1,0 +1,308 @@
+<header class="page-header">
+  <div>
+    <h1>Analítica</h1>
+    <p class="page-description">
+      Entiende cuántas personas únicas ven tu anuncio, cuántas contactan, en qué posición estás
+      frente a tu zona y cuándo conviene impulsarlo.
+    </p>
+  </div>
+</header>
+
+@if (!analyticsEnabled()) {
+<section class="data-panel analytics-upsell">
+  <div class="upsell-copy">
+    <mat-icon>insights</mat-icon>
+    <div>
+      <h2>La analítica está disponible en Pro y Agency</h2>
+      <p>
+        Vistas únicas, clics de contacto, tasa de conversión, posición en tu zona, días y horas
+        con más demanda, retorno de boosts y recomendaciones accionables.
+      </p>
+    </div>
+  </div>
+  <a mat-flat-button class="btn-primary" routerLink="/precios">Ver planes</a>
+</section>
+} @else {
+  @if (isAgency() && profiles().length > 1 && account(); as acc) {
+  <section class="data-panel agency-panel">
+    <div class="section-head">
+      <div>
+        <h2>Resumen de la agencia</h2>
+        <p class="section-hint">Periodo analizado: últimos {{ acc.periodDays }} días.</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid compact">
+      <article class="kpi-card">
+        <span>Vistas únicas</span>
+        <strong>{{ acc.uniqueViews }}</strong>
+        <small>{{ acc.views }} visitas totales</small>
+      </article>
+      <article class="kpi-card">
+        <span>Clics de contacto</span>
+        <strong>{{ acc.contactClicks }}</strong>
+        <small>{{ formatTrend(acc.contactClicksChangePercent) }}</small>
+      </article>
+      <article class="kpi-card">
+        <span>Tasa de contacto</span>
+        <strong>{{ acc.contactRate }}%</strong>
+        <small>Clics / vistas únicas</small>
+      </article>
+    </div>
+
+    <h3 class="subheading">Ranking de perfiles</h3>
+    <div class="profile-ranking">
+      @for (item of acc.profiles; track item.profileId) {
+      <button
+        type="button"
+        class="ranking-item"
+        [class.active]="selectedProfile()?.id === item.profileId.toString()"
+        (click)="selectProfileById(item.profileId)"
+      >
+        <span class="ranking-position">#{{ item.rank }}</span>
+        <span class="ranking-main">
+          <strong>{{ item.profileName }}</strong>
+          <small>
+            {{ item.uniqueViews }} vistas únicas · {{ item.contactClicks }} clics ·
+            {{ item.contactRate }}% contacto
+          </small>
+        </span>
+        <span class="ranking-meta">
+          @if (item.boostActive) {
+          <span class="pill boost">Boost activo</span>
+          }
+          @if (item.zonePosition != null) {
+          <span class="pill">#{{ item.zonePosition }} de {{ item.zoneTotal }} en zona</span>
+          } @else {
+          <span class="pill muted">No visible</span>
+          }
+        </span>
+      </button>
+      }
+    </div>
+  </section>
+  }
+
+  @if (loading()) {
+  <section class="data-panel empty-state">
+    <mat-icon>hourglass_empty</mat-icon>
+    <p>Cargando analítica…</p>
+  </section>
+  } @else if (error()) {
+  <section class="data-panel empty-state">
+    <mat-icon>error_outline</mat-icon>
+    <p>{{ error() }}</p>
+  </section>
+  } @else if (overview(); as data) {
+  <div class="analytics-title-row">
+    <h2>
+      Rendimiento de {{ selectedProfile()?.profileName || 'tu perfil' }}
+      <span class="period-chip">Últimos {{ data.periodDays }} días</span>
+    </h2>
+    @if (isAgency() && profiles().length > 1) {
+    <label class="profile-picker">
+      <span>Perfil</span>
+      <select
+        [value]="selectedProfile()?.id ?? ''"
+        (change)="selectProfileById($any($event.target).value)"
+      >
+        @for (profile of profiles(); track profile.id) {
+        <option [value]="profile.id">{{ profile.profileName }}</option>
+        }
+      </select>
+    </label>
+    }
+  </div>
+
+  <div class="kpi-grid">
+    <article class="kpi-card">
+      <span>Vistas únicas</span>
+      <strong>{{ data.uniqueViewsLast30Days }}</strong>
+      <small>{{ data.viewsLast30Days }} visitas totales</small>
+      <em>{{ formatTrend(data.viewsChangePercent) }}</em>
+    </article>
+    <article class="kpi-card">
+      <span>Clics de contacto</span>
+      <strong>{{ data.contactClicksLast30Days }}</strong>
+      <small>Personas que tocaron WhatsApp</small>
+      <em>{{ formatTrend(data.contactClicksChangePercent) }}</em>
+    </article>
+    <article class="kpi-card">
+      <span>Tasa de contacto (CTR)</span>
+      <strong>{{ data.contactRate }}%</strong>
+      <small>Clics / vistas únicas</small>
+    </article>
+    <article class="kpi-card">
+      <span>Posición en tu zona</span>
+      @if (data.zonePosition != null) {
+      <strong>#{{ data.zonePosition }}</strong>
+      <small>de {{ data.zoneTotal }} anuncios{{ data.zoneSlug ? ' en ' + data.zoneSlug : '' }}</small>
+      } @else {
+      <strong>—</strong>
+      <small>Sin posición pública</small>
+      }
+      <em>{{ data.visible ? 'Visible en el directorio' : 'No visible' }}</em>
+    </article>
+  </div>
+
+  <div class="insight-grid">
+    <section class="data-panel insight-card">
+      <h2>Comparativa anónima</h2>
+      @if (data.benchmarkAvailable) {
+      <p class="metric-line">
+        Tu anuncio: <strong>{{ data.contactClicksLast30Days }} clics</strong>
+      </p>
+      <p class="metric-line">
+        Promedio de tu zona: <strong>{{ data.benchmarkAverageClicks }} clics</strong>
+      </p>
+      <p class="metric-hint">
+        Basado en {{ data.benchmarkProfileCount }} perfiles comparables de tu zona y nivel.
+        @if (benchmarkDifference(data) !== null) {
+        Diferencia: {{ benchmarkDifference(data)! > 0 ? '+' : '' }}{{ benchmarkDifference(data) }} clics.
+        }
+      </p>
+      } @else {
+      <p class="metric-hint">
+        Aún no hay suficientes perfiles comparables en tu zona para mostrar el promedio anónimo.
+      </p>
+      }
+    </section>
+
+    <section class="data-panel insight-card">
+      <h2>Impacto de boosts</h2>
+      @if (data.boostImpact.boostedDays > 0) {
+      <div class="boost-grid">
+        <div>
+          <span>Durante boost</span>
+          <strong>{{ data.boostImpact.boostedViewsPerDay ?? '—' }}</strong>
+          <small>vistas / día</small>
+        </div>
+        <div>
+          <span>Sin boost</span>
+          <strong>{{ data.boostImpact.nonBoostedViewsPerDay ?? '—' }}</strong>
+          <small>vistas / día</small>
+        </div>
+      </div>
+      <p class="metric-hint">
+        {{ data.boostImpact.boostedContactClicks }} clics durante boosts ·
+        {{ data.boostImpact.boostedDays }} días impulsados.
+        @if (data.boostImpact.active) {
+        <span class="pill boost">Boost activo</span>
+        }
+      </p>
+      } @else {
+      <p class="metric-hint">
+        No usaste boosts en este periodo. Cuando actives uno verás aquí su impacto frente a los
+        días normales.
+      </p>
+      }
+    </section>
+  </div>
+
+  <section class="data-panel chart-card">
+    <div class="section-head">
+      <h2>Evolución diaria</h2>
+      <span class="chart-legend"><i class="dot views"></i> Vistas</span>
+    </div>
+    <div class="daily-chart" role="img" aria-label="Vistas por día en el periodo">
+      @for (point of data.dailySeries; track point.date) {
+      <div
+        class="chart-col"
+        [title]="point.date + ': ' + point.views + ' vistas, ' + point.contactClicks + ' clics'"
+      >
+        <span class="chart-bar" [style.height.%]="chartBarHeight(point.views)"></span>
+      </div>
+      } @empty {
+      <p class="metric-hint">Sin datos diarios todavía.</p>
+      }
+    </div>
+  </section>
+
+  <div class="insight-grid">
+    <section class="data-panel insight-card">
+      <h2>Mejores días</h2>
+      @if (topDays().length > 0) {
+      <ul class="demand-list">
+        @for (day of topDays(); track day.slot) {
+        <li>
+          <span>{{ day.label }}</span>
+          <strong>{{ day.views }} vistas</strong>
+          <small>{{ day.contactClicks }} clics</small>
+        </li>
+        }
+      </ul>
+      } @else {
+      <p class="metric-hint">Aún no hay actividad suficiente para calcular tus mejores días.</p>
+      }
+    </section>
+
+    <section class="data-panel insight-card">
+      <h2>Mejores horas</h2>
+      @if (topHours().length > 0) {
+      <ul class="demand-list">
+        @for (hour of topHours(); track hour.slot) {
+        <li>
+          <span>{{ hour.label }}</span>
+          <strong>{{ hour.views }} vistas</strong>
+          <small>{{ hour.contactClicks }} clics</small>
+        </li>
+        }
+      </ul>
+      } @else {
+      <p class="metric-hint">Aún no hay actividad suficiente para calcular tus mejores horas.</p>
+      }
+    </section>
+  </div>
+
+  <section class="data-panel">
+    <h2>Rendimiento por anuncio</h2>
+    @if (data.ads.length > 0) {
+    <div class="ads-table-wrap">
+      <table class="analytics-table">
+        <thead>
+          <tr>
+            <th>Anuncio</th>
+            <th>Estado</th>
+            <th>Vistas únicas</th>
+            <th>Clics</th>
+            <th>CTR</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ad of data.ads; track ad.adId) {
+          <tr>
+            <td>{{ ad.title || 'Sin título' }}</td>
+            <td><span class="pill">{{ adStatusLabel(ad.status) }}</span></td>
+            <td>
+              {{ ad.uniqueViews }}
+              <small class="cell-sub">{{ ad.views }} totales</small>
+            </td>
+            <td>{{ ad.contactClicks }}</td>
+            <td>{{ ad.contactRate }}%</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    } @else {
+    <p class="metric-hint">Crea tu primer anuncio para empezar a medir su rendimiento.</p>
+    }
+  </section>
+
+  <section class="data-panel recommendations">
+    <h2>Recomendaciones</h2>
+    @if (recommendations().length > 0) {
+    <ul>
+      @for (tip of recommendations(); track tip) {
+      <li>
+        <mat-icon>lightbulb</mat-icon>
+        <span>{{ tip }}</span>
+      </li>
+      }
+    </ul>
+    } @else {
+    <p class="metric-hint">Sin recomendaciones pendientes: tu anuncio está rindiendo bien.</p>
+    }
+  </section>
+  }
+}
