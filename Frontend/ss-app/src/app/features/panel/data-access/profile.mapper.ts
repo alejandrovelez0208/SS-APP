@@ -67,6 +67,7 @@ export class AccountMapper {
 
       status: dto.status as ProfileStatus,
       verificationStatus: dto.verificationStatus as VerificationStatus,
+      complete: dto.complete === true,
       updatedAt: dto.updatedAt ?? new Date().toISOString(),
     };
   }

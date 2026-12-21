@@ -74,6 +74,7 @@ const secondProfileDto = {
   id: 2,
   profileName: 'Esperanza',
   nationality: 'Argentina',
+  complete: false,
   photos: [],
 };
 
@@ -221,6 +222,27 @@ test.describe('Panel - Mi perfil', () => {
     await carmencitaRow.getByRole('link', { name: 'Edit profile' }).click();
     await expect(page).toHaveURL(/\/panel\/profiles\/1$/);
     await expect(page.getByLabel('Alias público del perfil')).toHaveValue('Carmencita');
+  });
+
+  test('muestra el aviso solo para el perfil incompleto seleccionado', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await seedSession(page, agencyUser);
+    await mockPanelProfileRoutes(page, [profileDto, secondProfileDto]);
+    await page.route(`${API}/auth/current-user`, (route) => json(route, agencyUser));
+
+    await page.goto('/panel/overview');
+    await expect(page.getByRole('heading', { name: 'Carmencita' })).toBeVisible();
+    await expect(page.locator('.account-notice')).toHaveCount(0);
+
+    await page.goto('/panel/profiles/2');
+    const notice = page.locator('.account-notice');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('El perfil Esperanza está incompleto.');
+    const action = notice.getByRole('link', { name: 'Completar perfil' });
+    await expect(action).toHaveAttribute('href', '/panel/profiles/2');
+
+    await page.goto('/panel/profiles/1');
+    await expect(page.locator('.account-notice')).toHaveCount(0);
   });
 
   test('guarda la nacionalidad del perfil sin mover el país de residencia', async ({ page }) => {

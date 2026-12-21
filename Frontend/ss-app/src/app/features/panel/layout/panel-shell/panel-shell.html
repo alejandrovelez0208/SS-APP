@@ -72,8 +72,14 @@
           <strong>Verify your email to publish your profile.</strong>
           <span>We sent a verification link to {{ user()?.email }}.</span>
           } @else {
-          <strong>Your profile is incomplete.</strong>
-          <span>Complete it so it can appear in the directory.</span>
+          <strong>
+            @if (isAgency()) {
+              El perfil {{ incompleteProfile()?.profileName }} está incompleto.
+            } @else {
+              Tu perfil está incompleto.
+            }
+          </strong>
+          <span>Complétalo para que pueda aparecer en el directorio.</span>
           }
         </div>
         @if (needsEmailVerification()) {
@@ -81,8 +87,8 @@
           Resend email
         </button>
         }
-        <a mat-flat-button class="notice-action notice-primary" routerLink="/panel/profiles">
-          {{ needsProfile() ? 'Complete profile' : 'Review profile' }}
+        <a mat-flat-button class="notice-action notice-primary" [routerLink]="profileNoticeRoute()">
+          {{ needsProfile() ? 'Completar perfil' : 'Revisar perfil' }}
         </a>
       </section>
       }

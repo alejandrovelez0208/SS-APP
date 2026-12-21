@@ -163,13 +163,28 @@ class AuthServiceImplTest {
 		Profile profile = buildProfile();
 		when(userRepository.findByEmail("ava@test.com")).thenReturn(Optional.of(user));
 		when(passwordEncoder.matches("secret123", "hash")).thenReturn(true);
-		when(profileRepository.findFirstByAccount_IdAccount(10L)).thenReturn(Optional.of(profile));
+		when(profileRepository.findFirstByAccount_IdAccountOrderByIdAsc(10L)).thenReturn(Optional.of(profile));
 
 		LoginResponse response = service.login("ava@test.com", "secret123");
 
 		assertEquals("access-token", response.getToken());
 		assertTrue(response.isEmailVerified());
 		assertEquals(2L, response.getProfileId());
+	}
+
+	@Test
+	void currentUserUsesTheOrderedPrimaryProfileForCompleteness() {
+		User user = buildUser(true);
+		Profile profile = buildProfile();
+		profile.setCompletedAt(Instant.now());
+		when(serviceUtils.getUserByEmailOrThrow("ava@test.com")).thenReturn(user);
+		when(profileRepository.findFirstByAccount_IdAccountOrderByIdAsc(10L))
+				.thenReturn(Optional.of(profile));
+
+		LoginResponse response = service.currentUser("ava@test.com");
+
+		assertEquals(2L, response.getProfileId());
+		assertTrue(response.isProfileComplete());
 	}
 
 	@Test
@@ -182,7 +197,7 @@ class AuthServiceImplTest {
 		profile.setVerificationLevel(com.webapplication.ss_app.dtos.enums.ProfileVerificationLevel.AGE_VERIFIED);
 
 		when(userRepository.findByVerificationToken("token")).thenReturn(Optional.of(user));
-		when(profileRepository.findFirstByAccount_IdAccount(10L)).thenReturn(Optional.of(profile));
+		when(profileRepository.findFirstByAccount_IdAccountOrderByIdAsc(10L)).thenReturn(Optional.of(profile));
 
 		service.verifyEmail("token");
 

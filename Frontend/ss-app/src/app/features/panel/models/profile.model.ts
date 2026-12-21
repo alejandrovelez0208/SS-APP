@@ -61,6 +61,7 @@ export interface Profile {
 
   status: ProfileStatus;
   verificationStatus: VerificationStatus;
+  complete: boolean;
   updatedAt: string;
 }
 

@@ -166,7 +166,7 @@ public class AuthServiceImpl implements AuthService {
 		final String token = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
 
 		Profile profile = profileRepository
-				.findFirstByAccount_IdAccount(user.getAccount().getIdAccount())
+				.findFirstByAccount_IdAccountOrderByIdAsc(user.getAccount().getIdAccount())
 				.orElse(null);
 
 		final String refreshToken = refreshTokenService.createToken(user);
@@ -272,7 +272,7 @@ public class AuthServiceImpl implements AuthService {
 	public LoginResponse currentUser(String email) {
 		User user = serviceUtils.getUserByEmailOrThrow(email);
 		Profile profile = profileRepository
-				.findFirstByAccount_IdAccount(user.getAccount().getIdAccount())
+				.findFirstByAccount_IdAccountOrderByIdAsc(user.getAccount().getIdAccount())
 				.orElse(null);
 		return toLoginResponse(user, profile, null, null);
 	}
@@ -285,7 +285,7 @@ public class AuthServiceImpl implements AuthService {
 
 		final String accessToken = jwtUtil.generateToken(user.getEmail(), user.getRole().name());
 		Profile profile = profileRepository
-				.findFirstByAccount_IdAccount(user.getAccount().getIdAccount())
+				.findFirstByAccount_IdAccountOrderByIdAsc(user.getAccount().getIdAccount())
 				.orElse(null);
 
 		return toLoginResponse(user, profile, accessToken, rotated.refreshToken());
@@ -345,7 +345,7 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	private void activateCompletedProfile(User user) {
-		profileRepository.findFirstByAccount_IdAccount(user.getAccount().getIdAccount())
+		profileRepository.findFirstByAccount_IdAccountOrderByIdAsc(user.getAccount().getIdAccount())
 				.filter(profile -> profile.getCompletedAt() != null
 						&& profile.getVerificationLevel() != null
 						&& profile.getVerificationLevel().canPublish())
