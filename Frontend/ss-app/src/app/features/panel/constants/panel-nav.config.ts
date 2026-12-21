@@ -14,12 +14,14 @@ const verification: PanelNavItem = {
   icon: 'verified_user',
 };
 const boosts: PanelNavItem = { label: 'Boosts', route: 'boosts', icon: 'bolt' };
+const analytics: PanelNavItem = { label: 'Analítica', route: 'analytics', icon: 'insights' };
 const ad: PanelNavItem = { label: 'Mis anuncios', route: 'anuncios', icon: 'campaign' };
 
 export function navFor(type: AccountType | undefined): PanelNavItem[] {
   if (type === AccountType.AGENCY) {
     return [
       overview,
+      analytics,
       ad,
       { label: 'Mis perfiles', route: 'profiles', icon: 'group' },
       verification,
@@ -30,6 +32,7 @@ export function navFor(type: AccountType | undefined): PanelNavItem[] {
 
   return [
     overview,
+    analytics,
     ad,
     { label: 'Mi perfil', route: 'profiles', icon: 'person' },
     verification,

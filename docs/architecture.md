@@ -63,6 +63,14 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - i18n: headline_en, about_short_en; selector ES/EN en detalle publico.
 - Variables relevantes: SUPPORT_WHATSAPP, BRAND_NAME, WHATSAPP_MESSAGE_TEMPLATE, AVAILABLE_NOW_TTL_MINUTES, ANALYTICS_PERIOD_DAYS, BENCHMARK_MIN_PROFILES, VIDEO_MAX_BYTES, VIDEO_MAX_DURATION_SECONDS, WEEKLY_CRON.
 
+## Bloque H - Analitica diferencial
+
+- `panel_analytics` combina eventos `profile_contact_event` (`VIEW`, `CONTACT_CLICK`) con `profile_boost`: vistas unicas por `ip_hash`, CTR, comparativa con periodo anterior, serie diaria, demanda por dia/hora, metricas por anuncio e impacto de boosts.
+- El acceso se controla desde `plan.analytics`; `SubscriptionDto` expone `analytics` y `GET /api/panel/listings` expone `analyticsEnabled`.
+- Endpoints: `GET /api/panel/analytics/overview?profileId=` (perfil) y `GET /api/panel/analytics/account` (consolidado y ranking de agencia).
+- Frontend: `/panel/analytics` con vista Free (upsell), Pro (dashboard) y Agency (ranking + selector); Mis anuncios oculta metricas en Free.
+- Variables: `ANALYTICS_PERIOD_DAYS`, `BENCHMARK_MIN_PROFILES`.
+
 ## Bloque G - Perfil vs anuncio definitivo
 
 - profile: identidad personal, birth_date privada, atributos fisicos por defecto, contacto/canales, libreria de fotos y verificacion.

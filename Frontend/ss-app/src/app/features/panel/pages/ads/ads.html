@@ -123,10 +123,18 @@
               @if (row.ad.moderationReason) {
                 <p class="listing-reason">Motivo: {{ row.ad.moderationReason }}</p>
               }
+              @if (analyticsEnabled()) {
               <div class="listing-metrics">
                 <span><strong>{{ row.viewsLast30Days }}</strong> vistas</span>
                 <span><strong>{{ row.contactClicksLast30Days }}</strong> clics</span>
               </div>
+              } @else {
+              <p class="listing-upsell">
+                <mat-icon>insights</mat-icon>
+                <span>La analítica de vistas y clics está disponible en Pro y Agency.</span>
+                <a routerLink="/precios">Mejorar plan</a>
+              </p>
+              }
               <div class="listing-actions">
                 <a
                   mat-stroked-button

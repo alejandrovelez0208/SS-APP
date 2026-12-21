@@ -225,6 +225,14 @@ Base: `/api/public`
 - Mis anuncios: boton "Eliminar" por tarjeta con confirmacion destructiva; si el anuncio esta ACTIVE avisa que dejara de ser visible. Se actualiza el listado y si el filtro actual queda vacio vuelve a "Todos".
 - Pruebas: AdServiceTest (borrado propio y rechazo de anuncio ajeno) y E2E de eliminacion con confirmacion/cancelacion.
 
+## Bloque H - Analitica diferencial (RF-43 a RF-47)
+
+- `GET /api/panel/analytics/overview?profileId=` devuelve vistas totales y unicas (por `ip_hash`), clics, tasa de contacto (clics / vistas unicas), comparacion con periodo anterior, serie diaria, demanda por dia/hora, metricas por anuncio, impacto de boosts, visibilidad, posicion/total en zona y benchmark anonimo.
+- `GET /api/panel/analytics/account` devuelve consolidado y ranking de perfiles para agencias.
+- El acceso depende de `plan.analytics` (`SubscriptionDto.analytics`); Free recibe error de negocio y no ve vistas/clics reales en `GET /api/panel/listings` (`analyticsEnabled=false`).
+- Panel: ruta `/panel/analytics`, item "Analitica", KPIs, grafico de barras CSS, demanda, anuncios, recomendaciones y selector/ranking para agencia; Free muestra upsell a Pro/Agency y Mis anuncios oculta metricas.
+- Configuracion: `analytics_period_days`, `benchmark_min_profiles`.
+
 ## SSR dev: evitar ECONNREFUSED al arrancar Angular
 
 - Las rutas :city/:zone pasaron de RenderMode.Prerender a RenderMode.Server: 

@@ -36,7 +36,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
 	private final PlanRepository planRepository;
 
-	private record PlanValues(String name, long priceCop, int maxProfiles, int includedBoosts) {
+	private record PlanValues(String name, long priceCop, int maxProfiles, int includedBoosts,
+			boolean analytics) {
 	}
 
 	@Override
@@ -110,6 +111,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 				.monthlyPriceCop(values.priceCop())
 				.maxProfiles(values.maxProfiles())
 				.includedBoosts(values.includedBoosts())
+				.analytics(values.analytics())
 				.startsAt(Instant.now())
 				.build();
 	}
@@ -124,6 +126,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 				.monthlyPriceCop(values.priceCop())
 				.maxProfiles(values.maxProfiles())
 				.includedBoosts(values.includedBoosts())
+				.analytics(values.analytics())
 				.startsAt(subscription.getStartsAt())
 				.endsAt(subscription.getEndsAt())
 				.build();
@@ -155,7 +158,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
 	private PlanValues toValues(Plan plan) {
 		return new PlanValues(plan.getName(), plan.getPriceCop(), plan.getMaxProfiles(),
-				plan.getIncludedBoosts());
+				plan.getIncludedBoosts(), plan.isAnalytics());
 	}
 
 	private String tableCode(PlanCode plan) {

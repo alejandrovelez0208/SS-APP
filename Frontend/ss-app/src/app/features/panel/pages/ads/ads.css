@@ -131,6 +131,29 @@
   font-size: 16px;
 }
 
+.listing-upsell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.listing-upsell mat-icon {
+  color: var(--gold);
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.listing-upsell a {
+  color: var(--gold);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .listing-actions {
   display: flex;
   flex-wrap: wrap;

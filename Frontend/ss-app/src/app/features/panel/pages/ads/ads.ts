@@ -98,6 +98,8 @@ export class PanelAds implements OnInit {
     return filter === 'ALL' ? source : source.filter((row) => row.ad.status === filter);
   });
 
+  readonly analyticsEnabled = computed(() => this.list()?.analyticsEnabled === true);
+
   readonly onboardingCompletion = computed(() => computeAdCompletion(null));
 
   readonly summaryText = computed(() => {

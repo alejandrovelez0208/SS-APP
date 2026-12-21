@@ -28,4 +28,10 @@ public class PanelAnalyticsController {
 			@RequestParam Long profileId) {
 		return ResponseEntity.ok(analyticsService.getOverview(authentication.getName(), profileId));
 	}
+
+	@GetMapping("/account")
+	public ResponseEntity<com.webapplication.ss_app.dtos.response.PanelAnalyticsAccountDto> account(
+			Authentication authentication) {
+		return ResponseEntity.ok(analyticsService.getAccountOverview(authentication.getName()));
+	}
 }

@@ -21,6 +21,7 @@ public class SubscriptionDto implements Serializable {
 	private long monthlyPriceCop;
 	private int maxProfiles;
 	private int includedBoosts;
+	private boolean analytics;
 	private Instant startsAt;
 	private Instant endsAt;
 }

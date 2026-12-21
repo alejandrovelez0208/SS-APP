@@ -27,6 +27,10 @@ export const panelRoutes: Routes = [
         loadComponent: () => import('./pages/overview/overview').then((m) => m.Overview),
       },
       {
+        path: 'analytics',
+        loadComponent: () => import('./pages/analytics/analytics').then((m) => m.PanelAnalytics),
+      },
+      {
         path: 'profiles',
         loadComponent: () => import('./pages/profiles/profiles').then((m) => m.Profiles),
       },
