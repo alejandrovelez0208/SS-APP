@@ -34,6 +34,7 @@ public class ProfileRequest implements Serializable {
 	private Integer weightKg;
 	private Orientation orientation;
 	private String country;
+	private String nationality;
 	private String city;
 	private String phoneCountryCode;
 	private boolean availableAllDay = false;

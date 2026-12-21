@@ -119,6 +119,26 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
 
     await expect(page).toHaveURL(/\/medellin\/el-poblado\/aviso-publico$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Aviso publico');
+
+    const titleSpacing = await page.evaluate(() => {
+      const heading = document.querySelector<HTMLElement>('.listing-title h1');
+      const headline = document.querySelector<HTMLElement>('.listing-headline');
+      if (!heading || !headline) {
+        return null;
+      }
+      const headingStyle = getComputedStyle(heading);
+      const headingRect = heading.getBoundingClientRect();
+      const headlineRect = headline.getBoundingClientRect();
+      return {
+        fontSize: Number.parseFloat(headingStyle.fontSize),
+        lineHeight: Number.parseFloat(headingStyle.lineHeight),
+        gap: headlineRect.top - headingRect.bottom,
+      };
+    });
+    expect(titleSpacing).not.toBeNull();
+    expect(titleSpacing!.lineHeight).toBeGreaterThanOrEqual(titleSpacing!.fontSize * 1.05);
+    expect(titleSpacing!.gap).toBeGreaterThanOrEqual(8);
+
     await expect(page.getByText('Foto verificada')).toHaveCount(1);
     await expect(page.getByText('Mayor de edad verificado')).toBeVisible();
     await expect(page.getByText('Identidad verificada')).toBeVisible();

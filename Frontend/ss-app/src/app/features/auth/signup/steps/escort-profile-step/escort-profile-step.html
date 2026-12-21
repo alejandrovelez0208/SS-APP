@@ -23,17 +23,18 @@
       completas después desde el panel.
     </p>
 
-    <mat-form-field appearance="outline" class="field">
-      <mat-label>Nombre público (alias)</mat-label>
+    <mat-form-field appearance="outline" class="field" subscriptSizing="dynamic">
+      <mat-label>Alias público del perfil</mat-label>
       <input matInput formControlName="nameCompanion" autocomplete="nickname" maxlength="70" />
       <mat-icon matPrefix>person</mat-icon>
+      <mat-hint>Es el nombre con el que te verán los clientes; no es tu usuario de cuenta.</mat-hint>
 
       @if (escortProfileform.get('nameCompanion')?.hasError('required')) {
-        <mat-error>El nombre público es obligatorio</mat-error>
+        <mat-error>El alias público es obligatorio</mat-error>
       }
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="field">
+    <mat-form-field appearance="outline" class="field" subscriptSizing="dynamic">
       <mat-label>Fecha de nacimiento (privada)</mat-label>
       <input matInput type="date" formControlName="birthDate" />
       <mat-icon matPrefix>cake</mat-icon>

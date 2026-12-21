@@ -25,6 +25,7 @@ export interface ProfileApiResponse {
   weightKg: number | null;
   orientation: string | null;
   country: string | null;
+  nationality?: string | null;
   phoneCountryCode: string | null;
   phoneNumber: string | null;
   website: string | null;
@@ -65,6 +66,7 @@ export interface ProfileUpdatePayload {
   weightKg?: number;
   orientation?: string;
   country?: string;
+  nationality?: string;
   phoneCountryCode?: string;
   phoneNumber?: string;
   website?: string;

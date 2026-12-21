@@ -87,6 +87,9 @@ public class Profile {
 
 	private String country;
 
+	@Column(length = 100)
+	private String nationality;
+
 	@Column(name = "phone_country_code", length = 10)
 	private String phoneCountryCode;
 

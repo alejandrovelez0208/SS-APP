@@ -4,6 +4,7 @@ import { Observable, catchError, of, switchMap, tap } from 'rxjs';
 import { AuthApiService } from '@core/auth/auth-api.service';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { AccountType } from '@core/auth/auth.models';
+import { SiteConfigService } from '@core/config/site-config.service';
 import { ProfileApiService, ProfileUpdatePayload } from '@shared/services/profiles/profile-api.service';
 import { MemberApiService } from './member-api.service';
 import { CatalogKey, SignupCatalogStateService } from './signup-catalog-state.service';
@@ -26,6 +27,7 @@ export class SignupAccountService {
   private readonly profileApi = inject(ProfileApiService);
   private readonly memberApi = inject(MemberApiService);
   private readonly session = inject(AuthSessionService);
+  private readonly siteConfig = inject(SiteConfigService);
   private readonly catalogs = inject(SignupCatalogStateService);
 
   register(form: FormGroup, accountType: string): Observable<unknown> {
@@ -118,10 +120,14 @@ export class SignupAccountService {
       payload.orientation = value.orientation;
     }
     if (form.contains('nationality')) {
-      const country = this.countryName(value.nationality);
-      if (country) {
-        payload.country = country;
+      const nationality = this.countryName(value.nationality);
+      if (nationality) {
+        payload.nationality = nationality;
       }
+    }
+    const defaultCountry = this.siteConfig.value('default_country', '');
+    if (defaultCountry && !payload.country) {
+      payload.country = defaultCountry;
     }
     if (form.contains('interCodePhone') && value.interCodePhone) {
       payload.phoneCountryCode = value.interCodePhone;

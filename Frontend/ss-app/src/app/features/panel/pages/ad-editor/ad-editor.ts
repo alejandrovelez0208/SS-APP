@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +9,8 @@ import { DialogService } from '@shared/services/dialog/dialog.service';
 import { SiteConfigService } from '@core/config/site-config.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { resolveApiUrl } from '@shared/utils/api-url';
+import { CurrencyInputDirective } from '@shared/directives/currency-input.directive';
+import { parseCop } from '@shared/utils/currency-format';
 import { Zone, ZoneApiService } from '@shared/services/zones/zone-api.service';
 import { CatalogOptionService } from '../../data-access/catalog-option-service';
 import {
@@ -21,6 +24,18 @@ import { clearLocalDraft, loadLocalDraft, saveLocalDraft } from './ad-editor-loc
 
 const STEP_LABELS = ['Lo esencial', 'Tu anuncio', 'Fotos', 'Revisar y publicar'];
 
+const SECTION_STEPS: Record<string, number> = {
+  title: 1,
+  zone: 1,
+  summary: 2,
+  description: 2,
+  price: 2,
+  services: 2,
+  modalities: 2,
+  schedule: 2,
+  photos: 3,
+};
+
 export interface DescriptionTemplate {
   id: string;
   title: string;
@@ -30,7 +45,7 @@ export interface DescriptionTemplate {
 
 @Component({
   selector: 'app-panel-ad-editor',
-  imports: [MatButtonModule, MatIconModule, RouterLink],
+  imports: [CurrencyInputDirective, CurrencyPipe, MatButtonModule, MatIconModule, RouterLink],
   templateUrl: './ad-editor.html',
   styleUrls: ['../../styles/panel-page.css', '../../styles/panel-material.css', './ad-editor.css'],
 })
@@ -65,6 +80,7 @@ export class PanelAdEditor implements OnInit {
   readonly stepError = signal<string | null>(null);
   readonly showPreview = signal(false);
   readonly draggedPhotoId = signal<number | null>(null);
+  private readonly pendingFocus = signal<string | null>(null);
   readonly selectedTemplateId = signal<string | null>(null);
   readonly templateFeedback = signal<string | null>(null);
   readonly undoSnapshot = signal<{ summary: string; description: string } | null>(null);
@@ -76,6 +92,8 @@ export class PanelAdEditor implements OnInit {
   readonly summary = signal('');
   readonly description = signal('');
   readonly priceFrom = signal('');
+  readonly priceFromNumber = computed(() => parseCop(this.priceFrom()));
+  readonly currency = computed(() => this.siteConfig.value('default_currency', 'COP') || 'COP');
   readonly availableAllDay = signal(true);
   readonly scheduleFrom = signal(this.siteConfig.value('default_schedule_from', ''));
   readonly scheduleTo = signal(this.siteConfig.value('default_schedule_to', ''));
@@ -95,6 +113,10 @@ export class PanelAdEditor implements OnInit {
 
   readonly isEditing = computed(() => this.adId() !== null);
   readonly isPublished = computed(() => this.adStatus() === 'ACTIVE');
+
+  setPriceFrom(value: number | null): void {
+    this.priceFrom.set(value === null ? '' : String(value));
+  }
 
   private readonly lastSavedSnapshot = signal<string | null>(null);
 
@@ -256,6 +278,16 @@ export class PanelAdEditor implements OnInit {
       saveLocalDraft(id, this.buildPayload());
     });
 
+    // Profundiza un enlace desde Resumen en el paso/campo solicitado.
+    effect((onCleanup) => {
+      const focus = this.pendingFocus();
+      if (!focus || this.loading()) {
+        return;
+      }
+      const timer = setTimeout(() => this.applyRequestedFocus(focus), 0);
+      onCleanup(() => clearTimeout(timer));
+    });
+
     // Autoguardado del borrador solo para anuncios no publicados; un ACTIVE
     // requiere confirmacion porque pasa a revision y deja de ser visible.
     effect((onCleanup) => {
@@ -310,6 +342,23 @@ export class PanelAdEditor implements OnInit {
       next: (zones) => this.zones.set(zones),
       error: () => this.zones.set([]),
     });
+    const params = this.route.snapshot.queryParamMap;
+    const focus = params.get('focus');
+    const focusStep = focus ? SECTION_STEPS[focus] : undefined;
+    const requestedStep = Number(params.get('step'));
+    if (focusStep) {
+      this.step.set(focusStep);
+    } else if (
+      Number.isInteger(requestedStep) &&
+      requestedStep >= 1 &&
+      requestedStep <= STEP_LABELS.length
+    ) {
+      this.step.set(requestedStep);
+    }
+    if (focus) {
+      this.pendingFocus.set(focus);
+    }
+
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.adId.set(id);
@@ -317,6 +366,25 @@ export class PanelAdEditor implements OnInit {
     } else {
       this.loadPreviousAdDefaults();
     }
+  }
+
+  private applyRequestedFocus(key: string): void {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    const anchor = document.getElementById(`section-${key}`);
+    if (!anchor) {
+      this.pendingFocus.set(null);
+      return;
+    }
+    anchor.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const control = anchor.matches('input, select, textarea, button')
+      ? anchor
+      : anchor.querySelector<HTMLElement>(
+          'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])',
+        );
+    control?.focus({ preventScroll: true });
+    this.pendingFocus.set(null);
   }
 
   private loadPreviousAdDefaults(): void {

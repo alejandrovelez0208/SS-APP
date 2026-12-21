@@ -22,6 +22,7 @@ export class ProfileStateService {
   private readonly accountState = signal<Account | null>(null);
   private readonly planNameState = signal<string | null>(null);
   private readonly selectedProfileId = signal<string | null>(null);
+  private readonly selectedAdIdState = signal<number | null>(null);
 
   private readonly loadingState = signal(false);
   private readonly errorState = signal<string | null>(null);
@@ -38,6 +39,12 @@ export class ProfileStateService {
     const account = this.accountState();
     return !!account && account.profiles.length < account.maxProfiles;
   });
+
+  readonly selectedAdId = this.selectedAdIdState.asReadonly();
+
+  selectAd(id: number | null): void {
+    this.selectedAdIdState.set(id);
+  }
 
   readonly selectedProfile = computed<Profile | null>(() => {
     const account = this.accountState();
@@ -72,10 +79,15 @@ export class ProfileStateService {
       this.planNameState.set(subscription?.planName ?? null);
       this.accountState.set(account);
 
+      const currentId = this.selectedProfileId();
       const primary =
         account.profiles.find((profile) => profile.isPrimary) ?? account.profiles[0];
+      const nextSelection =
+        currentId && account.profiles.some((profile) => profile.id === currentId)
+          ? currentId
+          : (primary?.id ?? null);
 
-      this.selectedProfileId.set(primary?.id ?? null);
+      this.selectedProfileId.set(nextSelection);
     } catch (error: unknown) {
       console.error('Error loading profile', error);
       this.errorState.set('Could not load your profile. Please try again.');
@@ -120,13 +132,15 @@ export class ProfileStateService {
     this.replaceProfile(updated);
   }
 
-  async setStatus(status: ProfileStatus): Promise<void> {
-    const profile = this.selectedProfile();
+  async setStatus(status: ProfileStatus, profileId?: string): Promise<void> {
+    const profile = profileId
+      ? this.profiles().find((item) => item.id === profileId)
+      : this.selectedProfile();
     if (!profile) {
       return;
     }
     const updated = await this.repository.setStatus(profile.id, status);
-    this.replaceProfile(updated);
+    this.replaceProfile(updated, profileId === undefined);
   }
 
   async addPhoto(file: File): Promise<void> {
@@ -156,7 +170,7 @@ export class ProfileStateService {
     this.replaceProfile(updated);
   }
 
-  private replaceProfile(updated: Profile): void {
+  private replaceProfile(updated: Profile, select = true): void {
     this.accountState.update((account) => {
       if (!account) {
         return account;
@@ -168,6 +182,8 @@ export class ProfileStateService {
         ),
       };
     });
-    this.selectedProfileId.set(updated.id);
+    if (select) {
+      this.selectedProfileId.set(updated.id);
+    }
   }
 }

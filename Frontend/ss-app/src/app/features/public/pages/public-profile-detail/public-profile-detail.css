@@ -388,14 +388,26 @@
   margin-top: 12px;
 }
 
+.listing-title {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+
 .listing-title h1 {
   margin: 0;
   font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .listing-headline {
-  margin: 10px 0 0;
+  margin: 0;
   color: var(--gray);
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 .listing-seals {
@@ -440,8 +452,18 @@
     margin-top: 6px;
   }
 
+  .listing-title {
+    gap: 8px;
+    padding-bottom: 2px;
+  }
+
   .listing-title h1 {
     font-size: 26px;
+    line-height: 1.18;
+  }
+
+  .listing-headline {
+    font-size: 14px;
   }
 
   .strip-viewport {

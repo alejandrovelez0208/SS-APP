@@ -2,6 +2,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { NotificationService } from '@shared/services/notification/notification.service';
+import { CurrencyInputDirective } from '@shared/directives/currency-input.directive';
+import { parseCop } from '@shared/utils/currency-format';
 import {
   AdminAdTemplate,
   AdminAppOption,
@@ -58,7 +60,7 @@ const SETTING_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'app-admin-content',
-  imports: [MatButtonModule, MatIconModule],
+  imports: [CurrencyInputDirective, MatButtonModule, MatIconModule],
   templateUrl: './content.html',
   styleUrls: ['../../styles/admin-page.css', '../../styles/admin-material.css', './content.css'],
 })
@@ -152,6 +154,21 @@ export class AdminContent implements OnInit {
     this.settings.update((current) => ({ ...current, [key]: value }));
   }
 
+  isCurrencySetting(key: string): boolean {
+    return key === 'default_min_rate';
+  }
+
+  currencySettingValue(key: string): number | null {
+    return parseCop(this.settings()[key]);
+  }
+
+  setCurrencySetting(key: string, value: number | null): void {
+    this.settings.update((current) => ({
+      ...current,
+      [key]: value === null ? '' : String(value),
+    }));
+  }
+
   saveSettings(): void {
     this.api.updateSettings(this.settings()).subscribe({
       next: (settings) => {
@@ -175,6 +192,10 @@ export class AdminContent implements OnInit {
   planInput(code: string, field: keyof AdminPlan, event: Event, numeric = false): void {
     const raw = (event.target as HTMLInputElement).value;
     this.patchPlan(code, field, numeric ? Number(raw) : raw);
+  }
+
+  setPlanPrice(code: string, value: number | null): void {
+    this.patchPlan(code, 'priceCop', value ?? 0);
   }
 
   planCheck(code: string, field: keyof AdminPlan, event: Event): void {

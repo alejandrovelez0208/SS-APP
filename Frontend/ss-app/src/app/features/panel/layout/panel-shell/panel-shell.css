@@ -36,18 +36,38 @@
 
 .sidebar-brand {
   display: flex;
-  min-height: 84px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 20px 16px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.sidebar-brand > span:first-child {
-  font-family: 'Cormorant Garamond', serif !important;
-  font-size: 24px;
-  font-weight: 700;
+.sidebar-brand-link {
+  display: inline-flex;
+  align-self: flex-start;
+  max-width: 100%;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sidebar-brand-meta {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sidebar-brand-subtitle {
+  overflow: hidden;
+  color: var(--gray);
+  font: 600 10px 'Inter', sans-serif;
+  letter-spacing: 0.1em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -149,6 +169,13 @@
   overflow: hidden;
 }
 
+.sidebar-user-caption {
+  color: var(--gold);
+  font: 600 9px 'Inter', sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
 .sidebar-user strong {
   color: var(--text);
   font: 600 13px 'Inter', sans-serif;
@@ -238,10 +265,14 @@
     background: #141011;
   }
 
-  .mobile-header > span:not(.account-badge) {
-    font-family: 'Cormorant Garamond', serif !important;
-    font-size: 21px;
-    font-weight: 700;
+  .mobile-brand {
+    display: inline-flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+    text-decoration: none;
   }
 
   .panel-content {

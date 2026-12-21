@@ -2,9 +2,9 @@ import { Injectable, NgZone, inject } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { environment } from '../../../environments/environment';
 import { AuthSessionService } from './auth-session.service';
+import { SESSION_ACTIVITY_KEY, SessionActivityStore } from './session-activity.store';
 import { IdleWarningDialog } from './idle-warning-dialog/idle-warning-dialog';
 
-const LAST_ACTIVITY_KEY = 'ss.session.lastActivity';
 const ACTIVITY_EVENTS = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'];
 const MIN_PERSIST_INTERVAL_MS = 1000;
 
@@ -19,6 +19,7 @@ export class IdleTimeoutService {
   private readonly zone = inject(NgZone);
   private readonly dialog = inject(MatDialog);
   private readonly session = inject(AuthSessionService);
+  private readonly activity = inject(SessionActivityStore);
 
   private readonly timeoutMs = environment.sessionIdleMinutes * 60_000;
   private readonly warningMs = environment.sessionWarningSeconds * 1_000;
@@ -38,7 +39,7 @@ export class IdleTimeoutService {
 
     if (now - this.lastPersistAt >= MIN_PERSIST_INTERVAL_MS) {
       this.lastPersistAt = now;
-      this.writeLastActivity(now);
+      this.activity.write(now);
       this.closeWarning();
       this.schedule();
     }
@@ -52,7 +53,7 @@ export class IdleTimeoutService {
   };
 
   private readonly onStorage = (event: StorageEvent): void => {
-    if (event.key !== LAST_ACTIVITY_KEY) {
+    if (event.key !== SESSION_ACTIVITY_KEY) {
       return;
     }
 
@@ -77,10 +78,10 @@ export class IdleTimeoutService {
     this.running = true;
     this.lastPersistAt = Date.now();
 
-    const lastActivity = this.readLastActivity();
+    const lastActivity = this.activity.read();
 
     if (lastActivity === null) {
-      this.writeLastActivity(this.lastPersistAt);
+      this.activity.write(this.lastPersistAt);
     } else if (Date.now() - lastActivity >= this.timeoutMs) {
       this.logout();
       return;
@@ -99,13 +100,13 @@ export class IdleTimeoutService {
     this.clearTimers();
     this.closeWarning();
     this.unbindListeners();
-    localStorage.removeItem(LAST_ACTIVITY_KEY);
+    this.activity.clear();
   }
 
   private schedule(): void {
     this.clearTimers();
 
-    const lastActivity = this.readLastActivity() ?? Date.now();
+    const lastActivity = this.activity.read() ?? Date.now();
     const remaining = this.timeoutMs - (Date.now() - lastActivity);
 
     if (remaining <= 0) {
@@ -121,7 +122,7 @@ export class IdleTimeoutService {
   }
 
   private evaluate(): void {
-    const lastActivity = this.readLastActivity() ?? Date.now();
+    const lastActivity = this.activity.read() ?? Date.now();
     const remaining = this.timeoutMs - (Date.now() - lastActivity);
 
     if (remaining <= 0) {
@@ -143,7 +144,7 @@ export class IdleTimeoutService {
       return;
     }
 
-    const lastActivity = this.readLastActivity() ?? Date.now();
+    const lastActivity = this.activity.read() ?? Date.now();
     const seconds = Math.max(1, Math.ceil((this.timeoutMs - (Date.now() - lastActivity)) / 1000));
 
     this.dialogRef = this.dialog.open<IdleWarningDialog, { seconds: number }, 'stay' | 'timeout'>(
@@ -166,7 +167,7 @@ export class IdleTimeoutService {
   private touch(): void {
     const now = Date.now();
     this.lastPersistAt = now;
-    this.writeLastActivity(now);
+    this.activity.write(now);
     this.closeWarning();
     this.schedule();
   }
@@ -210,14 +211,5 @@ export class IdleTimeoutService {
     );
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
     window.removeEventListener('storage', this.onStorage);
-  }
-
-  private readLastActivity(): number | null {
-    const value = localStorage.getItem(LAST_ACTIVITY_KEY);
-    return value ? Number(value) : null;
-  }
-
-  private writeLastActivity(value: number): void {
-    localStorage.setItem(LAST_ACTIVITY_KEY, String(value));
   }
 }

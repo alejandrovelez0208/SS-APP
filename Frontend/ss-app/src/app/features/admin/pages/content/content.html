@@ -27,7 +27,15 @@
     @for (key of settingsKeys(); track key) {
       <label class="field" [class.wide]="isLongSetting(key)">
         <span>{{ settingLabel(key) }}</span>
-        @if (isLongSetting(key)) {
+        @if (isCurrencySetting(key)) {
+          <input
+            type="text"
+            inputmode="numeric"
+            appCurrencyInput
+            [appCurrencyInput]="currencySettingValue(key)"
+            (appCurrencyInputChange)="setCurrencySetting(key, $event)"
+          />
+        } @else if (isLongSetting(key)) {
           <textarea rows="3" [value]="settings()[key] ?? ''" (input)="setSetting(key, $event)"></textarea>
         } @else {
           <input type="text" [value]="settings()[key] ?? ''" (input)="setSetting(key, $event)" />
@@ -51,7 +59,13 @@
         </label>
         <label class="field">
           <span>Precio COP</span>
-          <input type="number" [value]="plan.priceCop" (input)="planInput(plan.code, 'priceCop', $event, true)" />
+          <input
+            type="text"
+            inputmode="numeric"
+            appCurrencyInput
+            [appCurrencyInput]="plan.priceCop"
+            (appCurrencyInputChange)="setPlanPrice(plan.code, $event)"
+          />
         </label>
         <label class="field">
           <span>Anuncios activos</span>

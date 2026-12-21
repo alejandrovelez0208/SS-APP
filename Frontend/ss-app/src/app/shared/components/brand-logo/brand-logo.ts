@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { SiteConfigService } from '@core/config/site-config.service';
 
 @Component({
@@ -6,9 +6,14 @@ import { SiteConfigService } from '@core/config/site-config.service';
   templateUrl: './brand-logo.html',
   styleUrl: './brand-logo.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.brand-logo--compact]': "variant() === 'compact'",
+  },
 })
 export class BrandLogo {
   private readonly siteConfig = inject(SiteConfigService);
+
+  readonly variant = input<'default' | 'compact'>('default');
 
   readonly brandName = computed(() => this.siteConfig.value('brand_name', ''));
   readonly logoUrl = computed(() => this.siteConfig.value('brand_logo_url', ''));

@@ -40,19 +40,20 @@
     @switch (step()) {
       @case (1) {
         <h2 class="section-title">Lo esencial</h2>
-        <p class="hint">Con título y zona ya puedes avanzar. Este título será lo que verán los clientes en el listado público; evita tu nombre real si prefieres privacidad.</p>
+        <p class="hint">Con título y zona ya puedes avanzar. El título es solo del anuncio: es lo que verán los clientes en el listado público y no es tu alias ni tu usuario de cuenta.</p>
         @if (isAgency() && !adId()) {
           <label class="field">
-            <span>Perfil</span>
+            <span>Perfil del anuncio</span>
             <select [value]="profileId()" (change)="setProfile($any($event.target).value)">
               @for (profile of profiles(); track profile.id) {
                 <option [value]="profile.id">{{ profile.profileName }}</option>
               }
             </select>
+            <small class="hint">Cada anuncio se publica bajo el alias público de un perfil.</small>
           </label>
         }
-        <label class="field">
-          <span>Título público (máx. 70)</span>
+        <label class="field" id="section-title">
+          <span>Título del anuncio (máx. 70)</span>
           <input type="text" maxlength="70" [value]="title()" (input)="setTitle($event)" [placeholder]="titlePlaceholder()" />
           <small class="counter" [class.error]="title().length > 70">{{ title().length }}/70</small>
         </label>
@@ -64,7 +65,7 @@
             }
           </div>
         }
-        <label class="field">
+        <label class="field" id="section-zone">
           <span>Zona del anuncio</span>
           <select [value]="zoneSlug()" (change)="selectZone($any($event.target).value)">
             <option value="">Selecciona una zona</option>
@@ -130,39 +131,49 @@
             </div>
           }
         </section>
-        <label class="field">
+        <label class="field" id="section-summary">
           <span>Descripción corta (máx. 200)</span>
           <textarea rows="3" maxlength="200" [value]="summary()" (input)="onSummaryInput($event)"></textarea>
           <small class="counter">{{ summary().length }}/200</small>
         </label>
-        <label class="field">
+        <label class="field" id="section-description">
           <span>Descripción larga (máx. 2000)</span>
           <textarea rows="5" maxlength="2000" [value]="description()" (input)="onDescriptionInput($event)"></textarea>
         </label>
-        <p class="hint">Servicios</p>
-        <div class="checkbox-grid">
-          @for (service of services(); track service.id) {
-            <label class="check-item">
-              <input type="checkbox" [checked]="serviceIds().includes(service.id)" (change)="toggleService(service.id, $any($event.target).checked)" />
-              {{ service.label }}
-            </label>
-          }
+        <div id="section-services">
+          <p class="hint">Servicios</p>
+          <div class="checkbox-grid">
+            @for (service of services(); track service.id) {
+              <label class="check-item">
+                <input type="checkbox" [checked]="serviceIds().includes(service.id)" (change)="toggleService(service.id, $any($event.target).checked)" />
+                {{ service.label }}
+              </label>
+            }
+          </div>
         </div>
-        <p class="hint">Modalidades</p>
-        <div class="checkbox-grid">
-          @for (modality of modalities(); track modality.id) {
-            <label class="check-item">
-              <input type="checkbox" [checked]="modalityIds().includes(modality.id)" (change)="toggleModality(modality.id, $any($event.target).checked)" />
-              {{ modality.label }}
-            </label>
-          }
+        <div id="section-modalities">
+          <p class="hint">Modalidades</p>
+          <div class="checkbox-grid">
+            @for (modality of modalities(); track modality.id) {
+              <label class="check-item">
+                <input type="checkbox" [checked]="modalityIds().includes(modality.id)" (change)="toggleModality(modality.id, $any($event.target).checked)" />
+                {{ modality.label }}
+              </label>
+            }
+          </div>
         </div>
         <div class="field-row">
-          <label class="field">
+          <label class="field" id="section-price">
             <span>Tarifa desde (COP)</span>
-            <input type="number" min="0" [value]="priceFrom()" (input)="priceFrom.set($any($event.target).value)" />
+            <input
+              type="text"
+              inputmode="numeric"
+              appCurrencyInput
+              [appCurrencyInput]="priceFromNumber()"
+              (appCurrencyInputChange)="setPriceFrom($event)"
+            />
           </label>
-          <label class="check-item">
+          <label class="check-item" id="section-schedule">
             <input type="checkbox" [checked]="availableAllDay()" (change)="availableAllDay.set($any($event.target).checked)" />
             Disponible todo el día
           </label>
@@ -242,6 +253,7 @@
       }
 
       @case (3) {
+        <div id="section-photos">
         <h2 class="section-title">Fotos</h2>
         <p class="hint">Solo las fotos aprobadas se pueden seleccionar o marcar como portada. Arrastra las fotos seleccionadas para ordenarlas.</p>
         @if (candidates().length === 0) {
@@ -300,6 +312,7 @@
             }
           </div>
         }
+        </div>
       }
 
       @case (4) {
@@ -313,7 +326,7 @@
           <div><dt>Zona</dt><dd>{{ previewZoneLabel() }}</dd></div>
           <div><dt>Ciudad</dt><dd>{{ city() || '—' }}</dd></div>
           <div><dt>Resumen</dt><dd>{{ summary() || '—' }}</dd></div>
-          <div><dt>Tarifa</dt><dd>{{ priceFrom() ? ('$' + priceFrom()) : 'Consultar' }}</dd></div>
+          <div><dt>Tarifa</dt><dd>{{ priceFromNumber() !== null ? (priceFromNumber() | currency: currency() : 'symbol-narrow' : '1.0-0') : 'Consultar' }}</dd></div>
           <div><dt>Fotos seleccionadas</dt><dd>{{ photoIds().length }}</dd></div>
         </dl>
         <ul class="publish-checklist">
@@ -395,7 +408,7 @@
             }
           </div>
         }
-        <p class="live-price">{{ priceFrom() ? ('Desde $' + priceFrom()) : 'Consultar' }}</p>
+        <p class="live-price">{{ priceFromNumber() !== null ? ('Desde ' + (priceFromNumber() | currency: currency() : 'symbol-narrow' : '1.0-0')) : 'Consultar' }}</p>
       </div>
     </article>
     @if (description()) {

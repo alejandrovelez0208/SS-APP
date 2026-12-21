@@ -17,7 +17,23 @@
 @if (profile(); as current) {
   @if (showAdSelector()) {
     <section class="listing-selector" aria-label="Elegir anuncio">
-      <p class="eyebrow">Tus anuncios ({{ availableAds().length }}) · elige cuál revisar</p>
+      <p class="eyebrow">Tus anuncios ({{ availableAds().length }}) · selecciona cuál revisar</p>
+      <div class="selector-current">
+        <div class="selector-current-title">
+          <span>Resumen de</span>
+          <strong>{{ selectedAdTitle() }}</strong>
+        </div>
+        <div class="selector-current-actions">
+          <a mat-stroked-button class="btn-ghost" [routerLink]="adEditRoute()">
+            <mat-icon>edit</mat-icon>
+            Editar este anuncio
+          </a>
+          <a mat-stroked-button class="btn-ghost" [routerLink]="previewRoute()">
+            <mat-icon>visibility</mat-icon>
+            Ver como visitante
+          </a>
+        </div>
+      </div>
       <div class="listing-selector-list">
         @for (ad of availableAds(); track ad.id) {
           <button
@@ -76,17 +92,13 @@
       </p>
       <p class="summary-hint">
         Aquí editas tus datos personales, fotos, verificación y contacto. El título, la zona,
-        la descripción, la tarifa y la publicación se editan en Mis anuncios.
+        la descripción, la tarifa y la publicación se editan desde las tarjetas del anuncio.
       </p>
 
       <div class="summary-actions">
         <a mat-stroked-button class="btn-ghost" [routerLink]="['/panel', 'profiles', current.id]">
           <mat-icon>edit</mat-icon>
           Editar perfil
-        </a>
-        <a mat-stroked-button class="btn-ghost" routerLink="/panel/anuncios">
-          <mat-icon>campaign</mat-icon>
-          Mis anuncios
         </a>
       </div>
     </div>
@@ -104,13 +116,16 @@
       </strong>
       <span>Publica y gestiona tus anuncios desde el panel.</span>
     </div>
-    <a mat-stroked-button class="btn-ghost" routerLink="/panel/anuncios">Gestionar anuncios</a>
   </section>
   }
 
   <section class="section-grid" aria-label="Secciones del anuncio">
     @for (section of adSections(); track section.key) {
-    <a class="card" [routerLink]="adEditRoute()">
+    <a
+      class="card"
+      [routerLink]="adEditRoute()"
+      [queryParams]="{ step: sectionStep(section.key), focus: sectionFocus(section.key) }"
+    >
       <div class="card-header">
         <span class="card-title">
           <mat-icon class="card-icon">{{ section.icon }}</mat-icon>
@@ -121,7 +136,7 @@
         </mat-icon>
       </div>
       <span class="card-hint">{{ section.complete ? 'Completado' : section.hint }}</span>
-      <span class="card-link">{{ section.complete ? 'Revisar' : 'Completar' }} →</span>
+      <span class="card-link">{{ section.complete ? 'Editar' : 'Completar' }} →</span>
     </a>
     }
   </section>

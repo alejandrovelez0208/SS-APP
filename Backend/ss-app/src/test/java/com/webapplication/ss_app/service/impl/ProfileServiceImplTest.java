@@ -111,6 +111,7 @@ class ProfileServiceImplTest {
 		request.setWeightKg(58);
 		request.setOrientation(Orientation.HETEROSEXUAL);
 		request.setBustCm(90);
+		request.setNationality("  Argentina  ");
 
 		when(profileRepository.save(profile)).thenReturn(profile);
 
@@ -120,6 +121,8 @@ class ProfileServiceImplTest {
 		assertEquals("Brown", response.getHairColor());
 		assertEquals(170, response.getHeightCm());
 		assertEquals(90, response.getBustCm());
+		assertEquals("Argentina", response.getNationality());
+		assertEquals("Colombia", response.getCountry());
 	}
 
 	@Test

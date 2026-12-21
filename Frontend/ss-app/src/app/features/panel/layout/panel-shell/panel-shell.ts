@@ -8,6 +8,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
+import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { AuthApiService } from '@core/auth/auth-api.service';
 import { navFor } from '../../constants/panel-nav.config';
@@ -17,6 +18,7 @@ import { AccountType } from '../../models/profile.model';
 @Component({
   selector: 'app-panel-shell',
   imports: [
+    BrandLogo,
     MatButtonModule,
     MatIconModule,
     MatSidenavModule,

@@ -42,6 +42,7 @@ public class ProfileResponse implements Serializable {
 	private Integer hipsCm;
 
 	private String country;
+	private String nationality;
 	private String phoneCountryCode;
 	private String phoneNumber;
 	private String website;

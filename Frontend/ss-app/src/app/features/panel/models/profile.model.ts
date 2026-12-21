@@ -40,6 +40,7 @@ export interface Profile {
   birthDate: string;
   birthDateEstimated?: boolean;
   country: string;
+  nationality: string;
 
   // Datos fisicos por defecto reutilizables por los anuncios
   hairColor: string;

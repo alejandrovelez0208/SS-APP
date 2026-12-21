@@ -3,6 +3,7 @@ import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
 import { AuthApiService } from './auth-api.service';
 import { AuthTokenStore } from './auth-token.store';
+import { SessionActivityStore } from './session-activity.store';
 import { AuthUser } from './auth.models';
 
 @Injectable({
@@ -12,6 +13,7 @@ export class AuthSessionService {
   private readonly authApi = inject(AuthApiService);
   private readonly router = inject(Router);
   private readonly tokenStore = inject(AuthTokenStore);
+  private readonly sessionActivity = inject(SessionActivityStore);
 
   private readonly currentUserSubject = new BehaviorSubject<AuthUser | null>(null);
   readonly currentUser$ = this.currentUserSubject.asObservable();
@@ -19,6 +21,7 @@ export class AuthSessionService {
   initializeAuth(): Promise<void> {
     return new Promise((resolve) => {
       if (!this.isLoggedIn()) {
+        this.sessionActivity.clear();
         this.handleAuthSuccess(null);
         resolve();
         return;
@@ -121,9 +124,15 @@ export class AuthSessionService {
   }
 
   login(loginData: unknown): Observable<AuthUser> {
-    return this.authApi
-      .login(loginData)
-      .pipe(tap((response) => this.handleAuthSuccess(response)));
+    return this.authApi.login(loginData).pipe(
+      tap((response) => {
+        // Un login explícito inicia una sesión nueva: la actividad debe
+        // marcarse antes de emitir el usuario para que IdleTimeoutService no
+        // interprete una actividad antigua como inactividad y cierre la sesión.
+        this.sessionActivity.markNow();
+        this.handleAuthSuccess(response);
+      }),
+    );
   }
 
   logout(): void {
@@ -177,6 +186,7 @@ export class AuthSessionService {
 
   private clearSession(): void {
     this.tokenStore.clear();
+    this.sessionActivity.clear();
     this.currentUserSubject.next(null);
   }
 }
