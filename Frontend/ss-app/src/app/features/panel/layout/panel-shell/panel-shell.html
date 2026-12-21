@@ -2,8 +2,18 @@
   <mat-sidenav #drawer class="panel-sidebar" [mode]="isMobile() ? 'over' : 'side'" [opened]="!isMobile()">
     <div class="sidebar-inner">
       <div class="sidebar-brand">
-        <span>Panel</span>
-        <span class="account-badge">{{ accountTypeLabel() }}</span>
+        <a
+          class="sidebar-brand-link"
+          routerLink="/panel/overview"
+          aria-label="Ir al resumen del panel"
+          (click)="closeMenu(drawer)"
+        >
+          <app-brand-logo variant="compact" />
+        </a>
+        <div class="sidebar-brand-meta">
+          <span class="sidebar-brand-subtitle">Panel de creador</span>
+          <span class="account-badge">{{ accountTypeLabel() }}</span>
+        </div>
       </div>
 
       <nav class="sidebar-nav" aria-label="Panel navigation">
@@ -20,6 +30,7 @@
         <div class="sidebar-user">
           <mat-icon>account_circle</mat-icon>
           <div>
+            <small class="sidebar-user-caption">Cuenta</small>
             <strong>{{ acc.userName }}</strong>
             <span>{{ acc.email }}</span>
           </div>
@@ -42,7 +53,13 @@
       <button mat-icon-button type="button" aria-label="Open menu" (click)="drawer.open()">
         <mat-icon>menu</mat-icon>
       </button>
-      <span>Panel</span>
+      <a
+        class="mobile-brand"
+        routerLink="/panel/overview"
+        aria-label="Ir al resumen del panel"
+      >
+        <app-brand-logo variant="compact" />
+      </a>
       <span class="account-badge">{{ accountTypeLabel() }}</span>
     </header>
 
@@ -55,8 +72,14 @@
           <strong>Verify your email to publish your profile.</strong>
           <span>We sent a verification link to {{ user()?.email }}.</span>
           } @else {
-          <strong>Your profile is incomplete.</strong>
-          <span>Complete it so it can appear in the directory.</span>
+          <strong>
+            @if (isAgency()) {
+              El perfil {{ incompleteProfile()?.profileName }} está incompleto.
+            } @else {
+              Tu perfil está incompleto.
+            }
+          </strong>
+          <span>Complétalo para que pueda aparecer en el directorio.</span>
           }
         </div>
         @if (needsEmailVerification()) {
@@ -64,8 +87,8 @@
           Resend email
         </button>
         }
-        <a mat-flat-button class="notice-action notice-primary" routerLink="/panel/profiles">
-          {{ needsProfile() ? 'Complete profile' : 'Review profile' }}
+        <a mat-flat-button class="notice-action notice-primary" [routerLink]="profileNoticeRoute()">
+          {{ needsProfile() ? 'Completar perfil' : 'Revisar perfil' }}
         </a>
       </section>
       }

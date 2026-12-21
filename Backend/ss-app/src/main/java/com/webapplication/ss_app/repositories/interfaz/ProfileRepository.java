@@ -125,4 +125,6 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 	boolean existsByChannels_Id(Long catalogId);
 
 	Optional<Profile> findFirstByAccount_IdAccount(Long accountId);
+
+	Optional<Profile> findFirstByAccount_IdAccountOrderByIdAsc(Long accountId);
 }

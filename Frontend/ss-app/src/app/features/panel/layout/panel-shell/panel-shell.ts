@@ -8,6 +8,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
 import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
+import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { AuthApiService } from '@core/auth/auth-api.service';
 import { navFor } from '../../constants/panel-nav.config';
@@ -17,6 +18,7 @@ import { AccountType } from '../../models/profile.model';
 @Component({
   selector: 'app-panel-shell',
   imports: [
+    BrandLogo,
     MatButtonModule,
     MatIconModule,
     MatSidenavModule,
@@ -36,6 +38,7 @@ export class PanelShell implements OnInit {
   private readonly breakpointObserver = inject(BreakpointObserver);
 
   readonly account = this.state.account;
+  readonly isAgency = this.state.isAgency;
   readonly navItems = computed(() => navFor(this.state.accountType()));
   readonly user = toSignal(this.authService.currentUser$, {
     initialValue: this.authService.getCurrentUser(),
@@ -43,9 +46,15 @@ export class PanelShell implements OnInit {
   readonly needsEmailVerification = computed(
     () => this.user() !== null && !this.user()?.emailVerified,
   );
-  readonly needsProfile = computed(
-    () => this.user() !== null && !this.user()?.profileComplete,
-  );
+  readonly incompleteProfile = computed(() => {
+    const profile = this.state.selectedProfile();
+    return this.user() !== null && profile !== null && !profile.complete ? profile : null;
+  });
+  readonly needsProfile = computed(() => this.incompleteProfile() !== null);
+  readonly profileNoticeRoute = computed(() => {
+    const profile = this.incompleteProfile();
+    return profile ? ['/panel', 'profiles', profile.id] : ['/panel', 'profiles'];
+  });
 
   readonly accountTypeLabel = computed(() => {
     switch (this.state.accountType()) {

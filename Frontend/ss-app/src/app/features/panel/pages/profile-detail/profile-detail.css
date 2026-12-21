@@ -45,6 +45,33 @@
   font-size: 12px;
 }
 
+.form-grid {
+  align-items: start;
+  row-gap: 18px;
+}
+
+.form-field {
+  min-width: 0;
+}
+
+.form-field mat-hint {
+  display: block;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+:host ::ng-deep .form-field .mat-mdc-form-field-subscript-wrapper {
+  margin-top: 4px;
+}
+
+:host ::ng-deep .form-field .mat-mdc-form-field-hint-wrapper {
+  white-space: normal;
+}
+
+:host ::ng-deep .form-field .mat-mdc-form-field-hint {
+  line-height: 1.35;
+}
+
 .profile-tabs {
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
@@ -106,10 +133,10 @@
 }
 
 .photo-item {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   margin: 0;
-  aspect-ratio: 3 / 4;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.04);
@@ -119,7 +146,15 @@
   border-color: rgba(224, 194, 127, 0.7);
 }
 
-.photo-item img {
+.photo-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.photo-media img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -139,33 +174,43 @@
   height: 36px;
 }
 
-.photo-actions {
-  position: absolute;
-  inset: auto 6px 6px auto;
+.photo-meta {
   display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.photo-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
   gap: 2px;
-  padding: 2px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
+  margin-left: auto;
 }
 
 .photo-actions mat-icon {
-  color: #fff;
+  color: var(--gray);
   font-size: 18px;
   width: 18px;
   height: 18px;
 }
 
 .photo-status {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 2px 8px;
+  display: inline-block;
+  overflow: hidden;
+  min-width: 0;
+  padding: 3px 8px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.65);
   color: #fff;
   font: 700 10px 'Inter', sans-serif;
   letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .photo-status.approved {
@@ -190,7 +235,15 @@
   background: rgba(224, 194, 127, 0.9);
   color: #1b1b1b;
   font: 700 10px 'Inter', sans-serif;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
+}
+
+.phone-prefix {
+  align-self: center;
+  padding: 0 8px 0 12px;
+  color: var(--gold);
+  font: 600 14px 'Inter', sans-serif;
 }
 
 .schedule-toggle {

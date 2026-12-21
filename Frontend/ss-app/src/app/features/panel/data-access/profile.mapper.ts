@@ -41,6 +41,7 @@ export class AccountMapper {
       birthDate: dto.birthDate ?? '',
       birthDateEstimated: dto.birthDateEstimated === true,
       country: dto.country ?? '',
+      nationality: dto.nationality ?? '',
 
       hairColor: dto.hairColor ?? '',
       heightCm: dto.heightCm ?? 0,
@@ -66,6 +67,7 @@ export class AccountMapper {
 
       status: dto.status as ProfileStatus,
       verificationStatus: dto.verificationStatus as VerificationStatus,
+      complete: dto.complete === true,
       updatedAt: dto.updatedAt ?? new Date().toISOString(),
     };
   }

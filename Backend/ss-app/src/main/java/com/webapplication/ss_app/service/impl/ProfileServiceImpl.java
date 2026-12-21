@@ -324,6 +324,9 @@ public class ProfileServiceImpl implements ProfileService {
 		if (request.getCountry() != null) {
 			profile.setCountry(request.getCountry().isBlank() ? null : request.getCountry().trim());
 		}
+		if (request.getNationality() != null) {
+			profile.setNationality(request.getNationality().isBlank() ? null : request.getNationality().trim());
+		}
 		if (request.getPhoneCountryCode() != null) {
 			profile.setPhoneCountryCode(request.getPhoneCountryCode());
 		}
@@ -432,6 +435,7 @@ public class ProfileServiceImpl implements ProfileService {
 				.waistCm(profile.getWaistCm())
 				.hipsCm(profile.getHipsCm())
 				.country(profile.getCountry())
+				.nationality(profile.getNationality())
 				.phoneCountryCode(profile.getPhoneCountryCode())
 				.phoneNumber(profile.getPhoneNumber())
 				.website(profile.getWebsite())

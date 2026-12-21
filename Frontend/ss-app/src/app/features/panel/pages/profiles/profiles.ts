@@ -47,7 +47,7 @@ export class Profiles {
           {
             tipo: 'text',
             nombre: 'name',
-            etiqueta: 'Nombre del perfil',
+            etiqueta: 'Alias público del perfil',
             icono: 'badge',
           },
         ],
@@ -69,7 +69,6 @@ export class Profiles {
   pause(row: ProfileRow): void {
     const nextStatus =
       row.profile.status === ProfileStatus.PAUSED ? ProfileStatus.ACTIVE : ProfileStatus.PAUSED;
-    this.state.selectProfile(row.profile.id);
-    void this.state.setStatus(nextStatus);
+    void this.state.setStatus(nextStatus, row.profile.id);
   }
 }

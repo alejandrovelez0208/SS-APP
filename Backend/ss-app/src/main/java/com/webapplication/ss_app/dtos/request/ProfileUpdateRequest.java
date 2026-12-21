@@ -29,6 +29,7 @@ public class ProfileUpdateRequest implements Serializable {
 	private Integer weightKg;
 	private Orientation orientation;
 	private String country;
+	private String nationality;
 	private String phoneCountryCode;
 	private String phoneNumber;
 	private String website;

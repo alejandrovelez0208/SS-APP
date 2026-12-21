@@ -15,7 +15,7 @@ test.describe('AutenticaciÃ³n', () => {
     await page.getByText('Independent', { exact: true }).click();
     await page.getByRole('button', { name: 'NEXT STEP' }).click();
 
-    await expect(page.getByLabel('UserName')).toBeVisible();
+    await expect(page.getByLabel('Usuario de cuenta')).toBeVisible();
   });
 
   test('la verificaciÃ³n de email muestra el resultado y enlaza al login', async ({
@@ -50,6 +50,12 @@ test.describe('AutenticaciÃ³n', () => {
   test('el login de un miembro redirige al panel', async ({ page }) => {
     await mockApiFallback(page);
     await page.route('**/api/auth/login', (route) => json(route, memberUser));
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        'ss.session.lastActivity',
+        String(Date.now() - 2 * 60 * 60 * 1000),
+      );
+    });
 
     await page.goto('/login');
     await page.getByLabel('Email').fill(memberUser.email);

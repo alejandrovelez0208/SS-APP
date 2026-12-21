@@ -26,7 +26,7 @@ test.describe('Accesibilidad y responsive', () => {
     await next.focus();
     await page.keyboard.press('Enter');
 
-    await expect(page.getByLabel('UserName')).toBeVisible();
+    await expect(page.getByLabel('Usuario de cuenta')).toBeVisible();
   });
 
   test('no hay controles sin nombre accesible en el catÃ¡logo pÃºblico', async ({

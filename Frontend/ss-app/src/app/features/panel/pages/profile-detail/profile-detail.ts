@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { SlicePipe } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -10,13 +11,12 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSliderModule } from '@angular/material/slider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatTabsModule } from '@angular/material/tabs';
+import { MatTabsModule, type MatTabGroup } from '@angular/material/tabs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthApiService } from '@core/auth/auth-api.service';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
-import { StaticDataService } from '@shared/data/static-data.service';
 import { ProfileStatusChip } from '../../components/profile-status-chip/profile-status-chip';
 import { ProfileStateService } from '../../data-access/profile-state.service';
 import { ProfilePrivacyApiService, ProfileTransfer } from '../../data-access/profile-privacy-api.service';
@@ -33,6 +33,7 @@ import {
 import { CatalogOptionService } from '@features/panel/data-access/catalog-option-service';
 import { AppOptionsService } from '@core/config/app-options.service';
 import { SiteConfigService } from '@core/config/site-config.service';
+import { StaticDataService } from '@shared/data/static-data.service';
 
 @Component({
   selector: 'app-panel-profile-detail',
@@ -62,7 +63,6 @@ export class ProfileDetail {
   private readonly state = inject(ProfileStateService);
   private readonly notification = inject(NotificationService);
   private readonly catalogOptions = inject(CatalogOptionService);
-  private readonly dataService = inject(StaticDataService);
   private readonly privacyApi = inject(ProfilePrivacyApiService);
   private readonly dialog = inject(DialogService);
   private readonly zoneApi = inject(ZoneApiService);
@@ -71,6 +71,10 @@ export class ProfileDetail {
   private readonly route = inject(ActivatedRoute);
   private readonly appOptions = inject(AppOptionsService);
   private readonly siteConfig = inject(SiteConfigService);
+  private readonly staticData = inject(StaticDataService);
+
+  readonly profileTabs = viewChild<MatTabGroup>('profileTabs');
+  readonly nationalities = signal<string[]>([]);
 
   readonly returnTo = signal<string | null>(this.route.snapshot.queryParamMap.get('returnTo'));
   private readonly authApi = inject(AuthApiService);
@@ -100,7 +104,8 @@ export class ProfileDetail {
     this.appOptions.optionsFor('HAIR_COLOR').map((option) => option.optionValue),
   );
 
-  countries: string[] = [];
+  readonly defaultCountry = computed(() => this.siteConfig.value('default_country', ''));
+  readonly defaultPhoneCode = computed(() => this.siteConfig.value('default_phone_code', ''));
 
   readonly activeTab = signal(0);
   readonly saving = signal(false);
@@ -149,10 +154,10 @@ export class ProfileDetail {
       this.siteConfig.value('default_orientation', '') as Profile['orientation'],
       { nonNullable: true },
     ),
-    country: new FormControl('', {
+    country: new FormControl(this.siteConfig.value('default_country', ''), {
       nonNullable: true,
-      validators: [Validators.required],
     }),
+    nationality: new FormControl('', { nonNullable: true }),
     bustCm: new FormControl<number | null>(null, [
       Validators.min(20),
       Validators.max(300),
@@ -180,20 +185,22 @@ export class ProfileDetail {
       next: (zones) => this.zones.set(zones),
       error: (error: unknown) => console.error('Error loading zones', error),
     });
-    this.dataService.getNationalities().subscribe({
+    this.staticData.getNationalities().subscribe({
       next: (data) => {
-        const names = data.map((country) => country.names.common).sort((a, b) => a.localeCompare(b));
-        const defaultCountry = this.siteConfig.value('default_country', '');
-        this.countries = defaultCountry
-          ? [defaultCountry, ...names.filter((name) => name !== defaultCountry)]
-          : names;
-
-        const selected = this.form.controls.country.value;
-        if (selected && !this.countries.includes(selected)) {
-          this.form.controls.country.setValue('');
-        }
+        const names = data
+          .map((country) => country.names?.common ?? '')
+          .filter((name) => !!name)
+          .sort((a, b) => a.localeCompare(b));
+        this.nationalities.set(names);
       },
-      error: (error) => console.error('Error loading countries', error),
+      error: (error: unknown) => console.error('Error loading nationalities', error),
+    });
+
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const id = params.get('id');
+      if (id) {
+        this.state.selectProfile(id);
+      }
     });
 
     effect(() => {
@@ -282,9 +289,13 @@ export class ProfileDetail {
       case 'AD_ACTIVE':
         void this.router.navigate(['/panel', 'anuncios']);
         break;
-      case 'PROFILE_COMPLETE':
-        this.activeTab.set(0);
+      case 'PROFILE_COMPLETE': {
+        const tabs = this.profileTabs();
+        if (tabs) {
+          tabs.selectedIndex = 0;
+        }
         break;
+      }
       case 'EMAIL':
         this.resendVerificationEmail();
         break;
@@ -499,11 +510,6 @@ export class ProfileDetail {
     }
 
     const value = this.form.getRawValue();
-    if (!value.country || !this.countries.includes(value.country)) {
-      this.form.controls.country.markAsTouched();
-      this.notification.error('Selecciona un país de la lista.');
-      return;
-    }
 
     const measurementControls = [
       this.form.controls.bustCm,
@@ -530,12 +536,13 @@ export class ProfileDetail {
         heightCm: value.heightCm,
         weightKg: value.weightKg,
         orientation: value.orientation,
-        country: value.country,
+        country: this.defaultCountry() || value.country,
+        nationality: value.nationality.trim(),
         bustCm: value.bustCm,
         waistCm: value.waistCm,
         hipsCm: value.hipsCm,
-        phoneCountryCode: value.phoneCountryCode,
-        phoneNumber: value.phoneNumber,
+        phoneCountryCode: this.defaultPhoneCode() || value.phoneCountryCode,
+        phoneNumber: value.phoneNumber.replace(/\D/g, '').slice(0, 10),
         website: value.website,
         channelIds: profile.channelIds,
       });
@@ -586,12 +593,22 @@ export class ProfileDetail {
   photoStatusLabel(status: string): string {
     switch (status) {
       case 'APPROVED':
-        return 'Published';
+        return 'Publicada';
       case 'REJECTED':
-        return 'Rejected';
+        return 'Rechazada';
       default:
-        return 'Pending review';
+        return 'En revisión';
     }
+  }
+
+  onPhoneNumberInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replace(/\D/g, '').slice(0, 10);
+    if (input.value !== digits) {
+      input.value = digits;
+    }
+    this.form.controls.phoneNumber.setValue(digits, { emitEvent: false });
+    this.form.controls.phoneNumber.markAsDirty();
   }
 
   uploadVideo(event: Event): void {
@@ -653,10 +670,6 @@ export class ProfileDetail {
   }
 
   private writeForm(profile: Profile): void {
-    const country = profile.country?.trim() ?? '';
-    const validCountry =
-      this.countries.length === 0 || this.countries.includes(country) ? country : '';
-
     this.form.patchValue({
       profileName: profile.profileName,
       gender: profile.gender,
@@ -665,12 +678,13 @@ export class ProfileDetail {
       heightCm: profile.heightCm,
       weightKg: profile.weightKg,
       orientation: profile.orientation,
-      country: validCountry,
+      country: this.defaultCountry() || profile.country?.trim() || '',
+      nationality: profile.nationality ?? '',
       bustCm: profile.bustCm,
       waistCm: profile.waistCm,
       hipsCm: profile.hipsCm,
-      phoneCountryCode: profile.phoneCountryCode,
-      phoneNumber: profile.phoneNumber,
+      phoneCountryCode: this.defaultPhoneCode() || profile.phoneCountryCode?.trim() || '',
+      phoneNumber: (profile.phoneNumber ?? '').replace(/\D/g, '').slice(0, 10),
       website: profile.website,
     });
   }

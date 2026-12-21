@@ -16,6 +16,7 @@ describe('AccountMapper.toProfile', () => {
       weightKg: 58,
       orientation: 'HETEROSEXUAL',
       country: 'Colombia',
+      nationality: 'Argentina',
       phoneCountryCode: '+57',
       phoneNumber: '3000000000',
       website: '',
@@ -25,6 +26,7 @@ describe('AccountMapper.toProfile', () => {
       hipsCm: 95,
       status: 'ACTIVE',
       verificationStatus: 'VERIFIED',
+      complete: true,
       updatedAt: '2026-12-15T10:00:00Z',
       photos: [
         {
@@ -41,6 +43,9 @@ describe('AccountMapper.toProfile', () => {
     const profile = AccountMapper.toProfile(dto);
 
     expect(profile.profileName).toBe('Real Name');
+    expect(profile.country).toBe('Colombia');
+    expect(profile.nationality).toBe('Argentina');
+    expect(profile.complete).toBe(true);
     expect(profile.birthDate).toBe('1999-05-10');
     expect(profile.age).toBe(27);
     expect(profile.hairColor).toBe('Brown');

@@ -49,3 +49,34 @@ img {
   border: 2px solid var(--primary);
   transform: rotate(45deg);
 }
+
+:host(.brand-logo--compact) {
+  margin: 0;
+  max-width: 100%;
+}
+
+:host(.brand-logo--compact) img {
+  height: 28px;
+  margin-right: -4px;
+}
+
+:host(.brand-logo--compact) .logo-text {
+  font-size: 1.2rem;
+  letter-spacing: 1.8px;
+  line-height: 1.2;
+}
+
+:host(.brand-logo--compact) .divider {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  :host(.brand-logo--compact) img {
+    height: 26px;
+  }
+
+  :host(.brand-logo--compact) .logo-text {
+    font-size: 1.05rem;
+    letter-spacing: 1.4px;
+  }
+}

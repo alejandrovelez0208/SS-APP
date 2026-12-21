@@ -19,4 +19,11 @@ describe('BrandLogo', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('aplica la clase compacta cuando se usa en el panel', () => {
+    fixture.componentRef.setInput('variant', 'compact');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.classList.contains('brand-logo--compact')).toBe(true);
+  });
 });

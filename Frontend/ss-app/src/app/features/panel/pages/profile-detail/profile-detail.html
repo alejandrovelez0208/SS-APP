@@ -113,16 +113,17 @@
 </section>
 
 
-  <mat-tab-group class="profile-tabs" [selectedIndex]="activeTab()" (selectedIndexChange)="activeTab.set($event)"
+  <mat-tab-group class="profile-tabs" #profileTabs (selectedIndexChange)="activeTab.set($event)"
   animationDuration="150ms">
   <!-- BASICS -->
   <mat-tab label="Basics">
     <div class="tab-body">
       <div class="form-grid">
-        <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Profile name (privado)</mat-label>
+        <mat-form-field appearance="outline" class="form-field" subscriptSizing="dynamic">
+          <mat-label>Alias público del perfil</mat-label>
           <input matInput [formControl]="form.controls.profileName" />
           <mat-icon matPrefix>person</mat-icon>
+          <mat-hint>Es el nombre con el que te verán los clientes. En agencias, cada perfil tiene su propio alias.</mat-hint>
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="form-field">
@@ -152,20 +153,25 @@
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Country</mat-label>
-          <mat-select [formControl]="form.controls.country">
-            @for (country of countries; track country) {
-            <mat-option [value]="country">{{ country }}</mat-option>
+        <mat-form-field appearance="outline" class="form-field" subscriptSizing="dynamic">
+          <mat-label>País</mat-label>
+          <input matInput [value]="defaultCountry()" disabled />
+          <mat-icon matPrefix>public</mat-icon>
+          <mat-hint>Disponible solo para Colombia por ahora.</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="form-field" subscriptSizing="dynamic">
+          <mat-label>Nacionalidad</mat-label>
+          <mat-select [formControl]="form.controls.nationality">
+            @for (nationality of nationalities(); track nationality) {
+            <mat-option [value]="nationality">{{ nationality }}</mat-option>
             }
           </mat-select>
-          <mat-icon matPrefix>public</mat-icon>
-          @if (form.controls.country.hasError('required')) {
-          <mat-error>Country is required</mat-error>
-          }
+          <mat-icon matPrefix>flag</mat-icon>
+          <mat-hint>Se guarda en tu perfil; puede ser distinta de tu país de residencia.</mat-hint>
         </mat-form-field>
       </div>
-      <mat-form-field appearance="outline" class="form-field">
+      <mat-form-field appearance="outline" class="form-field" subscriptSizing="dynamic">
         <mat-label>Fecha de nacimiento (privada)</mat-label>
         <input matInput type="date" [formControl]="form.controls.birthDate" />
         <mat-hint>Se usa para calcular la edad pública (18+). Nunca se muestra en el anuncio.</mat-hint>
@@ -267,33 +273,37 @@
       <div class="photo-grid">
         @for (photo of current.photos; track photo.id) {
         <figure class="photo-item" [class.cover]="photo.isCover">
-          @if (photo.url) {
-          <img [src]="photo.url" [alt]="'Photo ' + photo.sortOrder" />
-          } @else {
-          <div class="photo-placeholder"><mat-icon>image</mat-icon></div>
-          }
-          <div class="photo-actions">
-            @if (!photo.isCover) {
-            <button mat-icon-button type="button" aria-label="Set as cover" (click)="setCover(photo.id)">
-              <mat-icon>star_border</mat-icon>
-            </button>
+          <div class="photo-media">
+            @if (photo.url) {
+            <img [src]="photo.url" [alt]="'Photo ' + photo.sortOrder" />
+            } @else {
+            <div class="photo-placeholder"><mat-icon>image</mat-icon></div>
             }
-            <button mat-icon-button type="button" aria-label="Remove photo" (click)="removePhoto(photo.id)">
-              <mat-icon>close</mat-icon>
-            </button>
+            @if (photo.isCover) {
+            <span class="cover-tag">Portada</span>
+            }
           </div>
-          @if (photo.isCover) {
-          <span class="cover-tag">Cover</span>
-          }
-          <span
-            class="photo-status"
-            [class.approved]="photo.moderationStatus === 'APPROVED'"
-            [class.pending]="photo.moderationStatus === 'PENDING'"
-            [class.rejected]="photo.moderationStatus === 'REJECTED'"
-            [attr.title]="photo.rejectionReason || null"
-          >
-            {{ photoStatusLabel(photo.moderationStatus) }}
-          </span>
+          <figcaption class="photo-meta">
+            <span
+              class="photo-status"
+              [class.approved]="photo.moderationStatus === 'APPROVED'"
+              [class.pending]="photo.moderationStatus === 'PENDING'"
+              [class.rejected]="photo.moderationStatus === 'REJECTED'"
+              [attr.title]="photo.rejectionReason || null"
+            >
+              {{ photoStatusLabel(photo.moderationStatus) }}
+            </span>
+            <div class="photo-actions">
+              @if (!photo.isCover) {
+              <button mat-icon-button type="button" aria-label="Set as cover" (click)="setCover(photo.id)">
+                <mat-icon>star_border</mat-icon>
+              </button>
+              }
+              <button mat-icon-button type="button" aria-label="Remove photo" (click)="removePhoto(photo.id)">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          </figcaption>
         </figure>
         }
       </div>
@@ -310,15 +320,20 @@
   <mat-tab label="Contact">
     <div class="tab-body">
       <div class="form-grid">
-        <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Country code</mat-label>
-          <input matInput [formControl]="form.controls.phoneCountryCode" />
-          <mat-icon matPrefix>public</mat-icon>
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="form-field">
-          <mat-label>Phone number</mat-label>
-          <input matInput [formControl]="form.controls.phoneNumber" />
-          <mat-icon matPrefix>phone</mat-icon>
+        <mat-form-field appearance="outline" class="form-field phone-field" subscriptSizing="dynamic">
+          <mat-label>Teléfono</mat-label>
+          <span matPrefix class="phone-prefix">{{ defaultPhoneCode() }}</span>
+          <input
+            matInput
+            type="tel"
+            inputmode="numeric"
+            [formControl]="form.controls.phoneNumber"
+            (input)="onPhoneNumberInput($event)"
+          />
+          <mat-hint>Solo números, 10 dígitos. Prefijo fijo de Colombia.</mat-hint>
+          @if (form.controls.phoneNumber.value && form.controls.phoneNumber.value.length !== 10) {
+          <mat-error>Ingresa un número de 10 dígitos.</mat-error>
+          }
         </mat-form-field>
       </div>
 

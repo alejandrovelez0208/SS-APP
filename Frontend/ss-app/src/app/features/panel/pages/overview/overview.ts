@@ -1,7 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CompletionCard } from '../../components/completion-card/completion-card';
 import { ProfileStatusChip } from '../../components/profile-status-chip/profile-status-chip';
 import { computeAdCompletion } from '../../constants/ad-completion';
@@ -21,6 +22,18 @@ const SECTION_ICONS: Record<string, string> = {
   schedule: 'schedule',
 };
 
+const SECTION_TARGETS: Record<string, { step: number; focus: string }> = {
+  title: { step: 1, focus: 'title' },
+  zone: { step: 1, focus: 'zone' },
+  summary: { step: 2, focus: 'summary' },
+  description: { step: 2, focus: 'description' },
+  photos: { step: 3, focus: 'photos' },
+  price: { step: 2, focus: 'price' },
+  services: { step: 2, focus: 'services' },
+  modalities: { step: 2, focus: 'modalities' },
+  schedule: { step: 2, focus: 'schedule' },
+};
+
 type VisibilityState = 'empty' | 'visible' | 'review' | 'paused' | 'draft';
 
 @Component({
@@ -32,6 +45,9 @@ type VisibilityState = 'empty' | 'visible' | 'review' | 'paused' | 'draft';
 export class Overview implements OnInit {
   private readonly state = inject(ProfileStateService);
   private readonly adsApi = inject(PanelAdApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly account = this.state.account;
   readonly profile = this.state.selectedProfile;
@@ -42,11 +58,27 @@ export class Overview implements OnInit {
 
   readonly ads = signal<AdDto[]>([]);
   readonly adsLoading = signal(true);
-  readonly selectedAdId = signal<number | null>(null);
+  readonly selectedAdId = this.state.selectedAdId;
+  readonly selectedAdTitle = computed(() => this.primaryAd()?.title ?? '');
 
   // Todas las cuentas (incluidas agencias con varios perfiles) deben poder
   // elegir cualquier anuncio desde Resumen; no solo los del perfil seleccionado.
   readonly availableAds = computed(() => this.ads());
+
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const raw = params.get('ad');
+      if (raw === null) {
+        return;
+      }
+      const id = Number(raw);
+      if (Number.isInteger(id) && id > 0) {
+        this.state.selectAd(id);
+      } else {
+        this.state.selectAd(null);
+      }
+    });
+  }
 
   readonly primaryAd = computed(() => {
     const available = this.availableAds();
@@ -70,6 +102,18 @@ export class Overview implements OnInit {
     const ad = this.primaryAd();
     return ad ? ['/panel', 'anuncios', String(ad.id), 'edit'] : ['/panel', 'anuncios', 'new'];
   });
+  readonly previewRoute = computed(() => {
+    const ad = this.primaryAd();
+    return ad ? ['/preview', 'listings', String(ad.id)] : ['/panel', 'anuncios'];
+  });
+
+  sectionStep(key: string): number {
+    return SECTION_TARGETS[key]?.step ?? 1;
+  }
+
+  sectionFocus(key: string): string {
+    return SECTION_TARGETS[key]?.focus ?? key;
+  }
   readonly adSections = computed(() =>
     this.adCompletion().sections.map((section) => ({
       ...section,
@@ -146,7 +190,7 @@ export class Overview implements OnInit {
   readonly guideCta = computed(() => {
     switch (this.visibility()) {
       case 'visible':
-        return this.adCompletion().percent === 100 ? 'Ver mis anuncios' : 'Mejorar anuncio';
+        return this.adCompletion().percent === 100 ? 'Ver como visitante' : 'Mejorar anuncio';
       case 'review':
         return 'Revisar anuncio';
       case 'paused':
@@ -158,11 +202,15 @@ export class Overview implements OnInit {
     }
   });
 
-  readonly guideRoute = computed(() =>
-    this.visibility() === 'paused' || (this.visibility() === 'visible' && this.adCompletion().percent === 100)
-      ? ['/panel', 'anuncios']
-      : this.adEditRoute(),
-  );
+  readonly guideRoute = computed(() => {
+    if (this.visibility() === 'paused') {
+      return ['/panel', 'anuncios'];
+    }
+    if (this.visibility() === 'visible' && this.adCompletion().percent === 100) {
+      return this.previewRoute();
+    }
+    return this.adEditRoute();
+  });
 
   readonly doneMessage = computed(() =>
     this.visibility() === 'visible'
@@ -173,7 +221,8 @@ export class Overview implements OnInit {
   readonly firstName = computed(() => this.account()?.userName ?? 'there');
 
   selectAd(ad: AdDto): void {
-    this.selectedAdId.set(ad.id);
+    this.state.selectAd(ad.id);
+    this.syncQueryParam(ad.id);
   }
 
   isActiveAd(id: number): boolean {
@@ -202,13 +251,42 @@ export class Overview implements OnInit {
   ngOnInit(): void {
     this.adsApi.list().subscribe({
       next: (list) => {
-        this.ads.set(list.ads.map((item) => item.ad));
+        const ads = list.ads.map((item) => item.ad);
+        this.ads.set(ads);
+        this.ensureValidSelection(ads);
         this.adsLoading.set(false);
       },
       error: () => {
         this.ads.set([]);
+        this.ensureValidSelection([]);
         this.adsLoading.set(false);
       },
+    });
+  }
+
+  private ensureValidSelection(ads: AdDto[]): void {
+    const selectedId = this.selectedAdId();
+    if (selectedId === null) {
+      return;
+    }
+    if (ads.some((ad) => ad.id === selectedId)) {
+      return;
+    }
+    this.state.selectAd(null);
+    this.syncQueryParam(null);
+  }
+
+  private syncQueryParam(id: number | null): void {
+    const currentRaw = this.route.snapshot.queryParamMap.get('ad');
+    const current = currentRaw === null || currentRaw === '' ? null : Number(currentRaw);
+    if (current === id) {
+      return;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { ad: id },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 }

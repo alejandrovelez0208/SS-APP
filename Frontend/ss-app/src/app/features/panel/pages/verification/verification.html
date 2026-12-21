@@ -8,6 +8,49 @@
   </div>
 </header>
 
+@if (diditPending()) {
+<section class="data-panel didit-notice">
+  <div class="didit-notice-copy">
+    <mat-icon>open_in_new</mat-icon>
+    <div>
+      <strong>Completa la verificación en la nueva pestaña</strong>
+      <span>
+        Cuando termines en Didit, vuelve aquí y pulsa Actualizar estado. La pestaña original
+        permanece abierta.
+      </span>
+    </div>
+  </div>
+  <div class="didit-notice-actions">
+    @if (diditUrl()) {
+      <a
+        mat-stroked-button
+        class="btn-ghost"
+        [href]="diditUrl()"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <mat-icon>open_in_new</mat-icon>
+        Abrir verificación en Didit
+      </a>
+    }
+    <button
+      mat-flat-button
+      class="btn-primary"
+      type="button"
+      [disabled]="refreshingId() !== null"
+      (click)="refreshPendingDidit()"
+    >
+      <mat-icon>refresh</mat-icon>
+      {{ refreshingId() !== null ? 'Comprobando…' : 'Actualizar estado' }}
+    </button>
+    <a mat-stroked-button class="btn-ghost" routerLink="/panel/overview">
+      <mat-icon>arrow_back</mat-icon>
+      Volver al panel
+    </a>
+  </div>
+</section>
+}
+
 @if (loading()) {
 <section class="data-panel empty-state"><p>Cargando estado de verificación…</p></section>
 } @else if (error()) {

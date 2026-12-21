@@ -1,11 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { AppOptionsService } from '@core/config/app-options.service';
 import { SiteConfigService } from '@core/config/site-config.service';
@@ -42,6 +42,9 @@ export class PanelVerification implements OnInit {
   private readonly notification = inject(NotificationService);
   readonly siteConfig = inject(SiteConfigService);
   private readonly appOptions = inject(AppOptionsService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly overview = signal<VerificationOverview | null>(null);
   readonly loading = signal(false);
@@ -55,6 +58,8 @@ export class PanelVerification implements OnInit {
   readonly documentBack = signal<File | null>(null);
   readonly selfie = signal<File | null>(null);
   readonly diditBusy = signal(false);
+  readonly diditPending = signal(false);
+  readonly diditUrl = signal<string | null>(null);
   readonly refreshingId = signal<number | null>(null);
   readonly ageFile = signal<File | null>(null);
   readonly ageChecking = signal(false);
@@ -74,21 +79,39 @@ export class PanelVerification implements OnInit {
 
   ngOnInit(): void {
     void this.state.load();
-    this.load();
+    const diditReturn = this.route.snapshot.queryParamMap.get('didit') === 'return';
+    if (diditReturn) {
+      this.diditPending.set(true);
+      this.load(false, () => this.refreshPendingDidit(false));
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { didit: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    } else {
+      this.load();
+    }
+    this.registerDiditRefreshListeners();
   }
 
-  load(): void {
-    this.loading.set(true);
-    this.error.set(null);
+  load(silent = false, onLoaded?: () => void): void {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
 
     this.api.getOverview().subscribe({
       next: (overview) => {
         this.overview.set(overview);
         this.loading.set(false);
+        onLoaded?.();
       },
       error: (error: unknown) => {
         console.error('Error loading verification', error);
-        this.error.set('Could not load your verification status.');
+        if (!silent) {
+          this.error.set('Could not load your verification status.');
+        }
         this.loading.set(false);
       },
     });
@@ -150,14 +173,38 @@ export class PanelVerification implements OnInit {
 
     this.diditBusy.set(true);
     const target = this.target();
+    // Debe abrirse dentro del gesto del usuario para evitar el bloqueo de popups.
+    const pendingTab = typeof window === 'undefined' ? null : window.open('about:blank', '_blank');
 
     this.api.createDiditSession(target === 'ACCOUNT' ? undefined : target).subscribe({
       next: (session) => {
         this.diditBusy.set(false);
-        window.location.href = session.url;
+        if (!this.isSafeDiditUrl(session.url)) {
+          this.closeTab(pendingTab);
+          this.notification.error('Didit devolvió una dirección de verificación no válida.');
+          return;
+        }
+        this.diditPending.set(true);
+        if (pendingTab) {
+          try {
+            pendingTab.opener = null;
+          } catch {
+            // Algunos navegadores no permiten tocar opener en ventanas ya navegadas.
+          }
+          try {
+            pendingTab.location.href = session.url;
+            this.diditUrl.set(null);
+          } catch {
+            this.diditUrl.set(session.url);
+          }
+        } else {
+          this.diditUrl.set(session.url);
+        }
+        this.load(true);
       },
       error: (error: unknown) => {
         this.diditBusy.set(false);
+        this.closeTab(pendingTab);
         console.error('Error starting Didit session', error);
         this.notification.error(
           this.errorMessage(
@@ -169,7 +216,30 @@ export class PanelVerification implements OnInit {
     });
   }
 
-  refreshRequest(request: VerificationRequest): void {
+  refreshPendingDidit(silent = false): void {
+    if (this.refreshingId() !== null || this.loading()) {
+      return;
+    }
+
+    const pending = this.pendingDiditRequest();
+    if (pending) {
+      this.refreshRequest(pending, silent);
+      return;
+    }
+
+    if (!silent) {
+      this.load(false, () => {
+        const refreshed = this.pendingDiditRequest();
+        if (refreshed) {
+          this.refreshRequest(refreshed, false);
+        } else {
+          this.diditPending.set(false);
+        }
+      });
+    }
+  }
+
+  refreshRequest(request: VerificationRequest, silent = false): void {
     if (this.refreshingId() !== null) {
       return;
     }
@@ -178,18 +248,24 @@ export class PanelVerification implements OnInit {
     this.api.refreshDidit(request.id).subscribe({
       next: (updated) => {
         this.refreshingId.set(null);
-        this.notification.success(`Status: ${updated.status}`);
-        this.load();
+        if (!silent) {
+          this.notification.success(`Status: ${updated.status}`);
+        }
+        this.load(silent);
         if (updated.status !== 'PENDING') {
+          this.diditPending.set(false);
+          this.diditUrl.set(null);
           void this.state.load();
         }
       },
       error: (error: unknown) => {
         this.refreshingId.set(null);
         console.error('Error refreshing Didit status', error);
-        this.notification.error(
-          this.errorMessage(error, 'The provider has no result yet. Try again in a few minutes.'),
-        );
+        if (!silent) {
+          this.notification.error(
+            this.errorMessage(error, 'The provider has no result yet. Try again in a few minutes.'),
+          );
+        }
       },
     });
   }
@@ -306,6 +382,63 @@ export class PanelVerification implements OnInit {
     }
     const profile = this.profiles().find((item) => Number(item.id) === target);
     return profile ? `Profile: ${profile.profileName}` : `Profile ${target}`;
+  }
+
+  private pendingDiditRequest(): VerificationRequest | null {
+    const requests = this.overview()?.requests ?? [];
+    return (
+      requests.find((request) => request.status === 'PENDING' && request.provider === 'DIDIT') ??
+      null
+    );
+  }
+
+  private registerDiditRefreshListeners(): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
+      return;
+    }
+    const onFocus = (): void => this.autoRefreshDidit();
+    const onVisibilityChange = (): void => {
+      if (document.visibilityState === 'visible') {
+        this.autoRefreshDidit();
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    });
+  }
+
+  private autoRefreshDidit(): void {
+    if (this.loading() || this.refreshingId() !== null) {
+      return;
+    }
+    if (!this.diditPending() && !this.pendingDiditRequest()) {
+      return;
+    }
+    this.refreshPendingDidit(true);
+  }
+
+  private isSafeDiditUrl(url: string): boolean {
+    try {
+      return new URL(url).protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+
+  private closeTab(tab: Window | null): void {
+    if (!tab) {
+      return;
+    }
+    try {
+      if (!tab.closed) {
+        tab.close();
+      }
+    } catch {
+      // La pestaña ya no es accesible.
+    }
   }
 
   private resetForm(): void {

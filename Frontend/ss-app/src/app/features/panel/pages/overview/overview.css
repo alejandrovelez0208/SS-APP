@@ -200,6 +200,15 @@
     margin-left: 0;
     width: 100%;
   }
+
+  .selector-current-actions {
+    width: 100%;
+  }
+
+  .selector-current-actions a {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
 }
 
 .listing-selector {
@@ -208,6 +217,48 @@
 
 .listing-selector .eyebrow {
   margin: 0 0 8px;
+}
+
+.selector-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(224, 194, 127, 0.22);
+  border-radius: 10px;
+  background: rgba(224, 194, 127, 0.05);
+}
+
+.selector-current-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.selector-current-title span {
+  color: var(--gray);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.selector-current-title strong {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selector-current-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .listing-selector-list {

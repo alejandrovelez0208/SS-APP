@@ -66,6 +66,7 @@ export class ProfileHttpRepository extends ProfileRepository {
     if ('weightKg' in patch) payload.weightKg = patch.weightKg;
     if ('orientation' in patch) payload.orientation = patch.orientation;
     if ('country' in patch) payload.country = patch.country;
+    if ('nationality' in patch) payload.nationality = patch.nationality;
     if ('phoneCountryCode' in patch) payload.phoneCountryCode = patch.phoneCountryCode;
     if ('phoneNumber' in patch) payload.phoneNumber = patch.phoneNumber;
     if ('website' in patch) payload.website = patch.website;
