@@ -1,16 +1,16 @@
 <div class="discover-page">
   <header class="discover-header">
-    <a class="brand" routerLink="/" [attr.aria-label]="siteConfig.value('brand_name') + ' home'">
+    <a class="brand" routerLink="/" [attr.aria-label]="siteConfig.value('brand_name') + ' inicio'">
       <app-brand-logo />
     </a>
 
     <mat-form-field appearance="outline" class="header-search">
-      <mat-label>Search profiles</mat-label>
+      <mat-label>Buscar perfiles</mat-label>
       <input
         matInput
         type="search"
-        aria-label="Search profiles"
-        placeholder="Name, headline or city"
+        aria-label="Buscar perfiles"
+        placeholder="Alias, título o ciudad"
         [value]="search()"
         (input)="updateSearch($event)"
       />
@@ -19,8 +19,8 @@
 
     <div class="header-actions">
       <a mat-stroked-button class="text-button" routerLink="/precios">Planes</a>
-      <a mat-stroked-button class="text-button" routerLink="/signup">Publish profile</a>
-      <a mat-flat-button class="primary-button" routerLink="/login">Sign in</a>
+      <a mat-stroked-button class="text-button" routerLink="/signup">Publicar perfil</a>
+      <a mat-flat-button class="primary-button" routerLink="/login">Iniciar sesión</a>
     </div>
   </header>
 
@@ -65,20 +65,20 @@
         <h1>{{ siteConfig.value('directory_title') }}</h1>
         <p>{{ siteConfig.value('directory_description') }}</p>
 
-        <div class="hero-stats" aria-label="Directory summary">
-          <span><strong>{{ total() }}</strong> profiles</span>
+        <div class="hero-stats" aria-label="Resumen del directorio">
+          <span><strong>{{ total() }}</strong> perfiles</span>
           <span><mat-icon>verified</mat-icon> {{ siteConfig.value('directory_verified_badge') }}</span>
           <span><mat-icon>bolt</mat-icon> {{ siteConfig.value('directory_updated_badge') }}</span>
         </div>
       </section>
     }
 
-    <section class="filter-bar" aria-label="Profile filters">
+    <section class="filter-bar" aria-label="Filtros de perfiles">
       <mat-form-field appearance="outline" class="filter-field">
-        <mat-label>City</mat-label>
+        <mat-label>Ciudad</mat-label>
         <input
           matInput
-          aria-label="Filter by city"
+          aria-label="Filtrar por ciudad"
           [placeholder]="siteConfig.value('default_city_hint')"
           [value]="city()"
           (input)="updateCity($event)"
@@ -87,9 +87,9 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="filter-field">
-        <mat-label>Gender</mat-label>
+        <mat-label>Género</mat-label>
         <mat-select
-          aria-label="Filter by gender"
+          aria-label="Filtrar por género"
           [value]="gender()"
           (valueChange)="updateGender($event)"
         >
@@ -100,13 +100,13 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="filter-field">
-        <mat-label>Service</mat-label>
+        <mat-label>Servicio</mat-label>
         <mat-select
-          aria-label="Filter by service"
+          aria-label="Filtrar por servicio"
           [value]="serviceId()"
           (valueChange)="updateService($event)"
         >
-          <mat-option [value]="null">All services</mat-option>
+          <mat-option [value]="null">Todos los servicios</mat-option>
           @for (service of services(); track service.id) {
             <mat-option [value]="service.id">{{ service.label }}</mat-option>
           }
@@ -114,13 +114,13 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="filter-field">
-        <mat-label>Modality</mat-label>
+        <mat-label>Modalidad</mat-label>
         <mat-select
-          aria-label="Filter by modality"
+          aria-label="Filtrar por modalidad"
           [value]="modalityId()"
           (valueChange)="updateModality($event)"
         >
-          <mat-option [value]="null">All modalities</mat-option>
+          <mat-option [value]="null">Todas las modalidades</mat-option>
           @for (modality of modalities(); track modality.id) {
             <mat-option [value]="modality.id">{{ modality.label }}</mat-option>
           }
@@ -140,12 +140,12 @@
 
       <button mat-stroked-button class="clear-button" type="button" (click)="clearFilters()">
         <mat-icon>filter_alt_off</mat-icon>
-        Clear
+        Limpiar
       </button>
     </section>
 
     @if (loading()) {
-      <section class="profile-grid" aria-label="Loading profiles">
+      <section class="profile-grid" aria-label="Cargando perfiles">
         @for (item of [1, 2, 3, 4, 5, 6, 7, 8]; track item) {
           <article class="profile-card skeleton-card" aria-hidden="true">
             <div class="skeleton-media"></div>
@@ -160,14 +160,14 @@
     } @else if (error()) {
       <section class="discover-empty">
         <mat-icon>error_outline</mat-icon>
-        <h2>Something went wrong</h2>
+        <h2>Algo salió mal</h2>
         <p>{{ error() }}</p>
         <button mat-flat-button class="primary-button" type="button" (click)="retry()">
-          Try again
+          Reintentar
         </button>
       </section>
     } @else if (profiles().length > 0) {
-      <section class="profile-grid" aria-label="Profiles">
+      <section class="profile-grid" aria-label="Perfiles">
         @for (profile of profiles(); track profile.adId || profile.id; let i = $index) {
           <article class="profile-card">
             <a
@@ -291,25 +291,25 @@
       @if (loadingMore()) {
         <div class="loading-more">
           <mat-icon>hourglass_empty</mat-icon>
-          Loading more profiles…
+          Cargando más perfiles…
         </div>
       } @else if (!hasMore()) {
-        <p class="end-message">You have seen all available profiles.</p>
+        <p class="end-message">Ya viste todos los perfiles disponibles.</p>
       }
     } @else {
       <section class="discover-empty">
         <mat-icon>search_off</mat-icon>
-        <h2>No profiles match your filters</h2>
-        <p>Try another city, service or modality.</p>
+        <h2>No hay perfiles que coincidan con tus filtros</h2>
+        <p>Prueba con otra ciudad, servicio o modalidad.</p>
         <button mat-stroked-button class="text-button" type="button" (click)="clearFilters()">
-          Clear filters
+          Limpiar filtros
         </button>
       </section>
     }
   </main>
 
   @if (profiles().length > 6) {
-    <button mat-icon-button class="back-to-top" type="button" aria-label="Back to top" (click)="scrollTop()">
+    <button mat-icon-button class="back-to-top" type="button" aria-label="Volver arriba" (click)="scrollTop()">
       <mat-icon>keyboard_arrow_up</mat-icon>
     </button>
   }

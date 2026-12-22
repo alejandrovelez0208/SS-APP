@@ -14,7 +14,7 @@ export class DialogService {
     title: string,
     message: string,
     confirmText: string = 'Confirm',
-    cancelText: string = 'Cancel',
+    cancelText: string = 'Cancelar',
     type: 'warning' | 'danger' | 'info' = 'warning',
   ): Observable<boolean> {
     const dialogRef = this.dialog.open(ConfirmDialog, {

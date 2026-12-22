@@ -108,7 +108,7 @@ export class EscortProfileStep {
       error: (error: unknown) => {
         this.registering.set(false);
         console.error('Error creating account', error);
-        this.notification.error('Could not create your account. Please try again.');
+        this.notification.error('No se pudo crear tu cuenta. Intenta de nuevo.');
       },
     });
   }
@@ -124,13 +124,13 @@ export class EscortProfileStep {
       .subscribe({
         next: () => {
           this.finishing.set(false);
-          this.notification.success('Registration complete.');
+          this.notification.success('Registro completado.');
           this.session.finishSignup();
         },
         error: (error: unknown) => {
           this.finishing.set(false);
           console.error('Error completing registration', error);
-          this.notification.error('Could not complete your registration. Please try again.');
+          this.notification.error('No se pudo completar tu registro. Intenta de nuevo.');
         },
       });
   }

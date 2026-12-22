@@ -307,18 +307,18 @@ export class ProfileDetail {
   private resendVerificationEmail(): void {
     const email = this.auth.getCurrentUser()?.email;
     if (!email) {
-      this.notification.error('No email found for this account.');
+      this.notification.error('No se encontró un correo para esta cuenta.');
       return;
     }
 
     this.authApi.resendVerificationEmail(email).subscribe({
       next: () => {
-        this.notification.success('Verification email sent.');
+        this.notification.success('Correo de verificación enviado.');
         this.loadReadiness(this.profile()?.id ?? '');
       },
       error: (error: unknown) => {
         console.error('Error resending verification email', error);
-        this.notification.error('Could not send the verification email.');
+        this.notification.error('No se pudo enviar el correo de verificación.');
       },
     });
   }
@@ -333,12 +333,12 @@ export class ProfileDetail {
     try {
       await this.state.setStatus(ProfileStatus.ACTIVE);
       this.auth.refreshCurrentUser();
-      this.notification.success('Profile activated.');
+      this.notification.success('Perfil activado.');
       this.loadReadiness(this.profile()?.id ?? '');
     } catch (error) {
       console.error('Error activating profile', error);
       this.notification.error(
-        this.resolveSaveError(error, 'Could not activate the profile.'),
+        this.resolveSaveError(error, 'No se pudo activar el perfil.'),
       );
     }
   }
@@ -407,10 +407,10 @@ export class ProfileDetail {
 
     this.dialog
       .openConfirmation(
-        'Revoke consent?',
-        'This profile will be hidden and will need a new identity verification before it can be published again.',
-        'Revoke',
-        'Cancel',
+        '¿Revocar consentimiento?',
+        'Este perfil se ocultará y necesitará una nueva verificación de identidad antes de poder publicarse de nuevo.',
+        'Revocar',
+        'Cancelar',
         'danger',
       )
       .subscribe((confirmed) => {
@@ -422,13 +422,13 @@ export class ProfileDetail {
         this.privacyApi.revokeConsent(Number(profile.id)).subscribe({
           next: async () => {
             this.privacyBusy.set(false);
-            this.notification.success('Consent revoked. The profile is now hidden.');
+            this.notification.success('Consentimiento revocado. El perfil ahora está oculto.');
             await this.state.reload();
           },
           error: (error: unknown) => {
             this.privacyBusy.set(false);
             console.error('Error revoking consent', error);
-            this.notification.error('Could not revoke consent.');
+            this.notification.error('No se pudo revocar el consentimiento.');
           },
         });
       });
@@ -440,7 +440,7 @@ export class ProfileDetail {
       return;
     }
     if (!this.transferReason().trim()) {
-      this.notification.error('Please tell us why you are moving this profile.');
+      this.notification.error('Cuéntanos por qué estás moviendo este perfil.');
       return;
     }
 
@@ -449,13 +449,13 @@ export class ProfileDetail {
       next: () => {
         this.privacyBusy.set(false);
         this.transferReason.set('');
-        this.notification.success('Transfer requested. The current manager must approve it.');
+        this.notification.success('Transferencia solicitada. La cuenta actual debe aprobarla.');
         this.loadTransfers();
       },
       error: (error: unknown) => {
         this.privacyBusy.set(false);
         console.error('Error requesting transfer', error);
-        this.notification.error('Could not request the transfer.');
+        this.notification.error('No se pudo solicitar la transferencia.');
       },
     });
   }
@@ -465,13 +465,13 @@ export class ProfileDetail {
     this.privacyApi.decide(transfer.id, approved).subscribe({
       next: () => {
         this.privacyBusy.set(false);
-        this.notification.success(approved ? 'Transfer approved.' : 'Transfer rejected.');
+        this.notification.success(approved ? 'Transferencia aprobada.' : 'Transferencia rechazada.');
         this.loadTransfers();
       },
       error: (error: unknown) => {
         this.privacyBusy.set(false);
         console.error('Error deciding transfer', error);
-        this.notification.error('Could not update the transfer.');
+        this.notification.error('No se pudo actualizar la transferencia.');
       },
     });
   }
@@ -481,13 +481,13 @@ export class ProfileDetail {
     this.privacyApi.escalate(transfer.id, this.transferReason().trim() || undefined).subscribe({
       next: () => {
         this.privacyBusy.set(false);
-        this.notification.success('Transfer escalated to support.');
+        this.notification.success('Transferencia escalada a soporte.');
         this.loadTransfers();
       },
       error: (error: unknown) => {
         this.privacyBusy.set(false);
         console.error('Error escalating transfer', error);
-        this.notification.error('Could not escalate the transfer.');
+        this.notification.error('No se pudo escalar la transferencia.');
       },
     });
   }
@@ -582,11 +582,26 @@ export class ProfileDetail {
       await this.state.setStatus(next);
       this.auth.refreshCurrentUser();
       this.notification.success(
-        next === ProfileStatus.PAUSED ? 'Profile paused.' : 'Profile resumed.'
+        next === ProfileStatus.PAUSED ? 'Perfil pausado.' : 'Perfil reanudado.'
       );
     } catch (error) {
       console.error('Error updating profile status', error);
-      this.notification.error('Could not update profile status. Please try again.');
+      this.notification.error('No se pudo actualizar el estado del perfil. Intenta de nuevo.');
+    }
+  }
+
+  transferStatusLabel(status: string): string {
+    switch (status) {
+      case 'PENDING':
+        return 'Pendiente';
+      case 'APPROVED':
+        return 'Aprobada';
+      case 'REJECTED':
+        return 'Rechazada';
+      case 'ESCALATED':
+        return 'Escalada';
+      default:
+        return status;
     }
   }
 
@@ -643,13 +658,13 @@ export class ProfileDetail {
         .addPhoto(file)
         .then(() => {
           this.notification.success(
-            'Photo uploaded. It will be published once approved by moderation.',
+            'Foto subida. Se publicará cuando la apruebe moderación.',
           );
         })
         .catch((error: unknown) => {
           console.error('Error uploading photo', error);
           this.notification.error(
-            this.resolveSaveError(error, 'Could not upload the photo. Please try again.'),
+            this.resolveSaveError(error, 'No se pudo subir la foto. Intenta de nuevo.'),
           );
         });
     }
@@ -658,14 +673,14 @@ export class ProfileDetail {
   removePhoto(photoId: string): void {
     void this.state.removePhoto(photoId).catch((error) => {
       console.error('Error removing photo', error);
-      this.notification.error('Could not remove the photo. Please try again.');
+      this.notification.error('No se pudo eliminar la foto. Intenta de nuevo.');
     });
   }
 
   setCover(photoId: string): void {
     void this.state.setCover(photoId).catch((error) => {
       console.error('Error setting cover photo', error);
-      this.notification.error('Could not set the cover photo. Please try again.');
+      this.notification.error('No se pudo establecer la foto de portada. Intenta de nuevo.');
     });
   }
 
@@ -695,7 +710,7 @@ export class ProfileDetail {
 
   private resolveSaveError(
     error: unknown,
-    fallback = 'Could not save the profile. Please try again.',
+    fallback = 'No se pudo guardar el perfil. Intenta de nuevo.',
   ): string {
     if (error instanceof HttpErrorResponse) {
       const body = error.error;

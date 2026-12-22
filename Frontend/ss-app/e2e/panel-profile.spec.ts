@@ -157,7 +157,7 @@ test.describe('Panel - Mi perfil', () => {
     const hintLayout = await page.evaluate(() => {
       const fields = Array.from(document.querySelectorAll<HTMLElement>('mat-form-field.form-field'));
       const alias = fields.find((field) => field.textContent?.includes('Alias público'))!;
-      const gender = fields.find((field) => field.textContent?.includes('Gender'))!;
+      const gender = fields.find((field) => field.textContent?.includes('Género'))!;
       const hint = alias.querySelector('mat-hint')!;
       return {
         gap: gender.getBoundingClientRect().top - hint.getBoundingClientRect().bottom,
@@ -167,8 +167,8 @@ test.describe('Panel - Mi perfil', () => {
     expect(hintLayout.hintText).toContain('cada perfil tiene su propio alias');
     expect(hintLayout.gap).toBeGreaterThanOrEqual(0);
 
-    await page.getByRole('tab', { name: 'Contact' }).click();
-    await expect(page.getByRole('tab', { name: 'Contact' })).toHaveAttribute(
+    await page.getByRole('tab', { name: 'Contacto' }).click();
+    await expect(page.getByRole('tab', { name: 'Contacto' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -177,7 +177,7 @@ test.describe('Panel - Mi perfil', () => {
     await phoneInput.fill('300-123-4567');
     await expect(phoneInput).toHaveValue('3001234567');
 
-    await page.getByRole('tab', { name: 'Photos' }).click();
+    await page.getByRole('tab', { name: 'Fotos' }).click();
     await expect(page.locator('.photo-item')).toHaveCount(2);
     await expect(page.locator('.cover-tag')).toHaveText('Portada');
     await expect(page.locator('.photo-status').first()).toHaveText('En revisión');
@@ -209,7 +209,7 @@ test.describe('Panel - Mi perfil', () => {
     await expect(page.getByRole('heading', { name: 'Mis perfiles' })).toBeVisible();
 
     const esperanzaRow = page.locator('tr').filter({ hasText: 'Esperanza' });
-    await esperanzaRow.getByRole('link', { name: 'Edit profile' }).click();
+    await esperanzaRow.getByRole('link', { name: 'Editar perfil' }).click();
     await expect(page).toHaveURL(/\/panel\/profiles\/2$/);
     await expect(page.getByLabel('Alias público del perfil')).toHaveValue('Esperanza');
     await expect(page.getByLabel('Nacionalidad')).toContainText('Argentina');
@@ -219,7 +219,7 @@ test.describe('Panel - Mi perfil', () => {
 
     await page.goto('/panel/profiles');
     const carmencitaRow = page.locator('tr').filter({ hasText: 'Carmencita' });
-    await carmencitaRow.getByRole('link', { name: 'Edit profile' }).click();
+    await carmencitaRow.getByRole('link', { name: 'Editar perfil' }).click();
     await expect(page).toHaveURL(/\/panel\/profiles\/1$/);
     await expect(page.getByLabel('Alias público del perfil')).toHaveValue('Carmencita');
   });
@@ -268,7 +268,7 @@ test.describe('Panel - Mi perfil', () => {
 
     await page.getByLabel('Nacionalidad').click();
     await page.getByRole('option', { name: 'Argentina', exact: true }).click();
-    await page.getByRole('button', { name: /Save changes/ }).click();
+    await page.getByRole('button', { name: /Guardar cambios/ }).click();
 
     await expect.poll(() => savedBody?.nationality).toBe('Argentina');
     expect(savedBody?.country).toBe('Colombia');

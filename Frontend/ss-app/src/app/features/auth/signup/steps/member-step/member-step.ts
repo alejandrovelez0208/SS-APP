@@ -83,14 +83,14 @@ export class MemberStep {
     this.signupAccount.registerMember(this.memberform, this.avatarFile).subscribe({
       next: () => {
         this.notification.success(
-          'Account created. Check your email to verify it before signing in.',
+          'Cuenta creada. Revisa tu correo para verificarla antes de iniciar sesión.',
         );
         this.busy.set(false);
         this.session.finishSignup();
       },
       error: (error: unknown) => {
         console.error('Error creating member account', error);
-        this.notification.error('Could not create the account. Please try again.');
+        this.notification.error('No se pudo crear la cuenta. Intenta de nuevo.');
         this.busy.set(false);
       },
     });

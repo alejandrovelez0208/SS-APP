@@ -110,7 +110,7 @@ export class PanelVerification implements OnInit {
       error: (error: unknown) => {
         console.error('Error loading verification', error);
         if (!silent) {
-          this.error.set('Could not load your verification status.');
+          this.error.set('No se pudo cargar tu estado de verificación.');
         }
         this.loading.set(false);
       },
@@ -139,7 +139,7 @@ export class PanelVerification implements OnInit {
   checkAge(): void {
     const file = this.ageFile();
     if (!file || this.ageChecking()) {
-      this.notification.error('Select a selfie first.');
+      this.notification.error('Selecciona una selfie primero.');
       return;
     }
 
@@ -151,8 +151,8 @@ export class PanelVerification implements OnInit {
         this.ageResult.set(result.result);
         this.notification.success(
           result.result === 'PASS'
-            ? 'Age verified. You can publish.'
-            : 'We need a document check. Continue with Didit.',
+            ? 'Edad verificada. Ya puedes publicar.'
+            : 'Necesitamos revisar tu documento. Continúa con Didit.',
         );
         if (result.result === 'PASS') {
           void this.state.load();
@@ -161,7 +161,7 @@ export class PanelVerification implements OnInit {
       error: (error: unknown) => {
         this.ageChecking.set(false);
         console.error('Error checking age', error);
-        this.notification.error(this.errorMessage(error, 'Could not check the age.'));
+        this.notification.error(this.errorMessage(error, 'No se pudo comprobar la edad.'));
       },
     });
   }
@@ -209,7 +209,7 @@ export class PanelVerification implements OnInit {
         this.notification.error(
           this.errorMessage(
             error,
-            'Could not start the automatic verification. Try the manual form.',
+            'No se pudo iniciar la verificación automática. Prueba el formulario manual.',
           ),
         );
       },
@@ -249,7 +249,7 @@ export class PanelVerification implements OnInit {
       next: (updated) => {
         this.refreshingId.set(null);
         if (!silent) {
-          this.notification.success(`Status: ${updated.status}`);
+          this.notification.success(`Estado: ${updated.status}`);
         }
         this.load(silent);
         if (updated.status !== 'PENDING') {
@@ -263,7 +263,7 @@ export class PanelVerification implements OnInit {
         console.error('Error refreshing Didit status', error);
         if (!silent) {
           this.notification.error(
-            this.errorMessage(error, 'The provider has no result yet. Try again in a few minutes.'),
+            this.errorMessage(error, 'El proveedor aún no tiene resultado. Intenta de nuevo en unos minutos.'),
           );
         }
       },
@@ -279,11 +279,11 @@ export class PanelVerification implements OnInit {
     const selfie = this.selfie();
 
     if (!front || !selfie) {
-      this.notification.error('Document and selfie are required.');
+      this.notification.error('El documento y la selfie son obligatorios.');
       return;
     }
     if (!this.birthDate()) {
-      this.notification.error('Birth date is required.');
+      this.notification.error('La fecha de nacimiento es obligatoria.');
       return;
     }
 
@@ -307,7 +307,7 @@ export class PanelVerification implements OnInit {
       next: () => {
         this.submitting.set(false);
         this.resetForm();
-        this.notification.success('Verification submitted. We will review it shortly.');
+        this.notification.success('Verificación enviada. La revisaremos pronto.');
         this.load();
       },
       error: (error: unknown) => {
@@ -316,7 +316,7 @@ export class PanelVerification implements OnInit {
         this.notification.error(
           this.errorMessage(
             error,
-            'Could not submit the verification. Check the files and try again.',
+            'No se pudo enviar la verificación. Revisa los archivos e intenta de nuevo.',
           ),
         );
       },
@@ -378,7 +378,7 @@ export class PanelVerification implements OnInit {
 
   targetLabel(target: 'ACCOUNT' | number): string {
     if (target === 'ACCOUNT') {
-      return 'Account (responsible person)';
+      return 'Cuenta (persona responsable)';
     }
     const profile = this.profiles().find((item) => Number(item.id) === target);
     return profile ? `Profile: ${profile.profileName}` : `Profile ${target}`;

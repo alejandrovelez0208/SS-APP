@@ -15,13 +15,14 @@ test.describe('Accesibilidad y responsive', () => {
   });
 
   test('el signup se puede completar con teclado', async ({ page }) => {
+    await mockApiFallback(page);
     await page.goto('/signup');
 
     const independentCard = page.getByRole('button', { name: /Independent/ });
     await independentCard.focus();
     await page.keyboard.press('Enter');
 
-    const next = page.getByRole('button', { name: 'NEXT STEP' });
+    const next = page.getByRole('button', { name: 'SIGUIENTE PASO' });
     await expect(next).toBeEnabled();
     await next.focus();
     await page.keyboard.press('Enter');

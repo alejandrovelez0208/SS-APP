@@ -55,13 +55,13 @@ export class ChangePassword {
       next: () => {
         this.saving.set(false);
         this.form.reset();
-        this.notification.success('Password updated.');
+        this.notification.success('Contraseña actualizada.');
       },
       error: (error: unknown) => {
         this.saving.set(false);
         const message =
           (error as { error?: { error?: string } })?.error?.error ??
-          'Could not update the password. Check your current password.';
+          'No se pudo actualizar la contraseña. Revisa tu contraseña actual.';
         this.notification.error(message);
       },
     });

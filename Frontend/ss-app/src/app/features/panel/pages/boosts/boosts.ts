@@ -56,12 +56,12 @@ export class PanelBoosts implements OnInit {
   readonly boostOptions = computed(() => this.siteConfig.boostOptions());
   readonly durationText = computed(() =>
     this.boostOptions()
-      .map((option) => option.label || `${option.days} days`)
+      .map((option) => option.label || `${option.days} días`)
       .join(' / '),
   );
   readonly costSummary = computed(() =>
     this.boostOptions()
-      .map((option) => `${option.credits} credits = ${option.label || `${option.days} days`}`)
+      .map((option) => `${option.credits} créditos = ${option.label || `${option.days} días`}`)
       .join(' · '),
   );
   readonly activeCost = computed(
@@ -116,7 +116,7 @@ export class PanelBoosts implements OnInit {
     const profileId = this.selectedProfileId() ? Number(this.selectedProfileId()) : null;
     const days = this.days();
     if (!profileId || !days || this.busy()) {
-      this.notification.error('Select a profile and duration first.');
+      this.notification.error('Selecciona un perfil y una duración primero.');
       return;
     }
 
@@ -124,14 +124,14 @@ export class PanelBoosts implements OnInit {
     this.api.purchase(profileId, days).subscribe({
       next: () => {
         this.busy.set(false);
-        this.notification.success('Boost activated.');
+        this.notification.success('Boost activado.');
         this.refreshAfterPurchase();
       },
       error: (error: unknown) => {
         this.busy.set(false);
         const message =
           (error as { error?: { message?: string } } | null)?.error?.message ??
-          'Could not activate the boost.';
+          'No se pudo activar el boost.';
         console.error('Error purchasing boost', error);
         this.notification.error(message);
       },
@@ -151,7 +151,7 @@ export class PanelBoosts implements OnInit {
     const pack = this.selectedPackId() ? Number(this.selectedPackId()) : null;
     const file = this.proofFile();
     if (!pack || !file || this.ordering()) {
-      this.notification.error('Select a pack and attach the payment proof.');
+      this.notification.error('Selecciona un paquete y adjunta el comprobante de pago.');
       return;
     }
 
@@ -160,18 +160,37 @@ export class PanelBoosts implements OnInit {
       next: () => {
         this.ordering.set(false);
         this.proofFile.set(null);
-        this.notification.success('Order created. It will be reviewed by an admin.');
+        this.notification.success('Pedido creado. Un administrador lo revisará.');
         this.api.myOrders().subscribe({ next: (orders) => this.orders.set(orders) });
       },
       error: (error: unknown) => {
         this.ordering.set(false);
         const message =
           (error as { error?: { message?: string } } | null)?.error?.message ??
-          'Could not create the order.';
+          'No se pudo crear el pedido.';
         console.error('Error creating payment order', error);
         this.notification.error(message);
       },
     });
+  }
+
+  statusLabel(status: string): string {
+    switch ((status || '').toUpperCase()) {
+      case 'PENDING':
+        return 'Pendiente';
+      case 'APPROVED':
+      case 'ACTIVE':
+        return 'Aprobado';
+      case 'REJECTED':
+        return 'Rechazado';
+      case 'CANCELLED':
+      case 'CANCELED':
+        return 'Cancelado';
+      case 'EXPIRED':
+        return 'Vencido';
+      default:
+        return status || '';
+    }
   }
 
   private refreshAfterPurchase(): void {

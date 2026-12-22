@@ -130,7 +130,7 @@ export class PublicProfileDetailPage implements OnInit {
       if (id) {
         this.loadPreview(id);
       } else {
-        this.error.set('Profile not found.');
+        this.error.set('Perfil no encontrado.');
       }
       return;
     }
@@ -144,7 +144,7 @@ export class PublicProfileDetailPage implements OnInit {
         } else if (id) {
           this.load(id);
         } else {
-          this.error.set('Profile not found.');
+          this.error.set('Perfil no encontrado.');
         }
       });
   }
@@ -263,14 +263,14 @@ export class PublicProfileDetailPage implements OnInit {
       return;
     }
 
-    const reason = window.prompt('Reason for reporting this profile', 'Inappropriate content');
+    const reason = window.prompt('Motivo del reporte de este perfil', 'Contenido inapropiado');
     if (!reason || !reason.trim()) {
       return;
     }
 
     this.api.report(profile.id, reason.trim()).subscribe({
-      next: () => this.notification.success('Report sent. Thank you.'),
-      error: () => this.notification.error('Could not send the report.'),
+      next: () => this.notification.success('Reporte enviado. Gracias.'),
+      error: () => this.notification.error('No se pudo enviar el reporte.'),
     });
   }
 
@@ -280,13 +280,13 @@ export class PublicProfileDetailPage implements OnInit {
       return;
     }
     if (!this.auth.isLoggedIn()) {
-      this.notification.error('Sign in to block profiles.');
+      this.notification.error('Inicia sesión para bloquear perfiles.');
       return;
     }
 
     this.api.block(profile.id).subscribe({
-      next: () => this.notification.success('Profile blocked.'),
-      error: () => this.notification.error('Could not block the profile.'),
+      next: () => this.notification.success('Perfil bloqueado.'),
+      error: () => this.notification.error('No se pudo bloquear el perfil.'),
     });
   }
 
@@ -359,7 +359,7 @@ export class PublicProfileDetailPage implements OnInit {
       next: (profile) => this.applyProfile(profile),
       error: (error: unknown) => {
         console.error('Error loading preview', error);
-        this.error.set('Profile not found or not available.');
+        this.error.set('Perfil no encontrado o no disponible.');
         this.loading.set(false);
       },
     });
@@ -374,7 +374,7 @@ export class PublicProfileDetailPage implements OnInit {
       next: (profile) => this.applyProfile(profile),
       error: (error: unknown) => {
         console.error('Error loading public profile', error);
-        this.error.set('Profile not found or not available.');
+        this.error.set('Perfil no encontrado o no disponible.');
         this.loading.set(false);
       },
     });
@@ -390,7 +390,7 @@ export class PublicProfileDetailPage implements OnInit {
       next: (profile) => this.applyProfile(profile),
       error: (error: unknown) => {
         console.error('Error loading public profile', error);
-        this.error.set('Profile not found or not available.');
+        this.error.set('Perfil no encontrado o no disponible.');
         this.loading.set(false);
       },
     });

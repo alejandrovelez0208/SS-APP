@@ -77,7 +77,7 @@
               }
             </div>
           } @else {
-            <div class="public-empty"><mat-icon>image</mat-icon><p>No photos yet.</p></div>
+            <div class="public-empty"><mat-icon>image</mat-icon><p>Aún no hay fotos.</p></div>
           }
         </section>
 
@@ -277,14 +277,14 @@
           class="photo-lightbox"
           role="dialog"
           aria-modal="true"
-          aria-label="Photo viewer"
+          aria-label="Visor de fotos"
           (click)="closeLightbox()"
         >
           <button
             mat-icon-button
             class="lightbox-close"
             type="button"
-            aria-label="Close photo viewer"
+            aria-label="Cerrar visor de fotos"
             (click)="closeLightbox(); $event.stopPropagation()"
           >
             <mat-icon>close</mat-icon>
@@ -295,7 +295,7 @@
               mat-icon-button
               class="lightbox-nav prev"
               type="button"
-              aria-label="Previous photo"
+              aria-label="Foto anterior"
               (click)="prevLightbox(); $event.stopPropagation()"
             >
               <mat-icon>chevron_left</mat-icon>
@@ -304,7 +304,7 @@
               mat-icon-button
               class="lightbox-nav next"
               type="button"
-              aria-label="Next photo"
+              aria-label="Foto siguiente"
               (click)="nextLightbox(); $event.stopPropagation()"
             >
               <mat-icon>chevron_right</mat-icon>

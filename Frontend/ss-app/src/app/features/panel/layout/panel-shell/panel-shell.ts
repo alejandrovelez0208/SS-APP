@@ -59,11 +59,11 @@ export class PanelShell implements OnInit {
   readonly accountTypeLabel = computed(() => {
     switch (this.state.accountType()) {
       case AccountType.AGENCY:
-        return 'Studio';
+        return 'Agencia';
       case AccountType.INDEPENDENT:
-        return 'Independent';
+        return 'Independiente';
       default:
-        return 'Account';
+        return 'Cuenta';
     }
   });
 
@@ -90,10 +90,10 @@ export class PanelShell implements OnInit {
     }
 
     const message = incomplete
-      ? 'Your profile is out of date. Complete it so clients can find you.'
-      : 'Your email is not verified. Verify it to publish your profile.';
+      ? 'Tu perfil está desactualizado. Complétalo para que los clientes puedan encontrarte.'
+      : 'Tu correo no está verificado. Verifícalo para publicar tu perfil.';
 
-    this.dialogService.openNotice('Profile notice', message).subscribe();
+    this.dialogService.openNotice('Aviso de perfil', message).subscribe();
   }
 
   closeMenu(drawer: MatDrawer): void {
@@ -109,18 +109,18 @@ export class PanelShell implements OnInit {
     }
 
     this.authApi.resendVerificationEmail(email).subscribe({
-      next: () => this.notification.success('Verification email sent. Please check your inbox.'),
-      error: () => this.notification.error('Could not send the verification email.'),
+      next: () => this.notification.success('Correo de verificación enviado. Revisa tu bandeja de entrada.'),
+      error: () => this.notification.error('No se pudo enviar el correo de verificación.'),
     });
   }
 
   logout(): void {
     this.dialogService
       .openConfirmation(
-        'Logout?',
-        'Are you sure you want to logout?',
-        'Logout',
-        'Cancel',
+        '¿Cerrar sesión?',
+        '¿Seguro que quieres cerrar sesión?',
+        'Cerrar sesión',
+        'Cancelar',
         'warning',
       )
       .subscribe((confirmed) => {

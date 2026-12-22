@@ -9,7 +9,7 @@ import { MatButtonModule } from '@angular/material/button';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StepActions {
-  @Input() nextLabel = 'NEXT STEP';
+  @Input() nextLabel = 'SIGUIENTE PASO';
   @Input() nextDisabled = false;
   @Input() showBack = true;
 

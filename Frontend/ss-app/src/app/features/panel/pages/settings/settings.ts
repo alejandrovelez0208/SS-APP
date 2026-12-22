@@ -57,16 +57,32 @@ export class Settings {
 
   saveAccount(): void {
     localStorage.setItem('ss.notificationPreferences', JSON.stringify(this.notifications.getRawValue()));
-    this.notification.success('Account settings saved.');
+    this.notification.success('Ajustes de cuenta guardados.');
+  }
+
+  statusLabel(status: string): string {
+    switch ((status || '').toUpperCase()) {
+      case 'ACTIVE':
+        return 'Activo';
+      case 'PENDING':
+        return 'Pendiente';
+      case 'CANCELLED':
+      case 'CANCELED':
+        return 'Cancelado';
+      case 'EXPIRED':
+        return 'Vencido';
+      default:
+        return status || '';
+    }
   }
 
   deleteAccount(): void {
     this.dialog
       .openConfirmation(
-        'Delete account?',
-        'This action permanently deletes your account, profile and photos. It cannot be undone.',
-        'Delete',
-        'Cancel',
+        '¿Eliminar cuenta?',
+        'Esta acción elimina permanentemente tu cuenta, perfil y fotos. No se puede deshacer.',
+        'Eliminar',
+        'Cancelar',
         'danger',
       )
       .subscribe((confirmed) => {
@@ -75,12 +91,12 @@ export class Settings {
         }
         this.authApi.deleteAccount().subscribe({
           next: () => {
-            this.notification.success('Account deleted.');
+            this.notification.success('Cuenta eliminada.');
             this.auth.logout();
           },
           error: (error: unknown) => {
             console.error('Error deleting account', error);
-            this.notification.error('Could not delete the account. Please try again.');
+            this.notification.error('No se pudo eliminar la cuenta. Intenta de nuevo.');
           },
         });
       });

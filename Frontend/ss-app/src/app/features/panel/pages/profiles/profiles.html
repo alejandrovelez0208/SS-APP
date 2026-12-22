@@ -22,9 +22,9 @@
     <thead>
       <tr>
         <th>Alias público</th>
-        <th>Status</th>
-        <th>Photos</th>
-        <th class="actions-col">Actions</th>
+        <th>Estado</th>
+        <th>Fotos</th>
+        <th class="actions-col">Acciones</th>
       </tr>
     </thead>
     <tbody>
@@ -42,11 +42,11 @@
         <td><app-profile-status-chip [status]="row.profile.status" /></td>
         <td>{{ row.photoCount }}</td>
         <td class="actions-col">
-          <a mat-icon-button [routerLink]="['/panel', 'profiles', row.profile.id]" aria-label="Edit profile">
+          <a mat-icon-button [routerLink]="['/panel', 'profiles', row.profile.id]" aria-label="Editar perfil">
             <mat-icon>edit</mat-icon>
           </a>
           <button mat-icon-button type="button" (click)="pause(row)"
-            [attr.aria-label]="row.profile.status === profileStatus.PAUSED ? 'Resume profile' : 'Pause profile'">
+            [attr.aria-label]="row.profile.status === profileStatus.PAUSED ? 'Reanudar perfil' : 'Pausar perfil'">
             <mat-icon>
               {{ row.profile.status === profileStatus.PAUSED ? 'play_circle' : 'pause_circle' }}
             </mat-icon>
@@ -71,13 +71,13 @@
     <div class="profile-card-actions">
       <a mat-flat-button class="btn-primary" [routerLink]="['/panel', 'profiles', row.profile.id]">
         <mat-icon>edit</mat-icon>
-        Edit profile
+        Editar perfil
       </a>
       <button mat-stroked-button class="btn-ghost" type="button" (click)="pause(row)">
         <mat-icon>
           {{ row.profile.status === profileStatus.PAUSED ? 'play_arrow' : 'pause' }}
         </mat-icon>
-        {{ row.profile.status === profileStatus.PAUSED ? 'Resume' : 'Pause' }}
+        {{ row.profile.status === profileStatus.PAUSED ? 'Reanudar' : 'Pausar' }}
       </button>
     </div>
   </article>

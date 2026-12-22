@@ -102,7 +102,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   readonly favorites = this.favoritesService.favorites;
 
   readonly genderOptions = computed<Array<{ value: PublicProfileGender | null; label: string }>>(() => [
-    { value: null, label: 'All genders' },
+    { value: null, label: 'Todos los géneros' },
     ...this.appOptions
       .optionsFor('GENDER')
       .map((option) => ({ value: option.optionValue as PublicProfileGender, label: option.label })),
@@ -222,7 +222,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     event.preventDefault();
     event.stopPropagation();
     const active = this.favoritesService.toggle(profile.id);
-    this.notification.success(active ? 'Added to favorites.' : 'Removed from favorites.');
+    this.notification.success(active ? 'Agregado a favoritos.' : 'Eliminado de favoritos.');
   }
 
   imageFor(profile: PublicProfileSummary): string {
@@ -266,7 +266,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     }
 
     void navigator.clipboard.writeText(url);
-    this.notification.success('Profile link copied.');
+    this.notification.success('Enlace del perfil copiado.');
   }
 
   scrollTop(): void {
@@ -408,7 +408,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
             return;
           }
           this.logLoadError('Error loading public profiles', error);
-          this.error.set('Could not load profiles. Please try again.');
+          this.error.set('No se pudieron cargar los perfiles. Intenta de nuevo.');
           this.loading.set(false);
           this.loadingMore.set(false);
         },

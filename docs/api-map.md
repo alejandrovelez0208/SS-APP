@@ -112,14 +112,15 @@ Base: `/api/public`
 - Tabla ad (1 perfil -> N anuncios), ad_photo, ad_service, ad_modality; ad_slug_history.ad_id.
 - Backfill V34: 1 anuncio por perfil conservando titulo, slug, estado, fotos, servicios, modalidades y plan.
 - Planes: FREE 3, PRO 3, AGENCY_3 6, AGENCY_8 12 anuncios activos (columna max_profiles como limite de anuncios activos).
-- AdService: borradores (max 10/cuenta), publicar (PENDING_REVIEW o ACTIVE segun app.ads.require-review), pausar, reanudar, editar (ACTIVE vuelve a PENDING_REVIEW), aprobar/rechazar con motivo, duplicar, y pausa masiva por cuenta/perfil.
+- AdService: borradores (max 10/cuenta), publicar (ACTIVE si el perfil cumple auto-aprobacion o `app.ads.require-review=false`; si no, PENDING_REVIEW), pausar, reanudar, editar (editar un ACTIVE lo mantiene ACTIVE cuando cumple auto-aprobacion: edad verificada + portada/fotos APPROVED), aprobar/rechazar con motivo, duplicar, pausa masiva por cuenta/perfil y sincronizacion del estado del perfil (`syncProfileStatus`).
 - Reglas: limite por plan, 1 activo por perfil y zona, sin duplicar portada+zona activa, portada APPROVED obligatoria, perfil verificado y cuenta activa.
 - Campos ad_* de profile se conservan temporalmente como compatibilidad hasta la fase 3/4 de endpoints y UI.
 
 ## Bloque F - Fase 3 y 4 (RF-34, RF-30, RF-31, RF-32)
 
-- Panel: GET/POST /api/panel/listings, GET/PUT /api/panel/listings/{id}, POST /publish|/pause|/resume|/duplicate, GET /preview, /photos-candidates, /share-assets.
-- Publico: GET /api/public/listings, /api/public/listings/slug/{slug}, /by-profile/{profileId}, /{id}, POST /{id}/view, GET /{id}/contact.
+- Panel: GET/POST /api/panel/listings, GET/PUT /api/panel/listings/{id}, POST /publish|/pause|/resume|/duplicate, GET /preview, /photos-candidates, /share-assets. Alias temporal con mismo contrato y cabecera `Deprecation: true`: /api/panel/ads/** (retiro previsto tras actualizar bundles cacheados).
+- Admin: GET /api/admin/listings?status=PENDING_REVIEW, PATCH /api/admin/listings/{id}/approve y PATCH /api/admin/listings/{id}/reject { reason } (solo ADMIN; 401 sin token, 403 USER/MODERATOR).
+- Publico: GET /api/public/listings, /api/public/listings/slug/{slug}, /by-profile/{profileId}, /{id}, POST /{id}/view, GET /{id}/contact. Alias temporal con mismo contrato y cabecera `Deprecation: true`: /api/public/ads/**.
 - La web publica y el SSR usan la tabla ad; 301 desde slugs historicos, profileSlug y /profiles/{id}.
 - Panel "Mis anuncios" (/panel/anuncios) sustituye a /panel/ad: contador de plan, estados, vistas/clics, editar/ver/publicar/pausar/reanudar/duplicar y aviso semanal.
 - Asistente /panel/anuncios/new y /panel/anuncios/{id}/edit: 8 pasos, titulo con sugerencias, zona, descripcion, servicios/modalidades, tarifa/horario, selector de fotos APPROVED (pendientes/rechazadas deshabilitadas con motivo), vista previa y publicar; guardado de borrador explicito y al avanzar.
@@ -142,7 +143,7 @@ Base: `/api/public`
 ## Bloque F - Fase 7 (RF-36)
 
 - Migracion V36__plan_pricing_texts.sql fija precios y limites definitivos en la tabla plan: Free 3 anuncios / 0 boosts / 3 fotos; Pro 69.000 / 3 anuncios / 2 boosts / 12 fotos; Agency 3 149.000 / 6 anuncios / 4 boosts; Agency 8 299.000 / 12 anuncios / 12 boosts. max_profiles sigue siendo el limite de anuncios activos.
-- SubscriptionServiceImpl y PlanCatalogService leen precio y limite desde la tabla plan en cada consulta; cambiar un valor en la base (o via PATCH /api/admin/plans/{code} para precio/estado) se refleja sin desplegar. PlanCode queda solo como fallback alineado.
+- SubscriptionServiceImpl y PlanCatalogService leen precio y limite desde la tabla plan en cada consulta; cambiar un valor en la base (o via PATCH /api/admin/plans/{code} para precio/estado/audiencia) se refleja sin desplegar. PlanCode queda solo como fallback alineado. La audiencia (`INDEPENDENT`/`AGENCY`) es la columna `plan.audience` (V41), editable desde admin.
 - Nueva pagina publica /precios (PublicPlanApiService -> GET /api/public/plans) con los mismos limites y features que muestra el panel de anuncios; enlace "Planes" en la cabecera del directorio.
 - Panel: ProfileStateService carga la suscripcion para mostrar el limite real del plan; Overview, Profiles y Settings muestran "anuncios activos" en lugar de "profiles" y se elimino el maxProfiles hardcodeado (10/1) del mapper.
 - Textos de planes actualizados sin promesas de "1 perfil" o "3 perfiles".
@@ -210,9 +211,9 @@ Base: `/api/public`
 
 - Mis anuncios: resumen con contadores, filtros por estado (Todos, Publicados, En revision, Borradores, Pausados, Rechazados), completitud y siguiente paso por tarjeta, acciones segun estado (Continuar borrador/Corregir/Revisar/Editar, Publicar, Reanudar, Pausar, Duplicar).
 - Resumen (/panel/overview): selector de anuncios cuando hay mas de uno; la guia, completitud, estado y boton de edicion usan el anuncio seleccionado.
-- Editor: titulo con nombre del anuncio, indicador de guardado, autoguardado para anuncios no publicados y borrador local (localStorage) por anuncio.
-- Para anuncios ACTIVE, avanzar pasos no guarda en servidor; al guardar se pide confirmacion porque el anuncio pasa a PENDING_REVIEW y deja de ser visible. Salir con cambios sin guardar pide confirmacion; al volver se ofrece recuperar o descartar el borrador local.
-- Pruebas E2E: varios anuncios con filtros/edicion correcta, selector en Resumen y confirmacion+borrador local en anuncio publicado.
+- Editor: titulo con nombre del anuncio, indicador de guardado, autoguardado para anuncios no publicados y borrador local (localStorage) aislado por cuenta, perfil y anuncio (`ss.adDraft.{accountId}.{profileId}.{adId}`, `new` si aun no hay id), solo con campos de texto y sin imagenes/contacto.
+- Para anuncios ACTIVE, avanzar pasos no guarda en servidor; al guardar (`Guardar cambios`) no hay confirmacion de revision: se muestra el resultado real de la respuesta del servidor (si sigue ACTIVE, sigue visible; solo si el backend responde PENDING_REVIEW se avisa revision). Salir con cambios sin guardar pide confirmacion; al volver se ofrece recuperar o descartar el borrador local de la misma cuenta/perfil/anuncio. Al cerrar sesion o en forceLogout se limpian todos los borradores de la cuenta.
+- Pruebas E2E: varios anuncios con filtros/edicion correcta, selector en Resumen, edicion de ACTIVE sin confirmacion, borrador local aislado por cuenta y limpieza al cerrar sesion.
 
 ## Fix multi-anuncio
 
@@ -227,7 +228,7 @@ Base: `/api/public`
 
 ## Bloque I - Vitrina de planes separada por audiencia
 
-- `GET /api/public/plans` expone `audience` (`INDEPENDENT`/`AGENCY`) y acepta `accountType` opcional para filtrar.
+- `GET /api/public/plans` expone `audience` (`INDEPENDENT`/`AGENCY`) desde la columna `plan.audience` (V41, editable en admin) y acepta `accountType` opcional para filtrar.
 - `/precios` muestra Free/Pro a independientes y Agency 3/8 a agencias; anonimos alternan con pestanas, usuarios autenticados ven solo su grupo.
 - Admin conserva todos los planes en Sitio y contenido.
 
@@ -267,3 +268,14 @@ g serve/build ya no consultan el backend al iniciar; se renderizan bajo demanda 
 - Endpoints admin: GET/PUT /api/admin/site/settings; CRUD /api/admin/site/legal-documents, /ad-templates, /boost-options, /options; GET /api/admin/plans y PATCH /api/admin/plans/{code} con todos los campos del plan.
 - Admin > Sitio y contenido permite editar configuracion, planes, legales, plantillas, boosts y opciones sin redeploy.
 - Frontend consume SiteConfigService/AppOptionsService cargados en app initializer; planes usan featured/ctaLabel/ctaRoute/benefits desde backend; boosts y garantia usan boostOptions y settings; legales/terminos/version vienen de backend; se eliminaron perfiles demo y datos de referencia locales.
+
+## HU-01 a HU-08 - Mejoras de perfil (2026-12-21)
+
+- HU-01: la edicion de un anuncio ACTIVE con perfil verificado y fotos aprobadas lo mantiene ACTIVE; el editor muestra el estado real de la respuesta (sin avisos falsos de revision). Si `ADS_REQUIRE_REVIEW=true`, el admin dispone de `GET /api/admin/listings?status=PENDING_REVIEW` y `PATCH /api/admin/listings/{id}/approve|reject` (solo ADMIN) y pantalla `/admin/listings`; publicar un PENDING_REVIEW auto-aprobable lo activa.
+- HU-02: alias temporales `/api/panel/ads/**` y `/api/public/ads/**` con el mismo contrato que `/listings` y cabecera `Deprecation: true` (filtro `LegacyDeprecationFilter`); rutas nuevas canonicas sin cabecera. Retiro previsto cuando no queden bundles cacheados.
+- HU-03: migracion V41 `plan.audience` con backfill FREE/PRO -> INDEPENDENT y AGENCY_3/8 -> AGENCY; `PATCH /api/admin/plans/{code}` acepta `audience`; `PlanCatalogService` deja de derivar audiencia por code.
+- HU-04: migracion V42 backfill de perfiles DRAFT con anuncios ACTIVE; `AdService.syncProfileStatus` se ejecuta al publicar/aprobar/reanudar (perfil -> ACTIVE) y al pausar/eliminar/rechazar/rechazar el ultimo activo (perfil -> DRAFT).
+- HU-05: borradores locales `ss.adDraft.{accountId}.{profileId}.{adId}` implementados en `shared/utils/ad-draft-storage.ts`; se limpian al cerrar sesion/forceLogout (via `AuthSessionService.clearSession`). `LoginResponse`/`AuthUser` exponen `accountId`.
+- HU-06: al alcanzar el limite de anuncios activos, editor y Mis anuncios muestran CTA "Mejorar plan" hacia `/precios?audience=INDEPENDENT|AGENCY`; `/precios` resalta el plan recomendado de la audiencia.
+- HU-07: textos visibles de sitio publico, age gate, autenticacion y panel en espanol (manteniendo el selector ES/EN del perfil); lista blanca `spanish-copy.spec.ts` evita regresiones de cadenas inglesas conocidas.
+- HU-08: CI ejecuta tambien en push a `master` y `DEV` manteniendo Node 22 y Angular 21.2.18.

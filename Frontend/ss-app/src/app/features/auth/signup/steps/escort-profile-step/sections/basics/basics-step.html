@@ -1,16 +1,16 @@
 <div class="basics-step" [formGroup]="form">
   <mat-form-field appearance="outline" class="field">
-    <mat-label>Name of the companion</mat-label>
+    <mat-label>Nombre de la acompañante</mat-label>
     <input matInput formControlName="nameCompanion" />
     <mat-icon matPrefix>person</mat-icon>
 
     @if (form.get('nameCompanion')?.hasError('required')) {
-      <mat-error>Name is required</mat-error>
+      <mat-error>El nombre es obligatorio</mat-error>
     }
   </mat-form-field>
 
   <mat-form-field appearance="outline" class="field">
-    <mat-label>Gender</mat-label>
+    <mat-label>Género</mat-label>
     <mat-icon matPrefix>{{ genderIconName }}</mat-icon>
     <mat-select formControlName="gender">
       @for (gender of genders; track gender.value) {
@@ -19,7 +19,7 @@
     </mat-select>
 
     @if (form.get('gender')?.hasError('required') && form.get('gender')?.touched) {
-      <mat-error>Gender is required</mat-error>
+      <mat-error>El género es obligatorio</mat-error>
     }
   </mat-form-field>
 
@@ -35,7 +35,7 @@
   </mat-form-field>
 
   <mat-form-field appearance="outline" class="field">
-    <mat-label>Hair color</mat-label>
+    <mat-label>Color de pelo</mat-label>
     <mat-icon matPrefix>palette</mat-icon>
     <mat-select formControlName="hairColor">
       @for (color of hairColor; track color) {

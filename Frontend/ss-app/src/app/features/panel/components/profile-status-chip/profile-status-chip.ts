@@ -50,13 +50,13 @@ export class ProfileStatusChip {
   readonly label = computed(() => {
     switch (this.status()) {
       case ProfileStatus.ACTIVE:
-        return 'Active';
+        return 'Activo';
       case ProfileStatus.PAUSED:
-        return 'Paused';
+        return 'Pausado';
       case ProfileStatus.INACTIVE:
-        return 'Inactive';
+        return 'Inactivo';
       default:
-        return 'Draft';
+        return 'Borrador';
     }
   });
 

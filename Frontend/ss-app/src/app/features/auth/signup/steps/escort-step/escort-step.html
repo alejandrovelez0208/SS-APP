@@ -1,10 +1,10 @@
 <div class="escort-step" [formGroup]="escortform">
   @if (!showProfileForm()) {
-    <span class="step-title">Account Type</span>
+    <span class="step-title">Tipo de cuenta</span>
 
     <mat-radio-group formControlName="accountType" class="radio-group-container">
-      <mat-radio-button value="independent" class="custom-radio">Independent</mat-radio-button>
-      <mat-radio-button value="agency" class="custom-radio">Studio</mat-radio-button>
+      <mat-radio-button value="independent" class="custom-radio">Independiente</mat-radio-button>
+      <mat-radio-button value="agency" class="custom-radio">Agencia</mat-radio-button>
     </mat-radio-group>
 
     <app-step-actions

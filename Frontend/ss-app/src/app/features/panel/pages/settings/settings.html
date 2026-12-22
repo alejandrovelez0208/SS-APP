@@ -1,38 +1,38 @@
 <header class="page-header">
   <div>
-    <h1>Settings</h1>
-    <p class="page-description">Manage your account details, notifications and preferences.</p>
+    <h1>Ajustes</h1>
+    <p class="page-description">Administra los datos de tu cuenta, notificaciones y preferencias.</p>
   </div>
 </header>
 
 @if (account(); as acc) {
 <div class="settings-grid">
   <section class="data-panel settings-card">
-    <h2 class="card-title">Account</h2>
+    <h2 class="card-title">Cuenta</h2>
     <p class="card-hint">
-      {{ isAgency() ? 'Agency account' : 'Independent account' }} · Member since
+      {{ isAgency() ? 'Cuenta de agencia' : 'Cuenta independiente' }} · Miembro desde
       2025
     </p>
 
     <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Display name</mat-label>
+      <mat-label>Nombre visible</mat-label>
       <input matInput [value]="acc.userName" readonly />
       <mat-icon matPrefix>badge</mat-icon>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Email</mat-label>
+      <mat-label>Correo electrónico</mat-label>
       <input matInput [value]="acc.email" readonly />
       <mat-icon matPrefix>mail</mat-icon>
     </mat-form-field>
 
-    <h2 class="card-title">Change password</h2>
+    <h2 class="card-title">Cambiar contraseña</h2>
     <app-change-password />
 
     <div class="settings-actions">
       <button mat-flat-button class="btn-primary" type="button" (click)="saveAccount()">
         <mat-icon>save</mat-icon>
-        Save changes
+        Guardar cambios
       </button>
     </div>
 
@@ -43,7 +43,7 @@
         <strong>{{ sub.planName }} · {{ sub.maxProfiles }} anuncios activos · {{ sub.includedBoosts }} boosts/mes</strong>
         <span>
           {{ sub.monthlyPriceCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} / mes ·
-          {{ sub.status }}
+          {{ statusLabel(sub.status) }}
         </span>
       </div>
     </div>
@@ -51,35 +51,35 @@
   </section>
 
   <section class="data-panel settings-card">
-    <h2 class="card-title">Notifications</h2>
-    <p class="card-hint">Choose what we send to your email.</p>
+    <h2 class="card-title">Notificaciones</h2>
+    <p class="card-hint">Elige qué enviamos a tu correo.</p>
 
     <div class="toggle-row">
-      <span>Product updates</span>
+      <span>Novedades del producto</span>
       <mat-slide-toggle [formControl]="notifications.controls.emailUpdates" hideIcon />
     </div>
     <div class="toggle-row">
-      <span>New messages</span>
+      <span>Mensajes nuevos</span>
       <mat-slide-toggle [formControl]="notifications.controls.newMessages" hideIcon />
     </div>
     <div class="toggle-row">
-      <span>Marketing & tips</span>
+      <span>Promociones y consejos</span>
       <mat-slide-toggle [formControl]="notifications.controls.marketing" hideIcon />
     </div>
 
     <div class="verification-note">
       <mat-icon>verified_user</mat-icon>
       <div>
-        <strong>Identity verification — Coming soon</strong>
-        <span>Age verification runs once at account level and is shared by all profiles.</span>
+        <strong>Verificación de identidad · Próximamente</strong>
+        <span>La verificación de edad se hace una vez a nivel de cuenta y la comparten todos los perfiles.</span>
       </div>
     </div>
 
-    <h2 class="card-title danger-title">Danger zone</h2>
-    <p class="card-hint">Deleting your account removes every profile you manage.</p>
+    <h2 class="card-title danger-title">Zona de riesgo</h2>
+    <p class="card-hint">Eliminar tu cuenta borra todos los perfiles que administras.</p>
     <button mat-stroked-button class="btn-danger" type="button" (click)="deleteAccount()">
       <mat-icon>delete_forever</mat-icon>
-      Delete account
+      Eliminar cuenta
     </button>
   </section>
 </div>
