@@ -73,6 +73,11 @@ public class AdService {
 	private boolean requireReview;
 
 	@Transactional(readOnly = true)
+	public List<AdResponseDto> listByStatusForAdmin(AdStatus status) {
+		return adRepository.findByStatusWithProfile(status).stream().map(this::toDto).toList();
+	}
+
+	@Transactional(readOnly = true)
 	public List<AdResponseDto> listForAccount(String email) {
 		User user = findUser(email);
 		return adRepository.findByProfile_Account_IdAccountOrderByUpdatedAtDesc(
@@ -160,6 +165,7 @@ public class AdService {
 			ad.setModerationReason(null);
 		}
 		adRepository.save(ad);
+		syncProfileStatus(profile);
 		return toDto(ad);
 	}
 
@@ -186,6 +192,7 @@ public class AdService {
 				}
 				ad.setModerationReason(null);
 				adRepository.save(ad);
+				syncProfileStatus(profile);
 			}
 			return toDto(ad);
 		}
@@ -203,6 +210,7 @@ public class AdService {
 			ad.setModerationReason(null);
 		}
 		adRepository.save(ad);
+		syncProfileStatus(profile);
 		return toDto(ad);
 	}
 
@@ -238,6 +246,7 @@ public class AdService {
 		}
 		ad.setStatus(AdStatus.PAUSED);
 		adRepository.save(ad);
+		syncProfileStatus(ad.getProfile());
 		return toDto(ad);
 	}
 
@@ -255,6 +264,7 @@ public class AdService {
 			ad.setPublishedAt(Instant.now());
 		}
 		adRepository.save(ad);
+		syncProfileStatus(owned.profile());
 		return toDto(ad);
 	}
 
@@ -263,6 +273,8 @@ public class AdService {
 		User user = findUser(email);
 		OwnedAd owned = findOwnedAd(user, adId);
 		adRepository.delete(owned.ad());
+		adRepository.flush();
+		syncProfileStatus(owned.profile());
 	}
 
 	@Transactional
@@ -350,6 +362,7 @@ public class AdService {
 			ad.setPublishedAt(Instant.now());
 		}
 		adRepository.save(ad);
+		syncProfileStatus(profile);
 		return toDto(ad);
 	}
 
@@ -363,6 +376,7 @@ public class AdService {
 		ad.setStatus(AdStatus.REJECTED);
 		ad.setModerationReason(reason == null || reason.isBlank() ? "Rechazado por moderación" : reason.trim());
 		adRepository.save(ad);
+		syncProfileStatus(ad.getProfile());
 		return toDto(ad);
 	}
 
@@ -373,6 +387,8 @@ public class AdService {
 			ad.setStatus(AdStatus.PAUSED);
 		}
 		adRepository.saveAll(active);
+		adRepository.flush();
+		active.stream().map(Ad::getProfile).distinct().forEach(this::syncProfileStatus);
 		return active.size();
 	}
 
@@ -383,7 +399,23 @@ public class AdService {
 			ad.setStatus(AdStatus.PAUSED);
 		}
 		adRepository.saveAll(active);
+		adRepository.flush();
+		active.stream().map(Ad::getProfile).distinct().forEach(this::syncProfileStatus);
 		return active.size();
+	}
+
+	private void syncProfileStatus(Profile profile) {
+		if (profile == null || profile.getId() == null) {
+			return;
+		}
+		long activeAds = adRepository.countByProfile_IdAndStatus(profile.getId(), AdStatus.ACTIVE);
+		if (activeAds > 0 && profile.getStatus() != ProfileStatus.ACTIVE) {
+			profile.setStatus(ProfileStatus.ACTIVE);
+			profileRepository.save(profile);
+		} else if (activeAds == 0 && profile.getStatus() == ProfileStatus.ACTIVE) {
+			profile.setStatus(ProfileStatus.DRAFT);
+			profileRepository.save(profile);
+		}
 	}
 
 	private void validatePublicContent(Ad ad) {
