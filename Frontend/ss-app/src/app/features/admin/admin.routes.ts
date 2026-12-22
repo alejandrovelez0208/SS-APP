@@ -36,6 +36,11 @@ export const adminRoutes: Routes = [
           ),
       },
       {
+        path: 'listings',
+        loadComponent: () =>
+          import('./pages/listings/listings').then((m) => m.AdminListings),
+      },
+      {
         path: 'verifications',
         loadComponent: () =>
           import('./pages/verifications/verifications').then((m) => m.AdminVerifications),

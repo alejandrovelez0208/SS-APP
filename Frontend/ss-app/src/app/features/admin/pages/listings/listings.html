@@ -1,0 +1,64 @@
+<header class="page-header">
+  <div>
+    <h1>Anuncios en revisión</h1>
+    <p class="page-description">
+      Revisa anuncios pendientes cuando la política de revisión esté activa.
+    </p>
+  </div>
+  <button mat-stroked-button class="text-button" type="button" (click)="load()">
+    <mat-icon>refresh</mat-icon>
+    Recargar
+  </button>
+</header>
+
+@if (loading()) {
+<section class="data-panel empty-state"><p>Cargando anuncios pendientes…</p></section>
+} @else if (error()) {
+<section class="data-panel empty-state">
+  <p>{{ error() }}</p>
+  <button mat-stroked-button class="text-button" type="button" (click)="load()">Reintentar</button>
+</section>
+} @else if (listings().length === 0) {
+<section class="data-panel empty-state">
+  <mat-icon>task_alt</mat-icon>
+  <p>No hay anuncios pendientes de revisión.</p>
+</section>
+} @else {
+<section class="data-panel listing-review-list">
+  @for (item of listings(); track item.id) {
+  <article class="listing-review-card">
+    <div>
+      <span class="listing-review-id">#{{ item.id }}</span>
+      <h2>{{ item.title }}</h2>
+      <p>
+        {{ item.city || 'Sin ciudad' }}
+        @if (item.zoneSlug) { · {{ item.zoneSlug }} }
+        · Perfil {{ item.profileId }}
+      </p>
+    </div>
+    <div class="listing-review-actions">
+      <button
+        mat-flat-button
+        class="btn-primary"
+        type="button"
+        [disabled]="busyId() === item.id"
+        (click)="approve(item)"
+      >
+        <mat-icon>check</mat-icon>
+        Aprobar
+      </button>
+      <button
+        mat-stroked-button
+        class="btn-ghost"
+        type="button"
+        [disabled]="busyId() === item.id"
+        (click)="reject(item)"
+      >
+        <mat-icon>close</mat-icon>
+        Rechazar
+      </button>
+    </div>
+  </article>
+  }
+</section>
+}
