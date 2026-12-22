@@ -34,6 +34,7 @@ test.describe('Admin - Anuncios en revisión (HU-01)', () => {
     await page.goto('/admin/listings');
 
     await expect(page.getByRole('heading', { name: 'Anuncios en revisión' })).toBeVisible();
+    await expect(page.locator('.nav-count')).toHaveText('1');
     await expect(page.getByText('Aviso pendiente de revisión')).toBeVisible();
 
     await page.getByRole('button', { name: 'Aprobar' }).click();

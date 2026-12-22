@@ -26,6 +26,9 @@
         <a routerLink="/admin/listings" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>campaign</mat-icon>
           Anuncios en revisión
+          @if (pendingListings() > 0) {
+            <span class="nav-count">{{ pendingListings() }}</span>
+          }
         </a>
         <a routerLink="/admin/verifications" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>verified_user</mat-icon>

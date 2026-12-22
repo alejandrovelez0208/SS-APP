@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,6 +10,7 @@ import { RoleBadge } from '../../components/role-badge/role-badge';
 import { AccountRole } from '../../models/admin-account.model';
 import { AdminAccountsStateService } from '../../data-access/admin-accounts.state.service';
 import { AdminProfilesStateService } from '../../data-access/admin-profiles.state.service';
+import { AdminListingsApiService } from '../../data-access/admin-listings-api.service';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { DialogService } from '@shared/services/dialog/dialog.service';
 
@@ -32,7 +33,10 @@ export class AdminShell implements OnInit {
   private readonly authService = inject(AuthSessionService);
   private readonly dialogService = inject(DialogService);
   private readonly accountsService = inject(AdminAccountsStateService);
+  private readonly listingsApi = inject(AdminListingsApiService);
   private readonly breakpointObserver = inject(BreakpointObserver);
+
+  readonly pendingListings = signal(0);
 
   readonly isMobile = toSignal(
     this.breakpointObserver.observe('(max-width: 1023px)').pipe(map((result) => result.matches)),
@@ -60,6 +64,10 @@ export class AdminShell implements OnInit {
   ngOnInit(): void {
     // Carga única compartida por Accounts y User Control.
     this.accountsService.loadOverview();
+    this.listingsApi.pending().subscribe({
+      next: (items) => this.pendingListings.set(items.length),
+      error: () => this.pendingListings.set(0),
+    });
   }
 
   closeMenu(drawer: MatDrawer): void {
