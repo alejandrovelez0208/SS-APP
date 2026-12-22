@@ -20,11 +20,25 @@
     </button>
     <button mat-stroked-button class="btn-ghost" type="button" [disabled]="saving()" (click)="isPublished() ? saveActiveChanges() : saveDraft(true)">
       <mat-icon>save</mat-icon>
-      {{ isPublished() ? 'Guardar y enviar a revisión' : 'Guardar borrador' }}
+      {{ isPublished() ? 'Guardar cambios' : 'Guardar borrador' }}
     </button>
     <a mat-stroked-button class="btn-ghost" routerLink="/panel/anuncios">Cancelar</a>
   </div>
 </header>
+
+@if (limitReached()) {
+<section class="data-panel limit-cta" role="status">
+  <mat-icon>workspace_premium</mat-icon>
+  <div>
+    <strong>Alcanzaste el límite de anuncios activos de tu plan.</strong>
+    <span>Mejora tu plan para publicar más anuncios y seguir creciendo.</span>
+  </div>
+  <a mat-flat-button class="btn-primary" routerLink="/precios" [queryParams]="upgradeQueryParams()">
+    <mat-icon>upgrade</mat-icon>
+    Mejorar plan
+  </a>
+</section>
+}
 
 <nav class="step-bar" aria-label="Pasos del anuncio">
   @for (label of stepLabels; track label; let i = $index) {
@@ -318,7 +332,7 @@
       @case (4) {
         <h2 class="section-title">Revisar y publicar</h2>
         <p class="hint">
-          Revisa la vista previa en vivo. Al publicar, el anuncio pasa a revisión (o se activa si la política no exige revisión).
+          Revisa la vista previa en vivo. Al publicar, el anuncio se activa de inmediato si tu perfil está verificado y tus fotos están aprobadas; si la política exige revisión, quedará En revisión y te lo indicaremos.
           Si falta verificar tu edad, te llevaremos a verificación.
         </p>
         <dl class="summary-list">
@@ -345,7 +359,7 @@
           @if (isPublished()) {
             <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="saveActiveChanges()">
               <mat-icon>send</mat-icon>
-              {{ saving() ? 'Guardando…' : 'Guardar y enviar a revisión' }}
+              {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
             </button>
           } @else if (adStatus() === 'PAUSED' || adStatus() === 'PENDING_REVIEW') {
             <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="saveDraft(true)">
@@ -355,7 +369,7 @@
           } @else {
             <button mat-flat-button class="btn-primary" type="button" [disabled]="saving()" (click)="publish()">
               <mat-icon>rocket_launch</mat-icon>
-              {{ saving() ? 'Publicando…' : (adStatus() === 'REJECTED' ? 'Guardar y reenviar a revisión' : 'Publicar anuncio') }}
+              {{ saving() ? 'Publicando…' : (adStatus() === 'REJECTED' ? 'Publicar de nuevo' : 'Publicar anuncio') }}
             </button>
           }
         </div>

@@ -310,7 +310,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     expect(paused).toBe(true);
 
     await page.goto('/profiles/99999');
-    await expect(page.getByText('Profile not found or not available.')).toBeVisible({
+    await expect(page.getByText('Perfil no encontrado o no disponible.')).toBeVisible({
       timeout: 15000,
     });
   });
@@ -347,10 +347,51 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await expect(
       page.getByText('Alcanzaste el límite de 3 anuncios activos de tu plan.'),
     ).toBeVisible();
+    const upgrade = page.getByRole('link', { name: /Mejorar plan/ });
+    await expect(upgrade).toHaveAttribute('href', '/precios?audience=INDEPENDENT');
+
     const createLink = page.getByRole('link', { name: /Crear anuncio/ });
     await expect(createLink).toHaveClass(/disabled/);
-    await createLink.dispatchEvent('click');
-    await expect(page).toHaveURL(/\/panel\/anuncios$/);
+
+    await page.route(`${API}/public/plans**`, (route) =>
+      json(route, [
+        {
+          code: 'FREE',
+          name: 'Free',
+          priceCop: 0,
+          maxProfiles: 3,
+          includedBoosts: 0,
+          maxPhotos: 3,
+          analytics: false,
+          features: 'Plan gratuito',
+          benefits: ['Plan gratuito'],
+          featured: false,
+          ctaLabel: 'Empezar gratis',
+          ctaRoute: '/signup',
+          audience: 'INDEPENDENT',
+        },
+        {
+          code: 'PRO',
+          name: 'Pro',
+          priceCop: 69000,
+          maxProfiles: 3,
+          includedBoosts: 2,
+          maxPhotos: 12,
+          analytics: true,
+          features: 'Analítica',
+          benefits: ['Analítica'],
+          featured: true,
+          ctaLabel: 'Elegir plan',
+          ctaRoute: '/panel/anuncios',
+          audience: 'INDEPENDENT',
+        },
+      ]),
+    );
+    await upgrade.click();
+    await expect(page).toHaveURL(/\/precios\?audience=INDEPENDENT$/);
+    await expect(page.getByRole('heading', { name: 'Planes para independientes' })).toBeVisible();
+    await expect(page.locator('.plan-card.featured')).toContainText('Pro');
+    await expect(page.locator('.plan-card.featured')).toContainText('Recomendado');
   });
 
   test('bloquea seleccionar o marcar portada con fotos no aprobadas', async ({ page }) => {
@@ -1182,7 +1223,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await expect(page.locator('.listing-selector')).toHaveCount(0);
   });
 
-  test('un anuncio publicado confirma antes de pasar a revision y recupera borrador local', async ({
+  test('un anuncio publicado guarda sin pasar a revision y recupera borrador local', async ({
     page,
   }) => {
     await mockApiFallback(page);
@@ -1226,7 +1267,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
 
     await page.addInitScript(() => {
       localStorage.setItem(
-        'ss.adDraft.5',
+        'ss.adDraft.10.1.5',
         JSON.stringify({
           savedAt: '2026-12-15T11:00:00Z',
           payload: { summary: 'Borrador local recuperado' },
@@ -1249,7 +1290,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
       if (route.request().method() === 'PUT') {
         putCount += 1;
         lastPut = route.request().postDataJSON() as Record<string, unknown>;
-        await json(route, { ...activeAd, ...lastPut, status: 'PENDING_REVIEW' });
+        await json(route, { ...activeAd, ...lastPut, status: 'ACTIVE' });
         return;
       }
       await json(route, activeAd);
@@ -1267,20 +1308,11 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     await expect(page.locator('.listing-step textarea').first()).toHaveValue('Borrador local recuperado');
 
     await page.locator('.listing-step textarea').first().fill('Descripción actualizada');
-    await page.getByRole('button', { name: 'Guardar y enviar a revisión' }).click();
-    await expect(page.getByText('Tu anuncio está publicado')).toBeVisible();
-    await expect(page.locator('.confirm-dialog')).toContainText(
-      'dejará de ser visible mientras lo revisamos',
-    );
-    await page.locator('.confirm-dialog .cancel-btn').click();
+    await page.getByRole('button', { name: 'Guardar cambios' }).click();
+    await expect(page.getByText('Cambios guardados. Tu anuncio sigue publicado.')).toBeVisible({
+      timeout: 15000,
+    });
     await expect(page.locator('.confirm-dialog')).toHaveCount(0);
-    expect(putCount).toBe(0);
-    await expect(page.locator('.listing-step textarea').first()).toHaveValue('Descripción actualizada');
-
-    await page.getByRole('button', { name: 'Guardar y enviar a revisión' }).click();
-    await expect(page.locator('.confirm-dialog')).toBeVisible();
-    await page.locator('.confirm-dialog .confirm-btn').click();
-    await expect(page.getByText(/Anuncio enviado a revisión/)).toBeVisible({ timeout: 15000 });
     expect(putCount).toBe(1);
     expect(lastPut?.['summary']).toBe('Descripción actualizada');
   });

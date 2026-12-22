@@ -28,6 +28,20 @@
   }
 </header>
 
+@if (showUpgradeCta()) {
+<section class="data-panel limit-cta" role="status">
+  <mat-icon>workspace_premium</mat-icon>
+  <div>
+    <strong>Alcanzaste el límite de anuncios activos de tu plan.</strong>
+    <span>Mejora tu plan para publicar más anuncios sin límites interrumpidos.</span>
+  </div>
+  <a mat-flat-button class="btn-primary" routerLink="/precios" [queryParams]="upgradeQueryParams()">
+    <mat-icon>upgrade</mat-icon>
+    Mejorar plan
+  </a>
+</section>
+}
+
 @if (loading()) {
   <section class="data-panel empty-state"><mat-icon>hourglass_empty</mat-icon><p>Cargando anuncios…</p></section>
 } @else if (list(); as data) {
