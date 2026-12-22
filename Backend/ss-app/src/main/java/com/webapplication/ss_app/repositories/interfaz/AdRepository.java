@@ -132,6 +132,8 @@ public interface AdRepository extends JpaRepository<Ad, Long> {
 
 	long countByProfile_Account_IdAccountAndStatus(Long accountId, AdStatus status);
 
+	long countByProfile_IdAndStatus(Long profileId, AdStatus status);
+
 	@Query("""
 			SELECT COUNT(a)
 			FROM Ad a

@@ -5,6 +5,7 @@ import { AuthApiService } from './auth-api.service';
 import { AuthTokenStore } from './auth-token.store';
 import { SessionActivityStore } from './session-activity.store';
 import { AuthUser } from './auth.models';
+import { clearLocalDraftsForAccount } from '@shared/utils/ad-draft-storage';
 
 @Injectable({
   providedIn: 'root',
@@ -185,6 +186,8 @@ export class AuthSessionService {
   }
 
   private clearSession(): void {
+    const user = this.getCurrentUser();
+    clearLocalDraftsForAccount(user?.accountId ?? user?.email ?? null);
     this.tokenStore.clear();
     this.sessionActivity.clear();
     this.currentUserSubject.next(null);

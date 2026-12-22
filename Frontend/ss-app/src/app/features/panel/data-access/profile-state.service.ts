@@ -93,7 +93,7 @@ export class ProfileStateService {
       this.selectedProfileId.set(nextSelection);
     } catch (error: unknown) {
       console.error('Error loading profile', error);
-      this.errorState.set('Could not load your profile. Please try again.');
+      this.errorState.set('No se pudo cargar tu perfil. Intenta de nuevo.');
     } finally {
       this.loadingState.set(false);
     }

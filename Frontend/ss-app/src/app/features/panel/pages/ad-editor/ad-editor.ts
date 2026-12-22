@@ -19,8 +19,13 @@ import {
   AdPhotoCandidate,
   PanelAdApiService,
 } from '../../data-access/panel-ad-api.service';
+import { AuthSessionService } from '@core/auth/auth-session.service';
 import { ProfileStateService } from '../../data-access/profile-state.service';
-import { clearLocalDraft, loadLocalDraft, saveLocalDraft } from './ad-editor-local-draft';
+import {
+  clearLocalDraft,
+  loadLocalDraft,
+  saveLocalDraft,
+} from '@shared/utils/ad-draft-storage';
 
 const STEP_LABELS = ['Lo esencial', 'Tu anuncio', 'Fotos', 'Revisar y publicar'];
 
@@ -54,6 +59,7 @@ export class PanelAdEditor implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly state = inject(ProfileStateService);
+  private readonly auth = inject(AuthSessionService);
   private readonly zoneApi = inject(ZoneApiService);
   private readonly catalogOptions = inject(CatalogOptionService);
   private readonly notification = inject(NotificationService);
@@ -74,6 +80,10 @@ export class PanelAdEditor implements OnInit {
   readonly step = signal(1);
   readonly saving = signal(false);
   readonly saveState = signal<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  readonly limitReached = signal(false);
+  readonly upgradeQueryParams = computed(() => ({
+    audience: this.isAgency() ? 'AGENCY' : 'INDEPENDENT',
+  }));
   readonly lastSavedAt = signal<Date | null>(null);
   readonly loading = signal(false);
   readonly candidates = signal<AdPhotoCandidate[]>([]);
@@ -158,7 +168,7 @@ export class PanelAdEditor implements OnInit {
       return 'No se pudo guardar';
     }
     if (this.dirty() && this.isPublished()) {
-      return 'Cambios sin guardar · se enviarán a revisión';
+      return 'Cambios sin guardar';
     }
     if (this.dirty()) {
       return 'Cambios sin guardar';
@@ -275,7 +285,7 @@ export class PanelAdEditor implements OnInit {
       if (!id || !this.dirty() || this.loading()) {
         return;
       }
-      saveLocalDraft(id, this.buildPayload());
+      saveLocalDraft(this.draftAccountKey(), this.draftProfileKey(), id, this.buildPayload());
     });
 
     // Profundiza un enlace desde Resumen en el paso/campo solicitado.
@@ -702,14 +712,18 @@ export class PanelAdEditor implements OnInit {
         this.loadCandidates(String(ad.id));
       }
       this.lastSavedSnapshot.set(this.formSnapshot());
-      clearLocalDraft(String(ad.id));
+      clearLocalDraft(this.draftAccountKey(), this.draftProfileKey(), String(ad.id));
       this.saveState.set('saved');
       this.lastSavedAt.set(new Date());
+      this.limitReached.set(false);
+      void this.state.load();
       if (showMessage) {
         if (wasActive && ad.status === 'PENDING_REVIEW') {
           this.notification.success(
             'Anuncio enviado a revisión. Dejará de ser visible hasta que lo aprobemos.',
           );
+        } else if (wasActive && ad.status === 'ACTIVE') {
+          this.notification.success('Cambios guardados. Tu anuncio sigue publicado.');
         } else if (ad.status === 'DRAFT') {
           this.notification.success('Borrador guardado.');
         } else {
@@ -719,7 +733,9 @@ export class PanelAdEditor implements OnInit {
       return true;
     } catch (error) {
       this.saveState.set('error');
-      this.notification.error(this.errorMessage(error, 'No se pudo guardar el anuncio.'));
+      const message = this.errorMessage(error, 'No se pudo guardar el anuncio.');
+      this.limitReached.set(this.isLimitError(message));
+      this.notification.error(message);
       return false;
     } finally {
       this.saving.set(false);
@@ -742,7 +758,12 @@ export class PanelAdEditor implements OnInit {
     if (!this.isPublished()) {
       await this.saveDraft(false);
     } else if (this.adId() && this.dirty()) {
-      saveLocalDraft(this.adId()!, this.buildPayload());
+      saveLocalDraft(
+        this.draftAccountKey(),
+        this.draftProfileKey(),
+        this.adId()!,
+        this.buildPayload(),
+      );
     }
     const adId = this.adId();
     this.allowLeaveOnce = true;
@@ -787,19 +808,7 @@ export class PanelAdEditor implements OnInit {
     if (!this.hasRequiredSteps()) {
       return;
     }
-    this.dialog
-      .openConfirmation(
-        'Tu anuncio está publicado',
-        'Al guardar estos cambios, el anuncio dejará de ser visible mientras lo revisamos. Podrás seguirlo en Mis anuncios como En revisión.',
-        'Guardar y enviar a revisión',
-        'Cancelar',
-        'warning',
-      )
-      .subscribe((confirmed) => {
-        if (confirmed) {
-          void this.saveDraft(true);
-        }
-      });
+    void this.saveDraft(true);
   }
 
   confirmLeave(): boolean | Observable<boolean> {
@@ -841,9 +850,11 @@ export class PanelAdEditor implements OnInit {
       const ad = await firstValueFrom(this.api.publish(id));
       this.adStatus.set(ad.status);
       this.lastSavedSnapshot.set(this.formSnapshot());
-      clearLocalDraft(id);
+      clearLocalDraft(this.draftAccountKey(), this.draftProfileKey(), id);
       this.saveState.set('saved');
       this.lastSavedAt.set(new Date());
+      this.limitReached.set(false);
+      void this.state.load();
       this.notification.success(
         ad.status === 'ACTIVE' ? 'Anuncio publicado.' : 'Anuncio enviado a revisión.',
       );
@@ -852,6 +863,7 @@ export class PanelAdEditor implements OnInit {
     } catch (error) {
       this.saveState.set('error');
       const message = this.errorMessage(error, 'No se pudo publicar el anuncio.');
+      this.limitReached.set(this.isLimitError(message));
       if (message.toLowerCase().includes('verifica tu edad') || message.toLowerCase().includes('verify your age')) {
         this.notification.error(message);
         this.allowLeaveOnce = true;
@@ -912,7 +924,11 @@ export class PanelAdEditor implements OnInit {
   }
 
   private promptRecoverLocalDraft(id: string): void {
-    const local = loadLocalDraft(id);
+    const local = loadLocalDraft<Partial<AdPayload>>(
+      this.draftAccountKey(),
+      this.draftProfileKey(),
+      id,
+    );
     if (!local) {
       return;
     }
@@ -929,9 +945,23 @@ export class PanelAdEditor implements OnInit {
           this.applyDraftPayload(local.payload);
           this.templateFeedback.set('Cambios locales recuperados. Revísalos y guarda para conservarlos.');
         } else {
-          clearLocalDraft(id);
+          clearLocalDraft(this.draftAccountKey(), this.draftProfileKey(), id);
         }
       });
+  }
+
+  private draftAccountKey(): string {
+    const user = this.auth.getCurrentUser();
+    return user?.accountId != null ? String(user.accountId) : (user?.email ?? 'anon');
+  }
+
+  private draftProfileKey(): string {
+    return String(this.profileId() ?? 'none');
+  }
+
+  private isLimitError(message: string): boolean {
+    const normalized = message.toLowerCase();
+    return normalized.includes('anuncios activos') || normalized.includes('active ads');
   }
 
   private applyDraftPayload(payload: AdPayload): void {

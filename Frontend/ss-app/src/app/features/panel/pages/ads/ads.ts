@@ -8,6 +8,7 @@ import { NotificationService } from '@shared/services/notification/notification.
 import { resolveApiUrl } from '@shared/utils/api-url';
 import { CompletionCard } from '../../components/completion-card/completion-card';
 import { computeAdCompletion } from '../../constants/ad-completion';
+import { ProfileStateService } from '../../data-access/profile-state.service';
 import {
   AdDto,
   PanelAdApiService,
@@ -47,6 +48,7 @@ const FILTER_OPTIONS: FilterOption[] = [
 })
 export class PanelAds implements OnInit {
   private readonly api = inject(PanelAdApiService);
+  private readonly state = inject(ProfileStateService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(DialogService);
   private readonly router = inject(Router);
@@ -56,7 +58,18 @@ export class PanelAds implements OnInit {
   readonly loading = signal(false);
   readonly busyId = signal<number | null>(null);
   readonly filter = signal<AdFilter>('ALL');
+  readonly limitReached = signal(false);
   readonly filterOptions = FILTER_OPTIONS;
+  readonly upgradeQueryParams = computed(() => ({
+    audience: this.state.isAgency() ? 'AGENCY' : 'INDEPENDENT',
+  }));
+  readonly showUpgradeCta = computed(() => {
+    const data = this.list();
+    return (
+      this.limitReached() ||
+      (!!data && data.activeLimit > 0 && data.activeCount >= data.activeLimit)
+    );
+  });
 
   readonly rows = computed<AdRow[]>(() =>
     (this.list()?.ads ?? [])
@@ -131,6 +144,7 @@ export class PanelAds implements OnInit {
     this.api.list().subscribe({
       next: (list) => {
         this.list.set(list);
+        this.limitReached.set(false);
         this.loading.set(false);
       },
       error: (error: unknown) => {
@@ -181,7 +195,12 @@ export class PanelAds implements OnInit {
   }
 
   publish(ad: AdDto): void {
-    this.run(ad, this.api.publish(String(ad.id)), 'Anuncio enviado a revisión.');
+    this.run(
+      ad,
+      this.api.publish(String(ad.id)),
+      (updated) =>
+        updated.status === 'ACTIVE' ? 'Anuncio publicado.' : 'Anuncio enviado a revisión.',
+    );
   }
 
   pause(ad: AdDto): void {
@@ -212,10 +231,12 @@ export class PanelAds implements OnInit {
         this.api.remove(String(ad.id)).subscribe({
           next: () => {
             this.busyId.set(null);
+            this.limitReached.set(false);
             this.notification.success('Anuncio eliminado.');
             if (wasLastInFilter) {
               this.filter.set('ALL');
             }
+            void this.state.load();
             this.load();
           },
           error: (error: unknown) => {
@@ -258,17 +279,26 @@ export class PanelAds implements OnInit {
     });
   }
 
-  private run(ad: AdDto, request$: ReturnType<PanelAdApiService['publish']>, message: string): void {
+  private run(
+    ad: AdDto,
+    request$: ReturnType<PanelAdApiService['publish']>,
+    message: string | ((updated: AdDto) => string),
+  ): void {
     this.busyId.set(ad.id);
     request$.subscribe({
-      next: () => {
+      next: (updated) => {
         this.busyId.set(null);
-        this.notification.success(message);
+        this.limitReached.set(false);
+        this.notification.success(typeof message === 'function' ? message(updated) : message);
+        void this.state.load();
         this.load();
       },
       error: (error: unknown) => {
         this.busyId.set(null);
         const text = this.errorMessage(error, 'No se pudo actualizar el anuncio.');
+        if (this.isLimitError(text)) {
+          this.limitReached.set(true);
+        }
         if (text.toLowerCase().includes('verifica tu edad') || text.toLowerCase().includes('verify your age')) {
           this.notification.error(text);
           void this.router.navigate(['/panel/verification']);
@@ -277,6 +307,11 @@ export class PanelAds implements OnInit {
         this.notification.error(text);
       },
     });
+  }
+
+  private isLimitError(message: string): boolean {
+    const normalized = message.toLowerCase();
+    return normalized.includes('anuncios activos') || normalized.includes('active ads');
   }
 
   private errorMessage(error: unknown, fallback: string): string {

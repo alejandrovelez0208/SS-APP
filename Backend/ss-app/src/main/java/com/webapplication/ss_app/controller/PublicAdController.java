@@ -20,7 +20,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/public/listings")
+@RequestMapping({"/api/public/listings", "/api/public/ads"})
 @RequiredArgsConstructor
 public class PublicAdController {
 

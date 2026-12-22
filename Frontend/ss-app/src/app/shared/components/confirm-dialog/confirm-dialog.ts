@@ -25,7 +25,7 @@ export class ConfirmDialog {
     @Inject(MAT_DIALOG_DATA) public data: ConfirmDialogData,
   ) {
     this.data.confirmText = this.data.confirmText || 'Confirm';
-    this.data.cancelText = this.data.cancelText || 'Cancel';
+    this.data.cancelText = this.data.cancelText || 'Cancelar';
     this.data.type = this.data.type || 'info';
   }
 

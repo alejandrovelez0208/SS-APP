@@ -1,29 +1,29 @@
 <header class="page-header">
   <div>
-    <h1>Boosts and credits</h1>
+    <h1>Boosts y créditos</h1>
     <p class="page-description">
-      Highlight a profile for {{ durationText() }}. Boosts are paid with credits.
+      Destaca un perfil durante {{ durationText() }}. Los boosts se pagan con créditos.
     </p>
   </div>
 </header>
 
 <section class="balance-card">
-  <span class="balance-label">Available credits</span>
+  <span class="balance-label">Créditos disponibles</span>
   <strong class="balance-value">{{ balance()?.balance ?? 0 }}</strong>
   <span class="balance-hint">{{ costSummary() }}</span>
 </section>
 
 <section class="data-panel boost-form">
-  <h2>Activate a boost</h2>
+  <h2>Activar un boost</h2>
 
   <div class="form-row">
     <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Profile</mat-label>
+      <mat-label>Perfil</mat-label>
       <mat-select
         [value]="selectedProfileId()"
         (valueChange)="selectProfile($event)"
       >
-        <mat-option value="">Select a profile</mat-option>
+        <mat-option value="">Selecciona un perfil</mat-option>
         @for (profile of profiles(); track profile.id) {
           <mat-option [value]="profile.id">{{ profile.profileName }}</mat-option>
         }
@@ -31,12 +31,12 @@
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="form-field">
-      <mat-label>Duration</mat-label>
+      <mat-label>Duración</mat-label>
       <mat-select [value]="days()" (valueChange)="selectDays($event)">
-        <mat-option [value]="null">Select a duration</mat-option>
+        <mat-option [value]="null">Selecciona una duración</mat-option>
         @for (option of boostOptions(); track option.days) {
           <mat-option [value]="option.days">
-            {{ option.label }} · {{ option.credits }} credits
+            {{ option.label }} · {{ option.credits }} créditos
           </mat-option>
         }
       </mat-select>
@@ -51,25 +51,25 @@
     (click)="buy()"
   >
     <mat-icon>bolt</mat-icon>
-    {{ busy() ? 'Activating…' : 'Activate boost · ' + activeCost() + ' credits' }}
+    {{ busy() ? 'Activando…' : 'Activar boost · ' + activeCost() + ' créditos' }}
   </button>
 </section>
 
 @if (loading()) {
-  <section class="data-panel empty-state"><p>Loading boosts…</p></section>
+  <section class="data-panel empty-state"><p>Cargando boosts…</p></section>
 } @else if (boosts().length > 0) {
   <section class="data-panel boost-list">
-    <h2>Boost history</h2>
+    <h2>Historial de boosts</h2>
     @for (boost of boosts(); track boost.id) {
       <article class="boost-item" [class.expired]="!boost.active">
         <div>
-          <strong>{{ boost.profileName ?? 'Profile' }}</strong>
+          <strong>{{ boost.profileName ?? 'Perfil' }}</strong>
           <span class="boost-meta">
             {{ boost.startsAt | date: 'short' }} – {{ boost.endsAt | date: 'short' }}
           </span>
         </div>
         <span class="boost-status" [class.active]="boost.active">
-          {{ boost.active ? 'Active' : 'Expired' }}
+          {{ boost.active ? 'Activo' : 'Vencido' }}
         </span>
       </article>
     }
@@ -77,30 +77,30 @@
 } @else {
   <section class="data-panel empty-state">
     <mat-icon>bolt</mat-icon>
-    <p>No boosts yet.</p>
+    <p>Aún no tienes boosts.</p>
   </section>
 }
 
 <section class="data-panel info-panel">
-  <h2>Buy credits</h2>
+  <h2>Comprar créditos</h2>
   @if (siteConfig.value('payment_instructions')) {
     <p class="balance-hint">{{ siteConfig.value('payment_instructions') }}</p>
   }
 
   <mat-form-field appearance="outline" class="form-field">
-    <mat-label>Credit pack</mat-label>
+    <mat-label>Paquete de créditos</mat-label>
     <mat-select [value]="selectedPackId()" (valueChange)="selectPack($event)">
-      <mat-option value="">Select a pack</mat-option>
+      <mat-option value="">Selecciona un paquete</mat-option>
       @for (pack of packs(); track pack.id) {
         <mat-option [value]="pack.id">
-          {{ pack.credits }} credits · {{ pack.priceCop }} COP
+          {{ pack.credits }} créditos · {{ pack.priceCop }} COP
         </mat-option>
       }
     </mat-select>
   </mat-form-field>
 
   <label class="file-field">
-    <span>Payment proof</span>
+    <span>Comprobante de pago</span>
     <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onProof($event)" />
     @if (proofFile(); as file) {
       <small>{{ file.name }}</small>
@@ -109,17 +109,17 @@
 
   <button mat-flat-button class="btn-primary" type="button" [disabled]="ordering()" (click)="buyCredits()">
     <mat-icon>upload</mat-icon>
-    {{ ordering() ? 'Sending…' : 'Send order' }}
+    {{ ordering() ? 'Enviando…' : 'Enviar pedido' }}
   </button>
 
   @if (orders().length > 0) {
     <div class="orders">
-      <h3>My orders</h3>
+      <h3>Mis pedidos</h3>
       @for (order of orders(); track order.id) {
         <p class="pack-line">
-          <strong>{{ order.credits }} credits · {{ order.amountCop }} COP</strong>
+          <strong>{{ order.credits }} créditos · {{ order.amountCop }} COP</strong>
           <span [class]="'order-status status-' + order.status.toLowerCase()">
-            {{ order.status }}
+            {{ statusLabel(order.status) }}
           </span>
         </p>
       }
@@ -129,17 +129,17 @@
 
 @if (siteConfig.bool('guarantee_enabled')) {
   <section class="data-panel info-panel">
-    <h2>Pro guarantee</h2>
+    <h2>Garantía Pro</h2>
     <p class="balance-hint">
-      If a Pro profile receives fewer than {{ siteConfig.value('guarantee_min_contacts') }} contact clicks
-      in {{ siteConfig.value('guarantee_period_days') }} days, {{ siteConfig.value('guarantee_credits') }}
-      credits are returned automatically.
+      Si un perfil Pro recibe menos de {{ siteConfig.value('guarantee_min_contacts') }} clics de contacto
+      en {{ siteConfig.value('guarantee_period_days') }} días, se devuelven automáticamente
+      {{ siteConfig.value('guarantee_credits') }} créditos.
     </p>
   </section>
 }
 
 <section class="data-panel info-panel">
-  <h2>Plans</h2>
+  <h2>Planes</h2>
   @for (plan of plans(); track plan.code) {
     <p class="pack-line">
       <strong>{{ plan.name }}</strong>

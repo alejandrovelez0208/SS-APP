@@ -7,13 +7,13 @@ test.describe('AutenticaciÃ³n', () => {
   }) => {
     await page.goto('/signup');
 
-    await expect(page.getByRole('heading', { name: 'Profile Type' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tipo de perfil' })).toBeVisible();
     await expect(page.getByText('Independent', { exact: true })).toBeVisible();
     await expect(page.getByText('Studio', { exact: true })).toBeVisible();
     await expect(page.getByText('Member', { exact: true })).toHaveCount(0);
 
     await page.getByText('Independent', { exact: true }).click();
-    await page.getByRole('button', { name: 'NEXT STEP' }).click();
+    await page.getByRole('button', { name: 'SIGUIENTE PASO' }).click();
 
     await expect(page.getByLabel('Usuario de cuenta')).toBeVisible();
   });
@@ -23,27 +23,27 @@ test.describe('AutenticaciÃ³n', () => {
   }) => {
     await mockApiFallback(page);
     await page.route('**/api/auth/verify-email**', (route) =>
-      json(route, { message: 'Your email was verified successfully.' }),
+      json(route, { message: 'Tu correo se verificó correctamente.' }),
     );
 
     await page.goto('/verify-email?token=e2e-token');
 
     await expect(
-      page.getByText('Your email was verified successfully.'),
+      page.getByText('Tu correo se verificó correctamente.'),
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Go to sign in' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir a iniciar sesión' })).toBeVisible();
   });
 
   test('un token invÃ¡lido muestra el error de verificaciÃ³n', async ({ page }) => {
     await mockApiFallback(page);
     await page.route('**/api/auth/verify-email**', (route) =>
-      json(route, { error: 'This verification link is invalid or expired.' }, 400),
+      json(route, { error: 'Este enlace de verificación es inválido o venció.' }, 400),
     );
 
     await page.goto('/verify-email?token=expired');
 
     await expect(
-      page.getByText('This verification link is invalid or expired.'),
+      page.getByText('Este enlace de verificación es inválido o venció.'),
     ).toBeVisible();
   });
 
@@ -58,9 +58,9 @@ test.describe('AutenticaciÃ³n', () => {
     });
 
     await page.goto('/login');
-    await page.getByLabel('Email').fill(memberUser.email);
-    await page.getByLabel('Password', { exact: true }).fill('secret123');
-    await page.getByRole('button', { name: 'Sign In' }).click();
+    await page.getByLabel('Correo electrónico').fill(memberUser.email);
+    await page.getByLabel('Contraseña', { exact: true }).fill('secret123');
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click();
 
     await expect(page).toHaveURL(/\/panel\/overview$/);
   });

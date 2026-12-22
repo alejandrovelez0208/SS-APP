@@ -50,6 +50,7 @@ export interface AdminPlan {
   includedBoosts: number;
   maxPhotos: number;
   analytics: boolean;
+  audience?: string;
   features: string | null;
   benefits?: string[];
   featured?: boolean;
@@ -65,6 +66,7 @@ export interface AdminPlanUpdate {
   includedBoosts?: number;
   maxPhotos?: number;
   analytics?: boolean;
+  audience?: string;
   active?: boolean;
   features?: string;
   featured?: boolean;

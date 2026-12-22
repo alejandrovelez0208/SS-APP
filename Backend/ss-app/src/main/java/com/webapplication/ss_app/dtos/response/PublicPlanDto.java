@@ -25,4 +25,5 @@ public class PublicPlanDto implements Serializable {
 	private String ctaLabel;
 	private String ctaRoute;
 	private boolean active;
+	private String audience;
 }

@@ -579,3 +579,20 @@
 .save-status.error {
   color: #ff8a8a;
 }
+
+.limit-cta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 14px 18px;
+  border: 1px solid rgba(224, 194, 127, 0.45);
+  border-radius: 12px;
+  background: rgba(224, 194, 127, 0.08);
+  flex-wrap: wrap;
+}
+.limit-cta > mat-icon { color: var(--gold); }
+.limit-cta div { display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px; }
+.limit-cta strong { color: var(--text); font-size: 14px; }
+.limit-cta span { color: var(--gray); font-size: 12px; }
+

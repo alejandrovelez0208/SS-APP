@@ -63,6 +63,11 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - i18n: headline_en, about_short_en; selector ES/EN en detalle publico.
 - Variables relevantes: SUPPORT_WHATSAPP, BRAND_NAME, WHATSAPP_MESSAGE_TEMPLATE, AVAILABLE_NOW_TTL_MINUTES, ANALYTICS_PERIOD_DAYS, BENCHMARK_MIN_PROFILES, VIDEO_MAX_BYTES, VIDEO_MAX_DURATION_SECONDS, WEEKLY_CRON.
 
+## Bloque I - Planes por tipo de cuenta
+
+- `PublicPlanDto.audience` separa planes de independiente y agencia; `/api/public/plans?accountType=` filtra desde backend.
+- `/precios` usa selector para visitantes anonimos y muestra solo el grupo de la cuenta autenticada.
+
 ## Bloque H - Analitica diferencial
 
 - `panel_analytics` combina eventos `profile_contact_event` (`VIEW`, `CONTACT_CLICK`) con `profile_boost`: vistas unicas por `ip_hash`, CTR, comparativa con periodo anterior, serie diaria, demanda por dia/hora, metricas por anuncio e impacto de boosts.
@@ -77,3 +82,14 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - d: titulo, slug, zona/ciudad, descripciones, tarifa, horario, servicios/modalidades, fotos seleccionadas, atributos fisicos editables, portada, featured_until, available_now_until, estado/moderacion. El anuncio es la unica fuente del contenido publico.
 - PublicProfileServiceImpl legacy delega en PublicAdService; AdminProfileServiceImpl conserva el shape del panel admin sin leer campos eliminados de profile.
 - Alta de anuncio en 4 pasos con vista previa en vivo y defaults copiados del perfil; boton explicito "Actualizar desde mi perfil".
+
+## HU-01 a HU-08 - Revision, audiencia, estado, borradores, CTA e idioma
+
+- Revision: `canAutoApprove` (edad verificada + portada APPROVED + fotos del anuncio APPROVED) mantiene ACTIVE al publicar/editar; `ADS_REQUIRE_REVIEW=true` habilita revision manual con respaldo admin (`AdminAdController` + `AdminListings` en frontend). El editor refleja la respuesta real del API.
+- Compatibilidad: `PanelAdController` y `PublicAdController` mapean ruta canonica + alias legacy; `LegacyDeprecationFilter` agrega `Deprecation: true` solo a `/api/panel/ads*` y `/api/public/ads*`.
+- Planes: `plan.audience` (V41) es dato editable en admin; `PlanCatalogService` filtra por columna y expone `audience` en la API publica; sin mapeos por code.
+- Estados: `AdService.syncProfileStatus` mantiene coherencia perfil/anuncio (al menos un AD ACTIVE => perfil ACTIVE; sin activos => DRAFT); V42 corrige datos existentes.
+- Borradores locales: `shared/utils/ad-draft-storage.ts` aisla por cuenta/perfil/anuncio y `AuthSessionService` limpia los de la cuenta al cerrar sesion o en forceLogout. No se guardan imagenes ni contacto.
+- CTA de limite: editor y Mis anuncios enlazan a `/precios?audience=...` con la audiencia del plan; `Pricing` abre la pestana solicitada y resalta el plan recomendado.
+- Idioma: plantillas publicas, auth, panel y componentes compartidos en espanol; el selector ES/EN del detalle publico se conserva; `spanish-copy.spec.ts` es lista blanca de textos ingleses conocidos.
+- CI: `.github/workflows/ci.yml` dispara en push a `main`, `develop`, `master` y `DEV` y en pull_request, sin cambiar Node 22 ni Angular 21.2.18.

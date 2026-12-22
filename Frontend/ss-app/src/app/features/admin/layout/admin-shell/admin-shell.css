@@ -161,3 +161,19 @@
     padding: 24px 16px;
   }
 }
+
+.nav-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: auto;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--gold, #e0c27f);
+  color: #1a1410;
+  font-size: 11px;
+  font-weight: 700;
+}
+

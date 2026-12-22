@@ -1,0 +1,46 @@
+.listing-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.listing-review-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: var(--surface, #151112);
+}
+
+.listing-review-card h2 {
+  margin: 4px 0;
+  color: var(--text, #f5f1ea);
+  font: 600 16px 'Inter', sans-serif;
+}
+
+.listing-review-card p {
+  margin: 0;
+  color: var(--gray, #a8a2a6);
+  font-size: 13px;
+}
+
+.listing-review-id {
+  color: var(--gold, #e0c27f);
+  font: 600 11px 'Inter', sans-serif;
+}
+
+.listing-review-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .listing-review-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

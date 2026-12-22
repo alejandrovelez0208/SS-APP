@@ -210,6 +210,7 @@ export class AdminContent implements OnInit {
       includedBoosts: plan.includedBoosts,
       maxPhotos: plan.maxPhotos,
       analytics: plan.analytics,
+      audience: plan.audience || 'INDEPENDENT',
       active: plan.active,
       features: plan.features ?? '',
       featured: plan.featured ?? false,

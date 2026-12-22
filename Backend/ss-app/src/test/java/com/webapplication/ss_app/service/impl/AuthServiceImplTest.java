@@ -170,6 +170,7 @@ class AuthServiceImplTest {
 		assertEquals("access-token", response.getToken());
 		assertTrue(response.isEmailVerified());
 		assertEquals(2L, response.getProfileId());
+		assertEquals(10L, response.getAccountId());
 	}
 
 	@Test
@@ -184,6 +185,7 @@ class AuthServiceImplTest {
 		LoginResponse response = service.currentUser("ava@test.com");
 
 		assertEquals(2L, response.getProfileId());
+		assertEquals(10L, response.getAccountId());
 		assertTrue(response.isProfileComplete());
 	}
 

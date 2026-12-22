@@ -4,7 +4,7 @@
   <div class="profile-type-container">
     <form [formGroup]="signupForm" class="form">
       @if (currentStep === 0) {
-        <h1>Profile Type</h1>
+        <h1>Tipo de perfil</h1>
 
         <div class="options">
           @for (option of profileOptions(); track option.value) {

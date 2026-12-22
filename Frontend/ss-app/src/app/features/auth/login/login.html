@@ -2,24 +2,24 @@
   <app-brand-logo class="logo" />
 
   <mat-card class="auth-card" appearance="outlined">
-    <h1>Sign In</h1>
+    <h1>Iniciar sesión</h1>
 
     <form [formGroup]="loginForm" (ngSubmit)="submit()" class="form">
       <mat-form-field appearance="outline" class="field">
-        <mat-label>Email</mat-label>
+        <mat-label>Correo electrónico</mat-label>
         <input matInput formControlName="email" autocomplete="email" />
         <mat-icon matPrefix>email</mat-icon>
 
         @if (loginForm.get('email')?.hasError('required')) {
-          <mat-error>Email is required</mat-error>
+          <mat-error>El correo es obligatorio</mat-error>
         }
         @if (loginForm.get('email')?.hasError('email')) {
-          <mat-error>Enter a valid email</mat-error>
+          <mat-error>Ingresa un correo válido</mat-error>
         }
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="field">
-        <mat-label>Password</mat-label>
+        <mat-label>Contraseña</mat-label>
         <input
           matInput
           [type]="hidePassword ? 'password' : 'text'"
@@ -32,13 +32,13 @@
           matSuffix
           type="button"
           (click)="hidePassword = !hidePassword"
-          [attr.aria-label]="hidePassword ? 'Show password' : 'Hide password'"
+          [attr.aria-label]="hidePassword ? 'Mostrar contraseña' : 'Ocultar contraseña'"
         >
           <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
         </button>
 
         @if (loginForm.get('password')?.hasError('required')) {
-          <mat-error>Password is required</mat-error>
+          <mat-error>La contraseña es obligatoria</mat-error>
         }
       </mat-form-field>
 
@@ -48,20 +48,20 @@
         type="submit"
         [disabled]="loading() || !loginForm.valid"
       >
-        {{ loading() ? 'Signing In..' : 'Sign In' }}
+        {{ loading() ? 'Iniciando sesión…' : 'Iniciar sesión' }}
       </button>
 
       @if (showResendLink()) {
         <button type="button" class="link-btn resend" (click)="resendVerification()">
-          Resend verification email
+          Reenviar correo de verificación
         </button>
       }
 
-      <button type="button" class="link-btn forgot" (click)="forgot()">Forgot Password ?</button>
+      <button type="button" class="link-btn forgot" (click)="forgot()">¿Olvidaste tu contraseña?</button>
 
       <div class="signup">
-        <span>New to SweetScort?</span>
-        <a routerLink="/signup" class="link">Sign up now.</a>
+        <span>¿Nuevo en SweetScort?</span>
+        <a routerLink="/signup" class="link">Regístrate ahora.</a>
       </div>
     </form>
   </mat-card>

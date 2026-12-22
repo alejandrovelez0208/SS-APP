@@ -52,7 +52,7 @@ export class Login implements OnInit {
   ngOnInit(): void {
     if (this.route.snapshot.queryParamMap.get('verify') === 'sent') {
       this.notification.success(
-        'Account created. Check your email to verify it before signing in.',
+        'Cuenta creada. Revisa tu correo para verificarla antes de iniciar sesión.',
       );
     }
 
@@ -73,13 +73,13 @@ export class Login implements OnInit {
       next: (response: any) => {
         this.loading.set(false);
         this.authService.redirectBasedOnRole();
-        this.notification.success(response.message || 'Login successful.');
+        this.notification.success(response.message || 'Inicio de sesión exitoso.');
       },
       error: (err) => {
         this.loading.set(false);
-        const errorMsg = err.error?.error || 'Login failed. Please check your credentials.';
+        const errorMsg = err.error?.error || 'No se pudo iniciar sesión. Revisa tus credenciales.';
 
-        if (err.status === 403 && errorMsg.toLowerCase().includes('verify')) {
+        if (err.status === 403 && (errorMsg.toLowerCase().includes('verify') || errorMsg.toLowerCase().includes('verifica'))) {
           this.showResendLink.set(true);
           this.userEmail = this.loginForm.value.email;
         } else {
@@ -92,7 +92,7 @@ export class Login implements OnInit {
 
   resendVerification(): void {
     if (!this.userEmail) {
-      this.notification.error('Please enter your email address');
+      this.notification.error('Ingresa tu correo electrónico');
       return;
     }
 
@@ -102,14 +102,14 @@ export class Login implements OnInit {
       next: (response: any) => {
         this.loading.set(false);
         this.notification.success(
-          response.message || 'Verification email sent. Please check your inbox.',
+          response.message || 'Correo de verificación enviado. Revisa tu bandeja de entrada.',
         );
       },
       error: (err) => {
         this.loading.set(false);
         this.errorHandlerService.handle(
           err,
-          'Failed to send verification email. Please try again.',
+          'No se pudo enviar el correo de verificación. Intenta de nuevo.',
         );
       },
     });

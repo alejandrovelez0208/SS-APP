@@ -1,6 +1,6 @@
 <div class="services-step" [formGroup]="form">
   <div formGroupName="applications" class="applications-field">
-    <span class="step-title">Channels Communication</span>
+    <span class="step-title">Canales de comunicación</span>
 
     <div class="checkbox-options">
       @for (channel of channels; track channel.code) {
@@ -15,7 +15,7 @@
   </div>
 
   <mat-form-field appearance="outline" class="field">
-    <mat-label>Website / Url</mat-label>
+    <mat-label>Sitio web / URL</mat-label>
     <input matInput formControlName="website" />
     <mat-icon matPrefix>link</mat-icon>
   </mat-form-field>

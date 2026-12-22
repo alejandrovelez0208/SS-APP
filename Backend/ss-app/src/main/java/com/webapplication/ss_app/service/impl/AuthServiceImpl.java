@@ -331,6 +331,7 @@ public class AuthServiceImpl implements AuthService {
 				.email(user.getEmail())
 				.fullName(user.getAccount() != null ? user.getAccount().getUserName() : null)
 				.role(user.getRole().name())
+				.accountId(user.getAccount() != null ? user.getAccount().getIdAccount() : null)
 				.profileId(profile != null ? profile.getId() : null)
 				.profileComplete(isMember || (profile != null && (profile.getCompletedAt() != null
 						|| com.webapplication.ss_app.util.ProfileCompleteness.isComplete(profile))))

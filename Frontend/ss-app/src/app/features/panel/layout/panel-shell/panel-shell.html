@@ -16,7 +16,7 @@
         </div>
       </div>
 
-      <nav class="sidebar-nav" aria-label="Panel navigation">
+      <nav class="sidebar-nav" aria-label="Navegación del panel">
         @for (item of navItems(); track item.route) {
         <a [routerLink]="item.route" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>{{ item.icon }}</mat-icon>
@@ -38,11 +38,11 @@
         }
         <a routerLink="/" (click)="closeMenu(drawer)">
           <mat-icon>arrow_back</mat-icon>
-          Back to App
+          Volver a la app
         </a>
         <button type="button" (click)="logout()">
           <mat-icon>logout</mat-icon>
-          Sign out
+          Cerrar sesión
         </button>
       </div>
     </div>
@@ -50,7 +50,7 @@
 
   <mat-sidenav-content class="panel-workspace">
     <header class="mobile-header">
-      <button mat-icon-button type="button" aria-label="Open menu" (click)="drawer.open()">
+      <button mat-icon-button type="button" aria-label="Abrir menú" (click)="drawer.open()">
         <mat-icon>menu</mat-icon>
       </button>
       <a
@@ -69,8 +69,8 @@
         <mat-icon>info</mat-icon>
         <div class="account-notice-text">
           @if (needsEmailVerification()) {
-          <strong>Verify your email to publish your profile.</strong>
-          <span>We sent a verification link to {{ user()?.email }}.</span>
+          <strong>Verifica tu correo para publicar tu perfil.</strong>
+          <span>Enviamos un enlace de verificación a {{ user()?.email }}.</span>
           } @else {
           <strong>
             @if (isAgency()) {
@@ -84,7 +84,7 @@
         </div>
         @if (needsEmailVerification()) {
         <button mat-stroked-button type="button" class="notice-action" (click)="resendVerification()">
-          Resend email
+          Reenviar correo
         </button>
         }
         <a mat-flat-button class="notice-action notice-primary" [routerLink]="profileNoticeRoute()">

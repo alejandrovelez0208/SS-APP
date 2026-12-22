@@ -62,7 +62,7 @@ export class ResetPassword {
 
   submit(): void {
     if (!this.token) {
-      this.errorMessage.set('This password reset link is invalid or incomplete.');
+      this.errorMessage.set('Este enlace de recuperación es inválido o está incompleto.');
       return;
     }
     if (this.form.invalid) {
@@ -83,7 +83,7 @@ export class ResetPassword {
         error: (error) => {
           this.loading.set(false);
           this.errorMessage.set(
-            error?.error?.error ?? 'Could not reset the password. The link may have expired.',
+            error?.error?.error ?? 'No se pudo restablecer la contraseña. El enlace puede haber vencido.',
           );
         },
       });

@@ -53,13 +53,13 @@ export class ForgotPassword {
       next: () => {
         this.loading.set(false);
         this.sent.set(true);
-        this.notification.success('Password reset email sent. Please check your inbox.');
+        this.notification.success('Correo de recuperación enviado. Revisa tu bandeja de entrada.');
       },
       error: (error) => {
         this.loading.set(false);
         console.error('Error requesting password reset', error);
         this.notification.error(
-          error?.error?.error ?? 'Could not send the reset email. Please try again.',
+          error?.error?.error ?? 'No se pudo enviar el correo de recuperación. Intenta de nuevo.',
         );
       },
     });

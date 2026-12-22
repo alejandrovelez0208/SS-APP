@@ -1,7 +1,7 @@
 <div class="contact-step" [formGroup]="form">
   <div class="field-phone">
     <mat-form-field appearance="outline" class="field-internationalCode">
-      <mat-label>Code</mat-label>
+      <mat-label>Código</mat-label>
       <input matInput [matAutocomplete]="code" formControlName="interCodePhone" />
       <mat-icon matPrefix>public</mat-icon>
       <mat-autocomplete #code="matAutocomplete">
@@ -13,22 +13,22 @@
       </mat-autocomplete>
 
       @if (form.get('interCodePhone')?.hasError('required')) {
-        <mat-error>Code is required</mat-error>
+        <mat-error>El código es obligatorio</mat-error>
       }
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="field-phoneNumber">
-      <mat-label>Phone</mat-label>
+      <mat-label>Teléfono</mat-label>
       <input matInput formControlName="phone" />
       <mat-icon matPrefix>phone</mat-icon>
 
       @if (form.get('phone')?.hasError('required')) {
-        <mat-error>Phone is required</mat-error>
+        <mat-error>El teléfono es obligatorio</mat-error>
       }
       @if (
         form.get('phone')?.hasError('minlength') || form.get('phone')?.hasError('maxlength')
       ) {
-        <mat-error>Phone must be 10 characters</mat-error>
+        <mat-error>El teléfono debe tener 10 dígitos</mat-error>
       }
     </mat-form-field>
   </div>
@@ -49,7 +49,7 @@
   </div>
 
   <mat-form-field appearance="outline" class="field">
-    <mat-label>Website / URL (opcional)</mat-label>
+    <mat-label>Sitio web / URL (opcional)</mat-label>
     <input matInput formControlName="website" />
     <mat-icon matPrefix>link</mat-icon>
   </mat-form-field>

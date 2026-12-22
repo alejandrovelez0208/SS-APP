@@ -1,7 +1,7 @@
 <div class="photos-step">
   <div class="avatar-upload">
     <span class="avatar-upload__label">
-      Profile Pictures ({{ photos.length }}/{{ maxPhotos }})
+      Fotos del perfil ({{ photos.length }}/{{ maxPhotos }})
     </span>
 
     <div class="avatar-upload__body">
@@ -15,21 +15,21 @@
         [disabled]="!canAddMorePhotos"
       >
         <mat-icon matPrefix>photo_camera</mat-icon>
-        {{ canAddMorePhotos ? 'Add photo' : 'Maximum reached' }}
+        {{ canAddMorePhotos ? 'Agregar foto' : 'Límite alcanzado' }}
       </button>
     </div>
 
     @if (photosRemainingToMin > 0) {
       <span>
-        Upload at least {{ photosRemainingToMin }} more photo
-        {{ photosRemainingToMin > 1 ? 's' : '' }} to continue
+        Sube al menos {{ photosRemainingToMin }} foto
+        {{ photosRemainingToMin > 1 ? 's' : '' }} más para continuar
       </span>
     }
     @if (photos.length > 0) {
       <div class="photo-gallery">
         @for (photo of photos; track $index) {
           <div class="photo-gallery__item">
-            <img [src]="photo.url" [alt]="'Photo ' + ($index + 1)" />
+            <img [src]="photo.url" [alt]="'Foto ' + ($index + 1)" />
             <button
               mat-icon-button
               type="button"

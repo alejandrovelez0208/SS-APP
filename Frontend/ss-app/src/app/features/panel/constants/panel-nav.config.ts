@@ -9,7 +9,7 @@ export interface PanelNavItem {
 const overview: PanelNavItem = { label: 'Resumen', route: 'overview', icon: 'dashboard' };
 const settings: PanelNavItem = { label: 'Ajustes', route: 'settings', icon: 'settings' };
 const verification: PanelNavItem = {
-  label: 'Verification',
+  label: 'Verificación',
   route: 'verification',
   icon: 'verified_user',
 };

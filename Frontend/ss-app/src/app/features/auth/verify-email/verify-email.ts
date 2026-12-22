@@ -22,14 +22,14 @@ export class VerifyEmail implements OnInit {
   private readonly authApi = inject(AuthApiService);
 
   readonly state = signal<VerifyState>('loading');
-  readonly message = signal('Verifying your email…');
+  readonly message = signal('Verificando tu correo…');
 
   ngOnInit(): void {
     const token = this.route.snapshot.queryParamMap.get('token');
 
     if (!token) {
       this.state.set('error');
-      this.message.set('This verification link is invalid or incomplete.');
+      this.message.set('Este enlace de verificación es inválido o está incompleto.');
       return;
     }
 
@@ -37,12 +37,12 @@ export class VerifyEmail implements OnInit {
       next: (response) => {
         const message = (response as { message?: string })?.message;
         this.state.set('success');
-        this.message.set(message ?? 'Your email was verified successfully.');
+        this.message.set(message ?? 'Tu correo se verificó correctamente.');
       },
       error: (error) => {
         this.state.set('error');
         this.message.set(
-          error?.error?.error ?? 'This verification link is invalid or expired.',
+          error?.error?.error ?? 'Este enlace de verificación es inválido o venció.',
         );
       },
     });

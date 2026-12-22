@@ -47,6 +47,9 @@ public class Plan {
 	@Column(nullable = false)
 	private boolean active = true;
 
+	@Column(nullable = false, length = 20)
+	private String audience = "INDEPENDENT";
+
 	@Column(length = 500)
 	private String features;
 

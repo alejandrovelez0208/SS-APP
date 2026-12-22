@@ -28,6 +28,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.webapplication.ss_app.dtos.enums.AccountStatus;
 import com.webapplication.ss_app.dtos.enums.AdStatus;
 import com.webapplication.ss_app.dtos.enums.ModerationStatus;
+import com.webapplication.ss_app.dtos.enums.ProfileStatus;
 import com.webapplication.ss_app.dtos.request.AdRequest;
 import com.webapplication.ss_app.dtos.response.AdResponseDto;
 import com.webapplication.ss_app.entity.Account;
@@ -398,5 +399,107 @@ class AdServiceTest {
 		AdResponseDto refreshed = service.refreshFromProfile("owner@test.com", 5L);
 		assertEquals("Blonde", refreshed.getHairColor());
 		assertEquals(180, refreshed.getHeightCm());
+	}
+
+	@Test
+	void publishingFirstAdActivatesDraftProfile() {
+		Ad ad = draftAd();
+		profile.setStatus(ProfileStatus.DRAFT);
+		when(adRepository.findById(5L)).thenReturn(Optional.of(ad));
+		when(subscriptionService.maxProfilesFor(account)).thenReturn(3);
+		when(adRepository.countByProfile_Account_IdAccountAndStatus(10L, AdStatus.ACTIVE)).thenReturn(0L);
+		when(adRepository.countActiveSameZoneForProfile(anyLong(), any(), any(), any(), anyLong())).thenReturn(0L);
+		when(adRepository.countActiveSameCoverAndZoneForAccount(anyLong(), any(), anyLong(), any(), any(),
+				anyLong())).thenReturn(0L);
+		when(adRepository.countByProfile_IdAndStatus(2L, AdStatus.ACTIVE)).thenReturn(1L);
+
+		service.publish("owner@test.com", 5L);
+
+		assertEquals(ProfileStatus.ACTIVE, profile.getStatus());
+		verify(profileRepository).save(profile);
+	}
+
+	@Test
+	void pausingLastActiveAdReturnsProfileToDraft() {
+		Ad ad = draftAd();
+		ad.setStatus(AdStatus.ACTIVE);
+		profile.setStatus(ProfileStatus.ACTIVE);
+		when(adRepository.findById(5L)).thenReturn(Optional.of(ad));
+		when(adRepository.countByProfile_IdAndStatus(2L, AdStatus.ACTIVE)).thenReturn(0L);
+
+		service.pause("owner@test.com", 5L);
+
+		assertEquals(AdStatus.PAUSED, ad.getStatus());
+		assertEquals(ProfileStatus.DRAFT, profile.getStatus());
+		verify(profileRepository).save(profile);
+	}
+
+	@Test
+	void resumingPausedAdReactivatesProfile() {
+		Ad ad = draftAd();
+		ad.setStatus(AdStatus.PAUSED);
+		profile.setStatus(ProfileStatus.DRAFT);
+		when(adRepository.findById(5L)).thenReturn(Optional.of(ad));
+		when(subscriptionService.maxProfilesFor(account)).thenReturn(3);
+		when(adRepository.countByProfile_Account_IdAccountAndStatus(10L, AdStatus.ACTIVE)).thenReturn(0L);
+		when(adRepository.countActiveSameZoneForProfile(anyLong(), any(), any(), any(), anyLong())).thenReturn(0L);
+		when(adRepository.countActiveSameCoverAndZoneForAccount(anyLong(), any(), anyLong(), any(), any(),
+				anyLong())).thenReturn(0L);
+		when(adRepository.countByProfile_IdAndStatus(2L, AdStatus.ACTIVE)).thenReturn(1L);
+
+		service.resume("owner@test.com", 5L);
+
+		assertEquals(AdStatus.ACTIVE, ad.getStatus());
+		assertEquals(ProfileStatus.ACTIVE, profile.getStatus());
+		verify(profileRepository).save(profile);
+	}
+
+	@Test
+	void deletingLastActiveAdReturnsProfileToDraft() {
+		Ad ad = draftAd();
+		ad.setStatus(AdStatus.ACTIVE);
+		profile.setStatus(ProfileStatus.ACTIVE);
+		when(adRepository.findById(5L)).thenReturn(Optional.of(ad));
+		when(adRepository.countByProfile_IdAndStatus(2L, AdStatus.ACTIVE)).thenReturn(0L);
+
+		service.delete("owner@test.com", 5L);
+
+		assertEquals(ProfileStatus.DRAFT, profile.getStatus());
+		verify(profileRepository).save(profile);
+	}
+
+	@Test
+	void approvingPendingAdActivatesDraftProfile() {
+		Ad ad = draftAd();
+		ad.setStatus(AdStatus.PENDING_REVIEW);
+		profile.setStatus(ProfileStatus.DRAFT);
+		when(adRepository.findById(5L)).thenReturn(Optional.of(ad));
+		when(subscriptionService.maxProfilesFor(account)).thenReturn(3);
+		when(adRepository.countByProfile_Account_IdAccountAndStatus(10L, AdStatus.ACTIVE)).thenReturn(0L);
+		when(adRepository.countActiveSameZoneForProfile(anyLong(), any(), any(), any(), anyLong())).thenReturn(0L);
+		when(adRepository.countActiveSameCoverAndZoneForAccount(anyLong(), any(), anyLong(), any(), any(),
+				anyLong())).thenReturn(0L);
+		when(adRepository.countByProfile_IdAndStatus(2L, AdStatus.ACTIVE)).thenReturn(1L);
+
+		AdResponseDto response = service.approve(5L);
+
+		assertEquals("ACTIVE", response.getStatus());
+		assertEquals(ProfileStatus.ACTIVE, profile.getStatus());
+	}
+
+	@Test
+	void rejectingPendingAdKeepsProfileDraft() {
+		Ad ad = draftAd();
+		ad.setStatus(AdStatus.PENDING_REVIEW);
+		profile.setStatus(ProfileStatus.DRAFT);
+		when(adRepository.findById(5L)).thenReturn(Optional.of(ad));
+		when(adRepository.countByProfile_IdAndStatus(2L, AdStatus.ACTIVE)).thenReturn(0L);
+
+		AdResponseDto response = service.reject(5L, "Fotos borrosas");
+
+		assertEquals("REJECTED", response.getStatus());
+		assertEquals("Fotos borrosas", response.getModerationReason());
+		assertEquals(ProfileStatus.DRAFT, profile.getStatus());
+		verify(profileRepository, never()).save(profile);
 	}
 }
