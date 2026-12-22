@@ -23,6 +23,7 @@ public class LoginResponse implements Serializable {
 	private String role;
 
 	private Long profileId;
+	private Long accountId;
 	private boolean profileComplete;
 	private boolean emailVerified;
 	private AccountType accountType;

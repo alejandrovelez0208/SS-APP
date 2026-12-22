@@ -8,6 +8,7 @@ export const adminUser = {
   email: 'admin@ss-app.test',
   fullName: 'E2E Admin',
   role: 'ADMIN',
+  accountId: 1,
   profileId: null,
   profileComplete: true,
   emailVerified: true,
@@ -19,6 +20,7 @@ export const memberUser = {
   email: 'member@ss-app.test',
   fullName: 'E2E Member',
   role: 'USER',
+  accountId: 10,
   profileId: 1,
   accountType: 'INDEPENDENT',
 };

@@ -6,6 +6,7 @@ export interface AuthUser {
   email: string;
   fullName: string;
   role: 'ADMIN' | 'MODERATOR' | 'USER' | 'USERS';
+  accountId?: number | null;
   profileId: number | null;
   profileComplete: boolean;
   emailVerified: boolean;

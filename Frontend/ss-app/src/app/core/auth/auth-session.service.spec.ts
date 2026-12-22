@@ -9,6 +9,7 @@ const loginUser = {
   email: 'user@test.com',
   fullName: 'Test User',
   role: 'USER' as const,
+  accountId: 7,
   profileId: 1,
   profileComplete: true,
   emailVerified: true,
@@ -132,5 +133,27 @@ describe('AuthSessionService', () => {
     service.forceLogout();
 
     expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('logout limpia los borradores locales de la cuenta actual', () => {
+    service.login({ email: loginUser.email, password: 'secret' }).subscribe();
+    localStorage.setItem('ss.adDraft.7.1.5', '{"payload":{"title":"Mío"}}');
+    localStorage.setItem('ss.adDraft.8.1.5', '{"payload":{"title":"Ajeno"}}');
+
+    service.logout();
+
+    expect(localStorage.getItem('ss.adDraft.7.1.5')).toBeNull();
+    expect(localStorage.getItem('ss.adDraft.8.1.5')).not.toBeNull();
+  });
+
+  it('forceLogout limpia los borradores locales de la cuenta actual', () => {
+    service.login({ email: loginUser.email, password: 'secret' }).subscribe();
+    routerUrl = '/medellin/el-poblado';
+    localStorage.setItem('ss.adDraft.7.1.5', '{"payload":{"title":"Mío"}}');
+
+    service.forceLogout();
+
+    expect(localStorage.getItem('ss.adDraft.7.1.5')).toBeNull();
+    expect(service.getCurrentUser()).toBeNull();
   });
 });
