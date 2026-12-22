@@ -198,7 +198,7 @@ test.describe('Panel - Analítica diferencial', () => {
 
     await page.goto('/panel/analytics');
 
-    await expect(page.getByRole('heading', { name: 'Analítica' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Analítica', exact: true })).toBeVisible();
     const cards = page.locator('.kpi-card');
     const uniqueCard = cards.filter({ hasText: 'Vistas únicas' }).first();
     await expect(uniqueCard).toContainText('30');
