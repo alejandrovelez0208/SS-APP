@@ -5,6 +5,7 @@ test.describe('AutenticaciÃ³n', () => {
   test('el signup muestra los tipos de perfil y avanza al formulario', async ({
     page,
   }) => {
+    await mockApiFallback(page);
     await page.goto('/signup');
 
     await expect(page.getByRole('heading', { name: 'Tipo de perfil' })).toBeVisible();
