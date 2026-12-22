@@ -84,6 +84,13 @@
           <input type="text" [value]="plan.ctaLabel ?? ''" (input)="planInput(plan.code, 'ctaLabel', $event)" />
         </label>
         <label class="field">
+          <span>Audiencia</span>
+          <select [value]="plan.audience || 'INDEPENDENT'" (change)="planInput(plan.code, 'audience', $event)">
+            <option value="INDEPENDENT">Independientes</option>
+            <option value="AGENCY">Agencias</option>
+          </select>
+        </label>
+        <label class="field">
           <span>Ruta botón</span>
           <input type="text" [value]="plan.ctaRoute ?? ''" (input)="planInput(plan.code, 'ctaRoute', $event)" />
         </label>

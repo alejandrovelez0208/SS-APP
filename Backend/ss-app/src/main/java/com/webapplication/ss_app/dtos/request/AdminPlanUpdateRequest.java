@@ -16,6 +16,7 @@ public class AdminPlanUpdateRequest implements Serializable {
 	private Integer maxPhotos;
 	private Boolean analytics;
 	private Boolean active;
+	private String audience;
 	private String features;
 	private Boolean featured;
 	private String ctaLabel;

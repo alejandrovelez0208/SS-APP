@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from 'environments/environment';
 import { Observable } from 'rxjs';
@@ -24,7 +24,11 @@ export class PublicPlanApiService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}public/plans`;
 
-  list(): Observable<PublicPlan[]> {
-    return this.http.get<PublicPlan[]>(this.apiUrl);
+  list(accountType?: string): Observable<PublicPlan[]> {
+    let params = new HttpParams();
+    if (accountType) {
+      params = params.set('accountType', accountType);
+    }
+    return this.http.get<PublicPlan[]>(this.apiUrl, { params });
   }
 }

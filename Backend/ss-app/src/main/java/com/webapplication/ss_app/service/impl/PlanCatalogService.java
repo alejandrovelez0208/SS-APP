@@ -33,7 +33,7 @@ public class PlanCatalogService {
 			return listActive();
 		}
 		return listActive().stream()
-				.filter(plan -> accountType.name().equals(plan.getAudience()))
+				.filter(plan -> accountType.name().equalsIgnoreCase(plan.getAudience()))
 				.toList();
 	}
 
@@ -70,6 +70,14 @@ public class PlanCatalogService {
 		if (request.getActive() != null) {
 			plan.setActive(request.getActive());
 		}
+		if (request.getAudience() != null && !request.getAudience().isBlank()) {
+			String audience = request.getAudience().trim().toUpperCase();
+			if (!"INDEPENDENT".equals(audience) && !"AGENCY".equals(audience)) {
+				throw new com.webapplication.ss_app.exception.BusinessRuleException(
+						"La audiencia debe ser INDEPENDENT o AGENCY");
+			}
+			plan.setAudience(audience);
+		}
 		if (request.getFeatures() != null) {
 			plan.setFeatures(request.getFeatures().trim());
 		}
@@ -100,19 +108,8 @@ public class PlanCatalogService {
 				.ctaLabel(plan.getCtaLabel())
 				.ctaRoute(plan.getCtaRoute())
 				.active(plan.isActive())
-				.audience(audienceFor(plan.getCode()))
+				.audience(plan.getAudience())
 				.build();
-	}
-
-	private String audienceFor(String code) {
-		if (code == null) {
-			return null;
-		}
-		return switch (code.trim().toUpperCase()) {
-			case "FREE", "PRO" -> AccountType.INDEPENDENT.name();
-			case "AGENCY_3", "AGENCY_8" -> AccountType.AGENCY.name();
-			default -> null;
-		};
 	}
 
 	private List<String> splitBenefits(String features) {

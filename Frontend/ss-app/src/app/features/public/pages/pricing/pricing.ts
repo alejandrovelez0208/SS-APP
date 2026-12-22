@@ -2,7 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { RouterLink, ActivatedRoute } from '@angular/router';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import {
@@ -21,6 +21,7 @@ type PlanAudience = 'INDEPENDENT' | 'AGENCY';
 export class Pricing implements OnInit {
   private readonly api = inject(PublicPlanApiService);
   private readonly auth = inject(AuthSessionService);
+  private readonly route = inject(ActivatedRoute);
 
   readonly plans = signal<PublicPlan[]>([]);
   readonly loading = signal(true);
@@ -48,6 +49,10 @@ export class Pricing implements OnInit {
   );
 
   ngOnInit(): void {
+    const requested = this.route.snapshot.queryParamMap.get('audience');
+    if (requested === 'AGENCY' || requested === 'INDEPENDENT') {
+      this.audience.set(requested);
+    }
     const user = this.auth.getCurrentUser();
     if (user?.accountType === 'AGENCY') {
       this.audience.set('AGENCY');
@@ -62,8 +67,9 @@ export class Pricing implements OnInit {
   load(): void {
     this.loading.set(true);
     this.error.set(null);
-
-    this.api.list().subscribe({
+    const userType = this.auth.getCurrentUser()?.accountType;
+    const filter = userType === 'AGENCY' || userType === 'INDEPENDENT' ? userType : undefined;
+    this.api.list(filter).subscribe({
       next: (plans) => {
         this.plans.set(plans);
         this.loading.set(false);

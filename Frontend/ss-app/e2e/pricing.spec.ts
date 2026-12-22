@@ -79,7 +79,7 @@ async function mockPricing(
     await seedSession(page, user);
     await page.route(`${API}/auth/current-user`, (route) => json(route, user));
   }
-  await page.route(`${API}/public/plans`, (route) => json(route, plans));
+  await page.route(`${API}/public/plans**`, (route) => json(route, plans));
 }
 
 test.describe('Planes públicos', () => {
