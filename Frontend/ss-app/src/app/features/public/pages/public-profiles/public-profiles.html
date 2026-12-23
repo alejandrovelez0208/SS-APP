@@ -6,25 +6,41 @@
   </app-public-header>
 
   <main class="discover-content">
-    <nav class="zone-switcher" aria-label="Zonas">
-      @for (zone of zones(); track zone.slug) {
-        <a
-          class="zone-chip"
-          [class.active]="isActiveZone(zone.slug)"
-          [routerLink]="['/', zone.citySlug, zone.slug]"
-        >
-          {{ zone.name }}
-          @if (zone.profileCount < siteConfig.number('catalog_new_threshold', 0)) {
-            <span class="zone-chip-tag">{{ siteConfig.value('zone_new_label') }}</span>
+    @if (zonesReady()) {
+      @if (zones().length > 1) {
+        <nav class="zone-switcher" aria-label="Zonas">
+          @for (zone of zones(); track zone.slug) {
+            <a
+              class="zone-chip"
+              [class.active]="isActiveZone(zone.slug)"
+              [routerLink]="['/', zone.citySlug, zone.slug]"
+            >
+              {{ zone.name }}
+              @if (zone.profileCount < siteConfig.number('catalog_new_threshold', 0)) {
+                <span class="zone-chip-tag">{{ siteConfig.value('zone_new_label') }}</span>
+              }
+            </a>
           }
-        </a>
+          <a class="zone-chip" routerLink="/profiles" [class.active]="!hasZone()">
+            Todas las zonas
+          </a>
+        </nav>
+      } @else if (displayZone(); as zone) {
+        <nav class="zone-switcher single-zone" aria-label="Zona">
+          <a class="zone-chip active" [routerLink]="['/', zone.citySlug, zone.slug]">
+            {{ zone.name }}
+          </a>
+        </nav>
       }
-      <a class="zone-chip" routerLink="/profiles" [class.active]="!hasZone()">
-        Todas las zonas
-      </a>
-    </nav>
+    }
 
-    @if (zoneInfo(); as zone) {
+    @if (!zonesReady()) {
+      <section class="discover-hero hero-loading" aria-hidden="true">
+        <span class="eyebrow-skeleton"></span>
+        <div class="hero-title-skeleton"></div>
+        <div class="hero-line-skeleton"></div>
+      </section>
+    } @else if (displayZone(); as zone) {
       <section class="discover-hero zone-hero">
         <span class="eyebrow">{{ siteConfig.value('zone_eyebrow') }}</span>
         <h1>{{ zoneTitle(zone.name) }}</h1>

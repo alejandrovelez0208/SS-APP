@@ -12,4 +12,6 @@ public interface ZoneRepository extends JpaRepository<Zone, Long> {
 	Optional<Zone> findBySlugAndActiveTrue(String slug);
 
 	List<Zone> findByActiveTrueOrderByNameAsc();
+
+	List<Zone> findAllByOrderByCityAscNameAsc();
 }

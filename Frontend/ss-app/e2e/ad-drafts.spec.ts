@@ -3,6 +3,17 @@ import { json, memberUser, mockApiFallback, seedSession } from './fixtures/api';
 
 const API = 'http://localhost:8080/api';
 
+const zones = [
+  {
+    id: 1,
+    slug: 'el-poblado',
+    name: 'El Poblado',
+    city: 'Medellín',
+    citySlug: 'medellin',
+    profileCount: 12,
+  },
+];
+
 const profileDto = {
   id: 1,
   profileName: 'E2E Ava',
@@ -107,7 +118,7 @@ async function routePanelBasics(page: import('@playwright/test').Page): Promise<
   await page.route(`${API}/auth/current-user`, (route) => json(route, memberUser));
   await page.route(`${API}/profiles`, (route) => json(route, [profileDto]));
   await page.route(`${API}/subscriptions/me`, (route) => json(route, subscriptionDto));
-  await page.route(`${API}/public/zones`, (route) => json(route, []));
+  await page.route(`${API}/public/zones`, (route) => json(route, [zones[0]]));
   await page.route(`${API}/catalogs?**`, (route) => json(route, []));
   await page.route(`${API}/panel/notifications/weekly`, (route) =>
     json(route, { optIn: false, whatsappOptIn: false, email: memberUser.email }),

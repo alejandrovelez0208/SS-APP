@@ -62,6 +62,10 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./pages/content/content').then((m) => m.AdminContent),
       },
       {
+        path: 'zones',
+        loadComponent: () => import('./pages/zones/zones').then((m) => m.AdminZones),
+      },
+      {
         path: 'audit',
         loadComponent: () => import('./pages/audit/audit').then((m) => m.AdminAudit),
       },

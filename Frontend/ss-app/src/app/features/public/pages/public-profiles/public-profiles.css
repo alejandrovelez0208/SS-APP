@@ -472,6 +472,37 @@
   margin: 0 0 20px;
 }
 
+.hero-loading {
+  min-height: 210px;
+}
+
+.eyebrow-skeleton,
+.hero-title-skeleton,
+.hero-line-skeleton {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #211d1e 25%, #2d2728 50%, #211d1e 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+.eyebrow-skeleton {
+  display: block;
+  width: 128px;
+  height: 24px;
+  margin-bottom: 16px;
+}
+
+.hero-title-skeleton {
+  width: min(520px, 80%);
+  height: 44px;
+  margin-bottom: 14px;
+}
+
+.hero-line-skeleton {
+  width: min(420px, 65%);
+  height: 18px;
+}
+
 .zone-chip {
   display: inline-flex;
   align-items: center;

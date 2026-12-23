@@ -5,8 +5,34 @@ import {
   publicProfilePage,
 } from './fixtures/api';
 
-test.describe('CatÃ¡logo pÃºblico', () => {
-  test('lista los perfiles pÃºblicos y permite abrir el detalle', async ({ page }) => {
+const API = 'http://localhost:8080/api';
+
+const elPobladoZone = {
+  id: 1,
+  slug: 'el-poblado',
+  name: 'El Poblado',
+  city: 'Medellín',
+  citySlug: 'medellin',
+  seoTitle: 'Acompañantes verificadas en El Poblado | SweetScort',
+  seoDescription: 'Perfiles verificados en El Poblado, Medellín.',
+  introText: 'Directorio de perfiles verificados en El Poblado, Medellín.',
+  profileCount: 1,
+};
+
+const laurelesZone = {
+  id: 2,
+  slug: 'laureles-estadio',
+  name: 'Laureles - Estadio',
+  city: 'Medellín',
+  citySlug: 'medellin',
+  seoTitle: 'Acompañantes verificadas en Laureles - Estadio',
+  seoDescription: 'Perfiles verificados en Laureles - Estadio.',
+  introText: 'Directorio de perfiles verificados en Laureles - Estadio.',
+  profileCount: 0,
+};
+
+test.describe('Catálogo público', () => {
+  test('lista los perfiles públicos y permite abrir el detalle', async ({ page }) => {
     await mockApiFallback(page);
     await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
     await page.route('**/api/public/listings/by-profile/1', (route) =>
@@ -17,7 +43,7 @@ test.describe('CatÃ¡logo pÃºblico', () => {
         aboutShort: 'Short bio',
         aboutLong: 'Long bio for E2E.',
         age: 27,
-        city: 'MedellÃ­n',
+        city: 'Medellín',
         country: 'Colombia',
         hairColor: 'Brown',
         heightCm: 170,
@@ -82,6 +108,58 @@ test.describe('CatÃ¡logo pÃºblico', () => {
     }
   });
 
+  test('con una sola zona activa se especializa en esa zona y filtra por ella', async ({ page }) => {
+    await mockApiFallback(page);
+    const listRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/public/listings?')) {
+        listRequests.push(request.url());
+      }
+    });
+    await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
+    await page.route(`${API}/public/zones`, (route) => json(route, [elPobladoZone]));
+
+    await page.goto('/profiles');
+
+    await expect(
+      page.getByRole('heading', { name: 'Acompañantes verificadas en El Poblado' }),
+    ).toBeVisible();
+    await expect(page).toHaveTitle(/El Poblado/);
+    await expect(page.getByRole('link', { name: 'Todas las zonas' })).toHaveCount(0);
+    await expect(page.locator('.zone-switcher.single-zone .zone-chip')).toHaveText('El Poblado');
+    await expect
+      .poll(() => listRequests.some((url) => url.includes('zone=el-poblado')))
+      .toBe(true);
+  });
+
+  test('con varias zonas activas muestra el directorio y el selector de zonas', async ({ page }) => {
+    await mockApiFallback(page);
+    await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
+    await page.route(`${API}/public/zones`, (route) =>
+      json(route, [elPobladoZone, laurelesZone]),
+    );
+
+    await page.goto('/profiles');
+
+    await expect(page.getByRole('heading', { name: 'Discover profiles' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /El Poblado/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Laureles - Estadio/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Todas las zonas' })).toBeVisible();
+  });
+
+  test('una ruta de zona oculta redirige al directorio', async ({ page }) => {
+    await mockApiFallback(page);
+    await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
+    await page.route(`${API}/public/zones`, (route) => json(route, [elPobladoZone]));
+
+    await page.goto('/medellin/laureles-estadio');
+
+    await expect(page).toHaveURL(/\/profiles$/);
+    await expect(
+      page.getByRole('heading', { name: 'Acompañantes verificadas en El Poblado' }),
+    ).toBeVisible();
+  });
+
   test('una sesión vencida no bloquea el catálogo público', async ({ page }) => {
     await mockApiFallback(page);
     await page.route('**/api/auth/current-user', (route) =>
@@ -111,5 +189,3 @@ test.describe('CatÃ¡logo pÃºblico', () => {
     expect(storedTokens).toEqual({ access: null, refresh: null });
   });
 });
-
-

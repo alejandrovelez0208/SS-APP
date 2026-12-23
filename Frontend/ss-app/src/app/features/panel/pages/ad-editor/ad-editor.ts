@@ -70,6 +70,7 @@ export class PanelAdEditor implements OnInit {
   readonly profiles = this.state.profiles;
   readonly isAgency = this.state.isAgency;
   readonly zones = signal<Zone[]>([]);
+  readonly zonesLoaded = signal(false);
   readonly services = this.catalogOptions.services;
   readonly modalities = this.catalogOptions.modalities;
   readonly descriptionTemplates = signal<DescriptionTemplate[]>([]);
@@ -99,6 +100,24 @@ export class PanelAdEditor implements OnInit {
   readonly title = signal('');
   readonly city = signal('');
   readonly zoneSlug = signal('');
+  readonly inactiveZone = computed(
+    () =>
+      this.zonesLoaded() &&
+      !!this.zoneSlug().trim() &&
+      !this.zones().some((zone) => zone.slug === this.zoneSlug()),
+  );
+  readonly inactiveZoneLabel = computed(() =>
+    this.zoneSlug()
+      .split('-')
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' '),
+  );
+  readonly zoneAvailable = computed(
+    () =>
+      !!this.zoneSlug().trim() &&
+      (!this.zonesLoaded() || this.zones().some((zone) => zone.slug === this.zoneSlug())),
+  );
   readonly summary = signal('');
   readonly description = signal('');
   readonly priceFrom = signal('');
@@ -232,7 +251,7 @@ export class PanelAdEditor implements OnInit {
 
   readonly publishChecklist = computed(() => {
     const titleOk = !!this.title().trim();
-    const zoneOk = !!this.zoneSlug().trim() && !!this.city().trim();
+    const zoneOk = this.zoneAvailable() && !!this.city().trim();
     const photosOk = this.photoIds().length > 0 && this.coverPhotoId() !== null;
     const textsOk = !!this.summary().trim() && !!this.description().trim();
     const priceOk = !!this.priceFrom().trim();
@@ -349,8 +368,14 @@ export class PanelAdEditor implements OnInit {
       error: () => this.descriptionTemplates.set([]),
     });
     this.zoneApi.getZones().subscribe({
-      next: (zones) => this.zones.set(zones),
-      error: () => this.zones.set([]),
+      next: (zones) => {
+        this.zones.set(zones);
+        this.zonesLoaded.set(true);
+      },
+      error: () => {
+        this.zones.set([]);
+        this.zonesLoaded.set(true);
+      },
     });
     const params = this.route.snapshot.queryParamMap;
     const focus = params.get('focus');
@@ -599,6 +624,9 @@ export class PanelAdEditor implements OnInit {
       if (!title) return 'Escribe un título para tu anuncio.';
       if (title.length > 70) return 'El título no puede superar 70 caracteres.';
       if (!this.zoneSlug().trim()) return 'Selecciona una zona para tu anuncio.';
+      if (this.zonesLoaded() && !this.zoneAvailable()) {
+        return 'La zona seleccionada ya no está disponible. Elige otra zona.';
+      }
     }
     if (step === 2 && this.priceFrom().trim()) {
       const price = Number(this.priceFrom());
@@ -678,6 +706,13 @@ export class PanelAdEditor implements OnInit {
     if (title.length > 70) {
       this.stepError.set('El título no puede superar 70 caracteres.');
       this.notification.error('El título no puede superar 70 caracteres.');
+      this.step.set(1);
+      return false;
+    }
+    if (this.zonesLoaded() && this.zoneSlug().trim() && !this.zoneAvailable()) {
+      const message = 'La zona seleccionada ya no está disponible. Elige otra zona.';
+      this.stepError.set(message);
+      this.notification.error(message);
       this.step.set(1);
       return false;
     }

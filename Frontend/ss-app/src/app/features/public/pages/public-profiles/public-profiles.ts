@@ -18,7 +18,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Meta, Title } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PublicHeader } from '@shared/components/public-header/public-header';
 import { SiteConfigService } from '@core/config/site-config.service';
 import { AppOptionsService } from '@core/config/app-options.service';
@@ -58,6 +58,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   private readonly favoritesService = inject(FavoritesService);
   private readonly notification = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly zoneApi = inject(ZoneApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly title = inject(Title);
@@ -84,9 +85,15 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   readonly city = signal('');
   readonly zone = signal('');
   readonly zones = signal<Zone[]>([]);
+  readonly zonesReady = signal(false);
   readonly zoneInfo = computed(
     () => this.zones().find((zone) => zone.slug === this.zone()) ?? null,
   );
+  readonly soleZone = computed(() => (this.zones().length === 1 ? this.zones()[0] : null));
+  readonly displayZone = computed(
+    () => this.zoneInfo() ?? (!this.zone() ? this.soleZone() : null),
+  );
+  readonly queryZone = computed(() => this.zone() || this.soleZone()?.slug || '');
   readonly gender = signal<PublicProfileGender | null>(null);
   readonly serviceId = signal<number | null>(null);
   readonly modalityId = signal<number | null>(null);
@@ -136,6 +143,10 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
         }
         first = false;
         this.zone.set(zoneParam);
+        if (zoneParam && this.zonesReady() && !this.zones().some((zone) => zone.slug === zoneParam)) {
+          void this.router.navigate(['/profiles'], { replaceUrl: true });
+          return;
+        }
         this.applyZoneMeta();
         this.resetAndLoad();
       });
@@ -208,7 +219,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
   }
 
   isActiveZone(slug: string): boolean {
-    return this.zone() === slug;
+    return this.zone() === slug || (!this.zone() && this.soleZone()?.slug === slug);
   }
 
   hasZone(): boolean {
@@ -322,29 +333,51 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     this.zoneApi.getZones().subscribe({
       next: (zones) => {
         this.zones.set(zones);
+        this.zonesReady.set(true);
+        if (this.zone() && !zones.some((zone) => zone.slug === this.zone())) {
+          void this.router.navigate(['/profiles'], { replaceUrl: true });
+          return;
+        }
         this.applyZoneMeta();
+        if (!this.zone() && zones.length === 1) {
+          this.resetAndLoad();
+        }
       },
-      error: (error: unknown) => this.logLoadError('Error loading zones', error),
+      error: (error: unknown) => {
+        this.zones.set([]);
+        this.zonesReady.set(true);
+        this.applyZoneMeta();
+        this.logLoadError('Error loading zones', error);
+      },
     });
   }
 
   private applyZoneMeta(): void {
-    const zone = this.zoneInfo();
-    if (!zone) {
+    const zone = this.displayZone();
+    if (zone) {
+      this.title.setTitle(zone.seoTitle ?? `${zone.name} | SweetScort`);
+      this.meta.updateTag({
+        name: 'description',
+        content: zone.seoDescription ?? `Perfiles verificados en ${zone.name}.`,
+      });
+      this.meta.updateTag({
+        name: 'robots',
+        content:
+          zone.profileCount >= this.siteConfig.number('catalog_index_threshold', 0)
+            ? 'index,follow'
+            : 'noindex,follow',
+      });
       return;
     }
-    this.title.setTitle(zone.seoTitle ?? `${zone.name} | SweetScort`);
+
+    const brand = this.siteConfig.value('brand_name', '');
+    const directoryTitle = this.siteConfig.value('directory_title', '');
+    this.title.setTitle(directoryTitle ? `${directoryTitle} | ${brand}` : brand);
     this.meta.updateTag({
       name: 'description',
-      content: zone.seoDescription ?? `Perfiles verificados en ${zone.name}.`,
+      content: this.siteConfig.value('directory_description', ''),
     });
-    this.meta.updateTag({
-      name: 'robots',
-      content:
-        zone.profileCount >= this.siteConfig.number('catalog_index_threshold', 0)
-          ? 'index,follow'
-          : 'noindex,follow',
-    });
+    this.updateRobots();
   }
 
   private resetAndLoad(): void {
@@ -382,7 +415,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
           gender: this.gender(),
           serviceId: this.serviceId(),
           modalityId: this.modalityId(),
-          zone: this.zone(),
+          zone: this.queryZone(),
           availableNow: this.availableNow(),
         },
         this.page,

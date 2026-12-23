@@ -112,3 +112,10 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 
 - `PublicProfileShowcaseController` agrega `GET /{profileId}/showcase/contact`; `PublicAdService.recordProfileContact` valida que el perfil sea publico y redirige con el registro de clic existente usando su primer anuncio ACTIVE publico.
 - El frontend oculta el pais cuando coincide con `default_country`, evita el sello de edad redundante cuando hay `IDENTITY_VERIFIED`, aplica tokens dorados a botones outlined/text y, en el detalle del anuncio, reutiliza la portada como tile de Galeria cuando es la unica foto.
+
+## Zonas visibles y catalogo adaptativo (2026-12-23)
+
+- `Zone.active` decide que zonas existen para el sitio publico y los formularios. Admin > Zonas / Barrios muestra todas con su conteo publico y switch de visibilidad (sin crear/borrar zonas).
+- Con una sola zona activa, `/profiles` usa el hero/SEO de esa zona, aplica el filtro `zone` automaticamente y muestra un unico chip contextual sin "Todas las zonas". Con 2+ zonas activas pasa a modo directorio con hero `directory_*` y selector de zonas + "Todas las zonas". Rutas de zona inactiva redirigen a `/profiles`.
+- `ZoneApiService` consulta `/api/public/zones` sin cachear; `AdEditor` usa esa lista para el campo "Zona del anuncio" (no se agregan campos al perfil). Anuncios existentes en zona oculta muestran la opcion deshabilitada y bloquean guardar hasta elegir una activa.
+- Migracion V45 activa solo `el-poblado` para el lanzamiento.

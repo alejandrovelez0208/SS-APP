@@ -302,3 +302,11 @@ g serve/build ya no consultan el backend al iniciar; se renderizan bajo demanda 
 - Los botones outlined/text del sitio publico usan la paleta dorada/oscura (sin azul por defecto de Material).
 - En la ficha del perfil, los canales WhatsApp/Telegram son botones que redirigen via `GET /api/public/profiles/{profileId}/showcase/contact?channel=WHATSAPP|TELEGRAM` (registra el clic anonimo y redirige al numero usando un anuncio activo publico del perfil).
 - En el detalle del anuncio, si solo hay una foto seleccionada y es la portada, tambien se muestra como tile en la tarjeta Galeria ademas del hero.
+
+## Zonas visibles y lanzamiento por zona (2026-12-23)
+
+- `GET /api/admin/zones` (ADMIN) lista todas las zonas con `active` y `profileCount`; `PATCH /api/admin/zones/{id}/active` con `{ "active": boolean }` activa u oculta la zona.
+- No se permite ocultar la ultima zona activa (409 `BusinessRuleException`).
+- La migracion V45 deja activa solo `el-poblado`; las demas zonas permanecen guardadas pero inactivas.
+- `AdService` rechaza guardar/publicar anuncios con una zona inactiva; el editor muestra la zona oculta como opcion legado deshabilitada y pide elegir una activa.
+- `ZoneApiService` ya no cachea de forma permanente las zonas: los formularios y el catalogo reflejan los cambios sin recargar toda la app.

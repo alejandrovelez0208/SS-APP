@@ -83,10 +83,18 @@
           <span>Zona del anuncio</span>
           <select [value]="zoneSlug()" (change)="selectZone($any($event.target).value)">
             <option value="">Selecciona una zona</option>
+            @if (inactiveZone()) {
+              <option [value]="zoneSlug()" disabled>{{ inactiveZoneLabel() }} (zona oculta)</option>
+            }
             @for (zone of zones(); track zone.slug) {
               <option [value]="zone.slug">{{ zone.name }} · {{ zone.city }}</option>
             }
           </select>
+          @if (inactiveZone()) {
+            <small class="hint zone-warning">
+              La zona actual está oculta. Elige una zona activa para guardar o publicar.
+            </small>
+          }
         </label>
         <label class="field">
           <span>Ciudad</span>
