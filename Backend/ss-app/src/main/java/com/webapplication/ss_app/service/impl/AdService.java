@@ -36,6 +36,7 @@ import com.webapplication.ss_app.repositories.interfaz.AdSlugHistoryRepository;
 import com.webapplication.ss_app.repositories.interfaz.CatalogRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
+import com.webapplication.ss_app.repositories.interfaz.ZoneRepository;
 import com.webapplication.ss_app.service.interfaz.SubscriptionService;
 import com.webapplication.ss_app.util.AdCompleteness;
 import com.webapplication.ss_app.util.Slugs;
@@ -63,6 +64,8 @@ public class AdService {
 	private final UserRepository userRepository;
 
 	private final CatalogRepository catalogRepository;
+
+	private final ZoneRepository zoneRepository;
 
 	private final SubscriptionService subscriptionService;
 
@@ -426,12 +429,22 @@ public class AdService {
 		}
 	}
 
+	private void requireActiveZone(String zoneSlug) {
+		if (zoneSlug == null || zoneSlug.isBlank()) {
+			return;
+		}
+		if (zoneRepository.findBySlugAndActiveTrue(zoneSlug.trim()).isEmpty()) {
+			throw new BusinessRuleException("La zona seleccionada no está disponible");
+		}
+	}
+
 	private void validatePublicContent(Ad ad) {
 		validateTitle(ad.getTitle());
 		if (ad.getCity() == null || ad.getCity().isBlank() || ad.getZoneSlug() == null
 				|| ad.getZoneSlug().isBlank()) {
 			throw new BusinessRuleException("Selecciona una zona para publicar el anuncio");
 		}
+		requireActiveZone(ad.getZoneSlug());
 		ProfilePhoto cover = ad.getCoverPhoto();
 		if (cover == null) {
 			throw new BusinessRuleException("El anuncio necesita una foto de portada aprobada");
@@ -494,6 +507,7 @@ public class AdService {
 					.ifPresent(ad::setCity);
 		}
 		if (request.getZoneSlug() != null) {
+			requireActiveZone(request.getZoneSlug());
 			ad.setZoneSlug(request.getZoneSlug().trim());
 		}
 		if (request.getSummary() != null) {

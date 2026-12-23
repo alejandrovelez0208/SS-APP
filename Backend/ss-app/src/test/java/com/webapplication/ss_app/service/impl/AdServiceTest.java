@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -37,12 +38,14 @@ import com.webapplication.ss_app.entity.AdPhoto;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.ProfilePhoto;
 import com.webapplication.ss_app.entity.User;
+import com.webapplication.ss_app.entity.Zone;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.repositories.interfaz.AdRepository;
 import com.webapplication.ss_app.repositories.interfaz.AdSlugHistoryRepository;
 import com.webapplication.ss_app.repositories.interfaz.CatalogRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
+import com.webapplication.ss_app.repositories.interfaz.ZoneRepository;
 import com.webapplication.ss_app.service.interfaz.SubscriptionService;
 
 @ExtendWith(MockitoExtension.class)
@@ -60,6 +63,8 @@ class AdServiceTest {
 	@Mock
 	private CatalogRepository catalogRepository;
 	@Mock
+	private ZoneRepository zoneRepository;
+	@Mock
 	private SubscriptionService subscriptionService;
 
 	private AdService service;
@@ -72,9 +77,14 @@ class AdServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new AdService(adRepository, adSlugHistoryRepository, profileRepository, userRepository,
-				catalogRepository, subscriptionService);
+				catalogRepository, zoneRepository, subscriptionService);
 		ReflectionTestUtils.setField(service, "maxDraftsPerAccount", 10);
 		ReflectionTestUtils.setField(service, "requireReview", true);
+		Zone activeZone = new Zone();
+		activeZone.setId(1L);
+		activeZone.setSlug("el-poblado");
+		activeZone.setActive(true);
+		when(zoneRepository.findBySlugAndActiveTrue(anyString())).thenReturn(Optional.of(activeZone));
 
 		account = new Account();
 		account.setIdAccount(10L);
@@ -230,6 +240,20 @@ class AdServiceTest {
 		AdResponseDto response = service.publish("owner@test.com", 5L);
 
 		assertEquals("ACTIVE", response.getStatus());
+	}
+
+	@Test
+	void publishingAdInHiddenZoneIsRejected() {
+		Ad ad = draftAd();
+		ad.setStatus(AdStatus.PENDING_REVIEW);
+		ad.setZoneSlug("laureles-estadio");
+		when(adRepository.findById(5L)).thenReturn(Optional.of(ad));
+		when(zoneRepository.findBySlugAndActiveTrue("laureles-estadio")).thenReturn(Optional.empty());
+
+		BusinessRuleException error = assertThrows(BusinessRuleException.class,
+				() -> service.publish("owner@test.com", 5L));
+
+		assertEquals("La zona seleccionada no está disponible", error.getMessage());
 	}
 
 	@Test

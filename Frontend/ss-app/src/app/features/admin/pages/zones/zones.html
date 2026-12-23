@@ -1,0 +1,80 @@
+<header class="page-header">
+  <div>
+    <h1>Zonas / Barrios</h1>
+    <p class="page-description">
+      Activa o desactiva las zonas visibles en el sitio público y en el campo “Zona del anuncio”.
+    </p>
+  </div>
+
+  <button mat-stroked-button class="text-button" type="button" (click)="load()" [disabled]="loading()">
+    <mat-icon>refresh</mat-icon>
+    Actualizar
+  </button>
+</header>
+
+@if (loading()) {
+  <section class="data-panel empty-state">
+    <mat-icon>hourglass_empty</mat-icon>
+    <p>Cargando zonas.</p>
+  </section>
+} @else if (error()) {
+  <section class="data-panel empty-state">
+    <mat-icon>error_outline</mat-icon>
+    <p>{{ error() }}</p>
+    <button mat-stroked-button class="text-button" type="button" (click)="load()">Reintentar</button>
+  </section>
+} @else if (zones().length === 0) {
+  <section class="data-panel empty-state">
+    <mat-icon>map</mat-icon>
+    <p>No hay zonas registradas.</p>
+  </section>
+} @else {
+  <section class="data-panel zones-panel" aria-label="Zonas del sitio">
+    <div class="zones-table-scroll">
+      <table class="account-table zones-table">
+        <thead>
+          <tr>
+            <th>Zona</th>
+            <th>Ciudad</th>
+            <th>Slug</th>
+            <th>Perfiles públicos</th>
+            <th>Estado</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (zone of zones(); track zone.id) {
+            <tr>
+              <td><strong>{{ zone.name }}</strong></td>
+              <td>{{ zone.city }}</td>
+              <td><code>{{ zone.slug }}</code></td>
+              <td>{{ zone.profileCount }}</td>
+              <td>
+                <span class="zone-status" [class.hidden]="!zone.active">
+                  {{ zone.active ? 'Visible' : 'Oculto' }}
+                </span>
+              </td>
+              <td>
+                <button
+                  mat-stroked-button
+                  class="zone-toggle"
+                  [class.activate]="!zone.active"
+                  type="button"
+                  [disabled]="savingId() !== null"
+                  (click)="toggle(zone)"
+                >
+                  <mat-icon>{{ zone.active ? 'visibility_off' : 'visibility' }}</mat-icon>
+                  {{ zone.active ? 'Ocultar del sitio' : 'Mostrar en el sitio' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="zones-hint">
+      Las zonas ocultas dejan de aparecer en el selector público y en el formulario de anuncios.
+      Debe quedar al menos una zona visible.
+    </p>
+  </section>
+}

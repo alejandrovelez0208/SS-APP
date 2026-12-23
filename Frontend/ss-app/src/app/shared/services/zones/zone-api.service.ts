@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { environment } from 'environments/environment';
-import { Observable, shareReplay } from 'rxjs';
+import { Observable } from 'rxjs';
 
 export interface Zone {
   id: number;
@@ -19,10 +19,8 @@ export interface Zone {
 export class ZoneApiService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}public/zones`;
-  private cache$?: Observable<Zone[]>;
 
   getZones(): Observable<Zone[]> {
-    this.cache$ ??= this.http.get<Zone[]>(this.apiUrl).pipe(shareReplay(1));
-    return this.cache$;
+    return this.http.get<Zone[]>(this.apiUrl);
   }
 }
