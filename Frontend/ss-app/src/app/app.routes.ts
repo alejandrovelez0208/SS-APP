@@ -69,6 +69,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'perfil/:id',
+    loadComponent: () =>
+      import(
+        './features/public/pages/public-profile-showcase/public-profile-showcase'
+      ).then((m) => m.PublicProfileShowcasePage),
+  },
+  {
     path: 'profiles/:id',
     loadComponent: () =>
       import(

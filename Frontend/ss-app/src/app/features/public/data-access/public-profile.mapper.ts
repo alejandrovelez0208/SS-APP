@@ -5,6 +5,8 @@ import {
   PublicProfilePageDto,
   PublicProfilePhoto,
   PublicProfilePhotoDto,
+  PublicProfileShowcase,
+  PublicProfileShowcaseDto,
   PublicProfileSummary,
   PublicProfileSummaryDto,
 } from '../models/public-profile.model';
@@ -41,6 +43,8 @@ export function toPublicProfileDetail(
   return {
     id: String(dto.id),
     adId: dto.adId != null ? String(dto.adId) : null,
+    profileAlias: dto.profileAlias || dto.profileName || dto.adTitle || '',
+    coverUrl: resolveApiUrl(dto.coverUrl),
     slug: dto.slug,
     zoneSlug: dto.zoneSlug,
     verificationLevel: dto.verificationLevel,
@@ -85,6 +89,43 @@ export function toPublicProfileDetail(
     departures: dto.departures ?? [],
     channels: dto.channels ?? [],
     modalities: dto.modalities ?? [],
+    photos: (dto.photos ?? []).map(toPublicProfilePhoto),
+  };
+}
+
+export function toPublicProfileShowcase(
+  dto: PublicProfileShowcaseDto,
+): PublicProfileShowcase {
+  return {
+    id: String(dto.id),
+    profileAlias: dto.profileAlias ?? '',
+    age: dto.age,
+    gender: dto.gender ?? '',
+    hairColor: dto.hairColor ?? '',
+    heightCm: dto.heightCm,
+    weightKg: dto.weightKg,
+    orientation: dto.orientation ?? '',
+    bustCm: dto.bustCm,
+    waistCm: dto.waistCm,
+    hipsCm: dto.hipsCm,
+    country: dto.country ?? '',
+    nationality: dto.nationality ?? '',
+    website: dto.website ?? '',
+    contactInstructions: dto.contactInstructions ?? '',
+    channels: dto.channels ?? [],
+    verificationLevel: dto.verificationLevel ?? null,
+    photosVerified: dto.photosVerified === true,
+    ageVerifiedAt: dto.ageVerifiedAt ?? null,
+    identityVerifiedAt: dto.identityVerifiedAt ?? null,
+    photosVerifiedAt: dto.photosVerifiedAt ?? null,
+    cleanHistory: dto.cleanHistory === true,
+    video: dto.video
+      ? {
+          id: String(dto.video.id),
+          url: resolveApiUrl(dto.video.url),
+          durationSeconds: dto.video.durationSeconds,
+        }
+      : null,
     photos: (dto.photos ?? []).map(toPublicProfilePhoto),
   };
 }

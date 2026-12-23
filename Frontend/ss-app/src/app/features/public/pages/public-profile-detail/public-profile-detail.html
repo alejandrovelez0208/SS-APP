@@ -22,119 +22,183 @@
         <a mat-stroked-button class="text-button" routerLink="/profiles">{{ tr('Volver a perfiles', 'Back to profiles') }}</a>
       </section>
     } @else if (profile(); as profile) {
-      <div class="listing-layout">
-        <header class="listing-title">
-          <h1>{{ adHeading() }}</h1>
-          @if (displayHeadline()) {
-            <p class="listing-headline">{{ displayHeadline() }}</p>
-          }
-        </header>
-
-        <section class="profile-card profile-photos" aria-label="Fotos">
-          @if (profile.photos.length > 0) {
-            <div class="strip-gallery">
-              <div class="strip-viewport" #strip>
-                @for (photo of profile.photos; track photo.id; let i = $index) {
-                  <button
-                    type="button"
-                    class="strip-panel"
-                    [attr.aria-label]="'Ver foto ' + (i + 1) + ' de ' + profile.photos.length"
-                    (click)="openLightbox(i)"
-                  >
-                    <img
-                      [src]="photo.url"
-                      [alt]="profile.profileName + ' - foto ' + (i + 1)"
-                      loading="lazy"
-                      draggable="false"
-                    />
-                    @if (photo.photosVerified) {
-                      <span class="photo-verified-mark" aria-label="Foto verificada">
-                        <mat-icon aria-hidden="true">verified</mat-icon>
-                        Foto verificada
-                      </span>
-                    }
-                  </button>
+      <div class="profile-showcase">
+        <section class="profile-hero-card">
+          <div class="hero-media" [class.hero-media-empty]="!heroCoverUrl()">
+            @if (heroCoverUrl()) {
+              <button
+                type="button"
+                class="hero-cover-button"
+                [attr.aria-label]="tr('Ver foto de portada', 'View cover photo')"
+                (click)="openCoverLightbox()"
+              >
+                <img
+                  [src]="heroCoverUrl()"
+                  [alt]="displayAlias() + ' - ' + tr('portada', 'cover')"
+                  fetchpriority="high"
+                  draggable="false"
+                />
+                @if (coverVerified()) {
+                  <span class="photo-verified-mark hero">
+                    <mat-icon aria-hidden="true">verified</mat-icon>
+                    {{ tr('Foto verificada', 'Verified photo') }}
+                  </span>
                 }
-              </div>
+              </button>
+            } @else {
+              <div class="hero-placeholder"><mat-icon>person</mat-icon></div>
+            }
+            <div class="hero-gradient" aria-hidden="true"></div>
+            <a
+              class="hero-avatar"
+              [routerLink]="['/perfil', profile.id]"
+              [attr.aria-label]="tr('Ir al perfil de ', 'Go to profile of ') + displayAlias()"
+            >{{ aliasInitial() }}</a>
+          </div>
 
-              @if (profile.photos.length > 1) {
+          <div class="hero-body">
+            <div class="listing-title">
+              <h1>{{ adTitle() }}</h1>
+              @if (displayHeadline()) {
+                <p class="listing-headline">{{ displayHeadline() }}</p>
+              }
+            </div>
+
+            <a class="profile-link" [routerLink]="['/perfil', profile.id]">
+              <mat-icon>account_circle</mat-icon>
+              <span>
+                {{ tr('Ver perfil de', 'View profile of') }}
+                <strong>{{ displayAlias() }}</strong>
+              </span>
+              <mat-icon>chevron_right</mat-icon>
+            </a>
+
+            <div class="hero-meta">
+              @if (profile.age) {
+                <span class="meta-pill">
+                  <mat-icon>cake</mat-icon>
+                  {{ profile.age }} {{ tr('años', 'years') }}
+                </span>
+              }
+              @if (profile.city || profile.zoneSlug) {
+                <span class="meta-pill">
+                  <mat-icon>location_on</mat-icon>
+                  {{ profile.city }}{{ profile.zoneSlug ? ' · ' + zoneLabel(profile.zoneSlug) : '' }}
+                </span>
+              }
+              @if (profile.availableNow) {
+                <span class="meta-pill available-now-pill">
+                  <span class="available-dot"></span>
+                  {{ tr('Disponible', 'Available') }}
+                </span>
+              }
+            </div>
+
+            <section class="listing-seals" aria-label="Sellos de verificación">
+              @if (profile.verificationLevel === 'AGE_VERIFIED') {
+                <a
+                  class="verification-badge"
+                  routerLink="/como-verificamos"
+                  fragment="mayor-edad"
+                  [title]="tr('¿Cómo verificamos la mayoría de edad?', 'How do we verify age?')"
+                >
+                  {{ tr('Mayor de edad verificado', 'Age verified') }}
+                  @if (profile.ageVerifiedAt) {
+                    <span class="seal-date">· {{ formatDate(profile.ageVerifiedAt) }}</span>
+                  }
+                </a>
+              }
+              @if (profile.verificationLevel === 'IDENTITY_VERIFIED') {
+                <a
+                  class="verification-badge"
+                  routerLink="/como-verificamos"
+                  fragment="identidad"
+                  [title]="tr('¿Cómo verificamos la identidad?', 'How do we verify identity?')"
+                >
+                  {{ tr('Identidad verificada', 'Identity verified') }}
+                  @if (profile.identityVerifiedAt) {
+                    <span class="seal-date">· {{ formatDate(profile.identityVerifiedAt) }}</span>
+                  }
+                </a>
+              }
+              @if (profile.photosVerified) {
+                <a
+                  class="verification-badge"
+                  routerLink="/como-verificamos"
+                  fragment="fotos"
+                  [title]="tr('¿Cómo verificamos las fotos?', 'How do we verify photos?')"
+                >
+                  {{ tr('Fotos verificadas', 'Verified photos') }}
+                  @if (profile.photosVerifiedAt) {
+                    <span class="seal-date">· {{ formatDate(profile.photosVerifiedAt) }}</span>
+                  }
+                </a>
+              }
+              @if (profile.video) {
+                <a class="verification-badge" routerLink="/como-verificamos" fragment="identidad">
+                  {{ tr('Video revisado', 'Reviewed video') }}
+                </a>
+              }
+              @if (profile.cleanHistory) {
+                <span class="verification-badge">
+                  {{ cleanHistoryText() }}
+                </span>
+              }
+            </section>
+          </div>
+        </section>
+
+        <section class="profile-card profile-gallery" aria-label="Galería de fotos">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">{{ tr('Galería', 'Gallery') }}</p>
+              <h2>{{ tr('Fotos del perfil', 'Profile photos') }}</h2>
+            </div>
+            @if (profile.photos.length > 0) {
+              <span class="gallery-count">
+                <mat-icon>photo_library</mat-icon>
+                {{ profile.photos.length }} {{ tr('fotos', 'photos') }}
+              </span>
+            }
+          </div>
+
+          @if (profile.photos.length > 0) {
+            <div class="gallery-grid">
+              @for (item of gridPhotos(); track item.photo.id) {
                 <button
                   type="button"
-                  class="strip-arrow prev"
-                  aria-label="Foto anterior"
-                  (click)="scrollStrip(-1)"
+                  class="gallery-tile"
+                  [attr.aria-label]="tr('Ver foto ', 'View photo ') + (item.index + 1) + tr(' de ', ' of ') + profile.photos.length"
+                  (click)="openLightbox(item.index)"
                 >
-                  <mat-icon aria-hidden="true">chevron_left</mat-icon>
-                </button>
-                <button
-                  type="button"
-                  class="strip-arrow next"
-                  aria-label="Foto siguiente"
-                  (click)="scrollStrip(1)"
-                >
-                  <mat-icon aria-hidden="true">chevron_right</mat-icon>
+                  <img
+                    [src]="item.photo.url"
+                    [alt]="displayAlias() + ' - ' + tr('foto ', 'photo ') + (item.index + 1)"
+                    loading="lazy"
+                    draggable="false"
+                  />
+                  @if (item.photo.photosVerified) {
+                    <span class="photo-verified-mark">
+                      <mat-icon aria-hidden="true">verified</mat-icon>
+                      {{ tr('Foto verificada', 'Verified photo') }}
+                    </span>
+                  }
                 </button>
               }
             </div>
           } @else {
-            <div class="public-empty"><mat-icon>image</mat-icon><p>Aún no hay fotos.</p></div>
-          }
-        </section>
-
-        <section class="listing-seals" aria-label="Sellos de verificación">
-          @if (profile.verificationLevel === 'IDENTITY_VERIFIED' || profile.verificationLevel === 'AGE_VERIFIED') {
-            <a
-              class="verification-badge"
-              routerLink="/como-verificamos"
-              fragment="mayor-edad"
-              [title]="tr('¿Cómo verificamos la mayoría de edad?', 'How do we verify age?')"
-            >
-              {{ tr('Mayor de edad verificado', 'Age verified') }}
-              @if (profile.ageVerifiedAt) {
-                <span class="seal-date">· {{ formatDate(profile.ageVerifiedAt) }}</span>
-              }
-            </a>
-          }
-          @if (profile.verificationLevel === 'IDENTITY_VERIFIED') {
-            <a
-              class="verification-badge"
-              routerLink="/como-verificamos"
-              fragment="identidad"
-              [title]="tr('¿Cómo verificamos la identidad?', 'How do we verify identity?')"
-            >
-              {{ tr('Identidad verificada', 'Identity verified') }}
-              @if (profile.identityVerifiedAt) {
-                <span class="seal-date">· {{ formatDate(profile.identityVerifiedAt) }}</span>
-              }
-            </a>
-          }
-          @if (profile.photosVerified) {
-            <a
-              class="verification-badge"
-              routerLink="/como-verificamos"
-              fragment="fotos"
-              [title]="tr('¿Cómo verificamos las fotos?', 'How do we verify photos?')"
-            >
-              {{ tr('Fotos verificadas', 'Verified photos') }}
-              @if (profile.photosVerifiedAt) {
-                <span class="seal-date">· {{ formatDate(profile.photosVerifiedAt) }}</span>
-              }
-            </a>
-          }
-          @if (profile.video) {
-            <a class="verification-badge" routerLink="/como-verificamos" fragment="identidad">
-              {{ tr('Video revisado', 'Reviewed video') }}
-            </a>
-          }
-          @if (profile.cleanHistory) {
-            <span class="verification-badge">
-              {{ cleanHistoryText() }}
-            </span>
+            <div class="public-empty compact"><mat-icon>image</mat-icon><p>{{ tr('Aún no hay fotos.', 'No photos yet.') }}</p></div>
           }
         </section>
 
         @if (profile.video) {
           <section class="profile-card listing-video">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">{{ tr('Video', 'Video') }}</p>
+                <h2>{{ tr('Video del perfil', 'Profile video') }}</h2>
+              </div>
+            </div>
             <video
               [src]="profile.video.url"
               controls
@@ -145,137 +209,161 @@
           </section>
         }
 
-        <section class="profile-card listing-contact" aria-label="Contacto">
-          <div class="public-contact-actions">
-            <a
-              mat-flat-button
-              class="public-contact-button whatsapp"
-              [href]="contactUrl()"
-              target="_blank"
-              rel="noopener"
-            >
-              <mat-icon>chat</mat-icon>
-              {{ tr('Contactar por WhatsApp', 'Contact on WhatsApp') }}
-            </a>
-            @if (telegramUrl()) {
-              <a
-                mat-flat-button
-                class="public-contact-button telegram"
-                [href]="telegramUrl()"
-                target="_blank"
-                rel="noopener"
-              >
-                <mat-icon>send</mat-icon>
-                {{ tr('Contactar por Telegram', 'Contact on Telegram') }}
+        <div class="showcase-grid">
+          <section class="profile-card about-card">
+            <h2>{{ tr('Descripción', 'Description') }}</h2>
+            <p>{{ displayAbout() || tr('Sin descripción todavía.', 'No description yet.') }}</p>
+          </section>
+
+          <section class="profile-card details-card">
+            <h2>{{ tr('Datos físicos', 'Physical details') }}</h2>
+            <dl class="public-fields">
+              <div><dt>{{ tr('Altura', 'Height') }}</dt><dd>{{ profile.heightCm ? profile.heightCm + ' cm' : '—' }}</dd></div>
+              <div><dt>{{ tr('Peso', 'Weight') }}</dt><dd>{{ profile.weightKg ? profile.weightKg + ' kg' : '—' }}</dd></div>
+              <div><dt>{{ tr('Cabello', 'Hair') }}</dt><dd>{{ profile.hairColor || '—' }}</dd></div>
+              <div><dt>{{ tr('Orientación', 'Orientation') }}</dt><dd>{{ profile.orientation || '—' }}</dd></div>
+            </dl>
+          </section>
+
+          <section class="profile-card tags-card">
+            <h2>{{ tr('Servicios', 'Services') }}</h2>
+            <div class="public-tags">
+              @for (service of profile.services; track service) {
+                <span>{{ service }}</span>
+              } @empty {
+                <span class="tag-empty">{{ tr('Por definir', 'To be defined') }}</span>
+              }
+            </div>
+
+            <h2>{{ tr('Modalidades', 'Modalities') }}</h2>
+            <div class="public-tags">
+              @for (modality of profile.modalities; track modality) {
+                <span>{{ modality }}</span>
+              } @empty {
+                <span class="tag-empty">{{ tr('Por definir', 'To be defined') }}</span>
+              }
+            </div>
+          </section>
+
+          <section class="profile-card place-card">
+            <h2>{{ tr('Zona y tarifa', 'Area and rate') }}</h2>
+            @if (profile.zoneSlug) {
+              <a class="zone-breadcrumb" [routerLink]="['/', citySlug(profile.city), profile.zoneSlug]">
+                <mat-icon>location_on</mat-icon>
+                {{ zoneLabel(profile.zoneSlug) }}
               </a>
             }
-            <button mat-stroked-button class="text-button" type="button" (click)="share()">
-              <mat-icon>share</mat-icon>
-              {{ tr('Compartir', 'Share') }}
-            </button>
-          </div>
-          @if (profile.contactInstructions) {
-            <div class="public-contact-instructions">
-              <strong>{{ tr('Instrucciones de contacto', 'Contact instructions') }}</strong>
-              <p>{{ profile.contactInstructions }}</p>
-            </div>
-          }
-          <p class="public-contact-hint">
-            {{ tr('Los clics de contacto se cuentan de forma anónima para medir el rendimiento del anuncio.', 'Contact clicks are counted anonymously to measure ad performance.') }}
-          </p>
-        </section>
-
-        <section class="profile-card">
-          <h2>{{ tr('Descripción', 'Description') }}</h2>
-          <p>{{ displayAbout() || tr('Sin descripción todavía.', 'No description yet.') }}</p>
-
-          <dl class="public-fields">
-            <div><dt>{{ tr('Altura', 'Height') }}</dt><dd>{{ profile.heightCm ? profile.heightCm + ' cm' : '—' }}</dd></div>
-            <div><dt>{{ tr('Peso', 'Weight') }}</dt><dd>{{ profile.weightKg ? profile.weightKg + ' kg' : '—' }}</dd></div>
-            <div><dt>{{ tr('Cabello', 'Hair') }}</dt><dd>{{ profile.hairColor || '—' }}</dd></div>
-            <div><dt>{{ tr('Orientación', 'Orientation') }}</dt><dd>{{ profile.orientation || '—' }}</dd></div>
-          </dl>
-        </section>
-
-        <section class="profile-card">
-          <h2>{{ tr('Servicios', 'Services') }}</h2>
-          <div class="public-tags">
-            @for (service of profile.services; track service) { <span>{{ service }}</span> }
-          </div>
-
-          <h2>{{ tr('Modalidades', 'Modalities') }}</h2>
-          <div class="public-tags">
-            @for (modality of profile.modalities; track modality) { <span>{{ modality }}</span> }
-          </div>
-        </section>
-
-        <section class="profile-card">
-          <h2>{{ tr('Zona', 'Area') }}</h2>
-          @if (profile.zoneSlug) {
-            <a class="zone-breadcrumb" [routerLink]="['/', citySlug(profile.city), profile.zoneSlug]">
-              <mat-icon>location_on</mat-icon>
-              {{ zoneLabel(profile.zoneSlug) }}
-            </a>
-          }
-          <span class="public-location">
-            {{ profile.city }}{{ profile.country ? ', ' + profile.country : '' }}
-          </span>
-        </section>
-
-        @if (profile.basicRate != null || profile.scheduleFrom || profile.scheduleTo) {
-          <section class="profile-card">
-            <h2>{{ tr('Tarifa y horario', 'Rate and schedule') }}</h2>
+            <span class="public-location">{{ locationText() }}</span>
             @if (profile.basicRate != null) {
-              <dl class="public-fields">
-                <div>
-                  <dt>{{ tr('Tarifa base', 'Base rate') }}</dt>
-                  <dd>{{ profile.basicRate | currency: profile.currency : 'symbol-narrow' : '1.0-0' }}</dd>
-                </div>
-              </dl>
+              <div class="rate-line">
+                <span>{{ tr('Tarifa base', 'Base rate') }}</span>
+                <strong>{{ profile.basicRate | currency: profile.currency : 'symbol-narrow' : '1.0-0' }}</strong>
+              </div>
             }
             @if (profile.scheduleFrom || profile.scheduleTo) {
               <p class="listing-schedule">
-                Horario: {{ profile.scheduleFrom || '—' }} – {{ profile.scheduleTo || '—' }}
+                <mat-icon>schedule</mat-icon>
+                {{ tr('Horario', 'Schedule') }}: {{ profile.scheduleFrom || '—' }} – {{ profile.scheduleTo || '—' }}
               </p>
             }
           </section>
-        }
 
-        <section class="profile-card">
-          <h2>{{ tr('Disponibilidad', 'Availability') }}</h2>
-          @if (profile.availableNow) {
-            <p class="listing-availability available-now-line">
-              <span class="available-dot"></span>
-              <strong>{{ tr('Disponible ahora', 'Available now') }}</strong>
+          <section class="profile-card availability-card">
+            <h2>{{ tr('Disponibilidad', 'Availability') }}</h2>
+            @if (profile.availableNow) {
+              <p class="listing-availability available-now-line">
+                <span class="available-dot"></span>
+                <strong>{{ tr('Disponible ahora', 'Available now') }}</strong>
+              </p>
+            }
+            <p class="listing-availability">
+              {{ profile.availableAllDay
+                ? tr('Disponible todo el día.', 'Available all day.')
+                : (profile.scheduleFrom
+                  ? tr('Disponible en el horario indicado.', 'Available at the indicated schedule.')
+                  : tr('Consulta disponibilidad por mensaje.', 'Ask about availability by message.')) }}
             </p>
-          }
-          <p class="listing-availability">
-            {{ profile.availableAllDay
-              ? 'Disponible todo el día.'
-              : (profile.scheduleFrom
-                ? 'Disponible en el horario indicado.'
-                : 'Consulta disponibilidad por mensaje.') }}
-          </p>
-          @if (profile.website) {
-            <p><a [href]="profile.website" target="_blank" rel="noopener">{{ profile.website }}</a></p>
-          }
-          <div class="public-tags">
-            @for (channel of profile.channels; track channel) { <span>{{ channel }}</span> }
-          </div>
-        </section>
+            @if (profile.website) {
+              <p><a [href]="profile.website" target="_blank" rel="noopener">{{ profile.website }}</a></p>
+            }
+            <div class="public-tags">
+              @for (channel of profile.channels; track channel) {
+                <span>{{ channel }}</span>
+              }
+            </div>
+          </section>
+
+          <section class="profile-card listing-contact" aria-label="Contacto">
+            <h2>{{ tr('Contacto', 'Contact') }}</h2>
+            <div class="public-contact-actions">
+              <a
+                mat-flat-button
+                class="public-contact-button whatsapp"
+                [href]="contactUrl()"
+                target="_blank"
+                rel="noopener"
+              >
+                <mat-icon>chat</mat-icon>
+                {{ tr('Contactar por WhatsApp', 'Contact on WhatsApp') }}
+              </a>
+              @if (telegramUrl()) {
+                <a
+                  mat-flat-button
+                  class="public-contact-button telegram"
+                  [href]="telegramUrl()"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <mat-icon>send</mat-icon>
+                  {{ tr('Contactar por Telegram', 'Contact on Telegram') }}
+                </a>
+              }
+              <button mat-stroked-button class="text-button" type="button" (click)="share()">
+                <mat-icon>share</mat-icon>
+                {{ tr('Compartir', 'Share') }}
+              </button>
+            </div>
+            @if (profile.contactInstructions) {
+              <div class="public-contact-instructions">
+                <strong>{{ tr('Instrucciones de contacto', 'Contact instructions') }}</strong>
+                <p>{{ profile.contactInstructions }}</p>
+              </div>
+            }
+            <p class="public-contact-hint">
+              {{ tr('Los clics de contacto se cuentan de forma anónima para medir el rendimiento del anuncio.', 'Contact clicks are counted anonymously to measure ad performance.') }}
+            </p>
+          </section>
+        </div>
 
         <footer class="listing-footer-actions">
           <button mat-stroked-button class="text-button" type="button" (click)="report()">
             <mat-icon>flag</mat-icon>
-            Reportar
+            {{ tr('Reportar', 'Report') }}
           </button>
           @if (canBlock) {
             <button mat-stroked-button class="text-button" type="button" (click)="block()">
               <mat-icon>block</mat-icon>
-              Bloquear
+              {{ tr('Bloquear', 'Block') }}
             </button>
           }
         </footer>
+      </div>
+
+      <div class="mobile-contact-bar" role="region" aria-label="Acciones rápidas">
+        <a
+          mat-flat-button
+          class="mobile-contact-primary"
+          [href]="contactUrl()"
+          target="_blank"
+          rel="noopener"
+        >
+          <mat-icon>chat</mat-icon>
+          {{ tr('Contactar', 'Contact') }}
+        </a>
+        <button mat-stroked-button class="mobile-share-button" type="button" (click)="share()">
+          <mat-icon>share</mat-icon>
+          {{ tr('Compartir', 'Share') }}
+        </button>
       </div>
 
       @if (lightboxPhoto(); as photo) {
@@ -295,6 +383,8 @@
           >
             <mat-icon>close</mat-icon>
           </button>
+
+          <span class="lightbox-counter">{{ (lightboxPhotoIndex()! + 1) }} / {{ profile.photos.length }}</span>
 
           @if (profile.photos.length > 1) {
             <button
@@ -320,7 +410,7 @@
           <img
             class="lightbox-image"
             [src]="photo.url"
-            [alt]="profile.profileName + ' - foto ' + (lightboxPhotoIndex()! + 1)"
+            [alt]="displayAlias() + ' - ' + tr('foto ', 'photo ') + (lightboxPhotoIndex()! + 1)"
             (click)="$event.stopPropagation()"
           />
         </div>

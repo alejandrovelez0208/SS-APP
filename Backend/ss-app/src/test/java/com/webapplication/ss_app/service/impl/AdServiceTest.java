@@ -146,6 +146,17 @@ class AdServiceTest {
 	}
 
 	@Test
+	void rejectsCreatingAdWhenProfileHasNoPublicAlias() {
+		profile.setProfileName("   ");
+		AdRequest request = new AdRequest();
+		request.setTitle("Nuevo");
+
+		BusinessRuleException ex = assertThrows(BusinessRuleException.class,
+				() -> service.createDraft("owner@test.com", 2L, request));
+		assertEquals("El perfil necesita un alias público antes de crear un anuncio", ex.getMessage());
+	}
+
+	@Test
 	void freePlanRejectsFourthActiveAd() {
 		ReflectionTestUtils.setField(service, "requireReview", false);
 		Ad ad = draftAd();

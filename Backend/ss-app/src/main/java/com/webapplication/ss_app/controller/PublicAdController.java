@@ -52,6 +52,12 @@ public class PublicAdController {
 		return ResponseEntity.ok(publicAdService.getById(id));
 	}
 
+	@PostMapping("/{id:\\d+}/gallery-view")
+	public ResponseEntity<Void> galleryView(@PathVariable Long id, HttpServletRequest request) {
+		publicAdService.recordGalleryOpen(id, clientIp(request), request.getHeader("User-Agent"));
+		return ResponseEntity.noContent().build();
+	}
+
 	@PostMapping("/{id:\\d+}/view")
 	public ResponseEntity<Void> view(@PathVariable Long id, HttpServletRequest request) {
 		publicAdService.recordView(id, clientIp(request), request.getHeader("User-Agent"));

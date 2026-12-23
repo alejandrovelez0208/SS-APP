@@ -21,10 +21,12 @@ import com.webapplication.ss_app.dtos.enums.AccountStatus;
 import com.webapplication.ss_app.dtos.enums.AdStatus;
 import com.webapplication.ss_app.dtos.enums.Gender;
 import com.webapplication.ss_app.dtos.enums.ModerationStatus;
+import com.webapplication.ss_app.dtos.enums.PhotoVisibility;
 import com.webapplication.ss_app.dtos.enums.ReportStatus;
 import com.webapplication.ss_app.dtos.response.PublicProfileDetailDto;
 import com.webapplication.ss_app.dtos.response.PublicProfilePageDto;
 import com.webapplication.ss_app.dtos.response.PublicProfilePhotoDto;
+import com.webapplication.ss_app.dtos.response.PublicProfileShowcaseDto;
 import com.webapplication.ss_app.dtos.response.PublicProfileSummaryDto;
 import com.webapplication.ss_app.dtos.response.PublicSitemapEntryDto;
 import com.webapplication.ss_app.dtos.response.PublicVideoDto;
@@ -41,6 +43,7 @@ import com.webapplication.ss_app.exception.TooManyAttemptsException;
 import com.webapplication.ss_app.repositories.interfaz.AdRepository;
 import com.webapplication.ss_app.repositories.interfaz.AdSlugHistoryRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileContactEventRepository;
+import com.webapplication.ss_app.repositories.interfaz.ProfilePhotoRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileReportRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileVideoRepository;
@@ -54,6 +57,7 @@ public class PublicAdService {
 
 	private static final String VIEW = "VIEW";
 	private static final String CONTACT_CLICK = "CONTACT_CLICK";
+	private static final String GALLERY_OPEN = "GALLERY_OPEN";
 
 	private final AdRepository adRepository;
 	private final AdSlugHistoryRepository adSlugHistoryRepository;
@@ -62,6 +66,7 @@ public class PublicAdService {
 	private final ProfileContactEventRepository contactEventRepository;
 	private final ProfileReportRepository profileReportRepository;
 	private final ProfileVideoRepository profileVideoRepository;
+	private final ProfilePhotoRepository profilePhotoRepository;
 
 	private final SiteConfigService siteConfigService;
 
@@ -157,6 +162,71 @@ public class PublicAdService {
 	}
 
 	@Transactional
+	public void recordGalleryOpen(Long adId, String ip, String userAgent) {
+		Ad ad = findPublicAd(adId);
+		registerEvent(ad, GALLERY_OPEN, ip, userAgent, viewRateLimit);
+	}
+
+	@Transactional(readOnly = true)
+	public PublicProfileShowcaseDto getProfileShowcase(Long profileId) {
+		Profile profile = findPublicProfileForShowcase(profileId);
+		List<ProfilePhoto> galleryPhotos = profilePhotoRepository
+				.findByProfile_IdAndModerationStatusAndVisibilityOrderByPrimaryPhotoDescSortOrderAscIdAsc(
+						profileId, ModerationStatus.APPROVED, PhotoVisibility.PUBLIC);
+		return PublicProfileShowcaseDto.builder()
+				.id(profile.getId())
+				.profileAlias(profile.getProfileName())
+				.age(com.webapplication.ss_app.util.AgeCalculator.age(profile.getBirthDate()))
+				.gender(profile.getGender() == null ? null : profile.getGender().name())
+				.hairColor(profile.getHairColor())
+				.heightCm(profile.getHeightCm())
+				.weightKg(profile.getWeightKg())
+				.orientation(profile.getOrientation() == null ? null : profile.getOrientation().name())
+				.bustCm(profile.getBustCm())
+				.waistCm(profile.getWaistCm())
+				.hipsCm(profile.getHipsCm())
+				.country(profile.getCountry())
+				.nationality(profile.getNationality())
+				.website(profile.getWebsite())
+				.contactInstructions(profile.getContactInstructions())
+				.channels(profileRepository.findChannelsByProfileId(profileId).stream().map(Catalog::getName)
+						.toList())
+				.verificationLevel(profile.getVerificationLevel() == null ? null
+						: profile.getVerificationLevel().name())
+				.photosVerified(profile.getPhotosVerifiedAt() != null)
+				.ageVerifiedAt(profile.getAgeVerifiedAt())
+				.identityVerifiedAt(profile.getIdentityVerifiedAt())
+				.photosVerifiedAt(profile.getPhotosVerifiedAt())
+				.cleanHistory(hasCleanHistory(profileId))
+				.video(findApprovedVideo(profileId))
+				.photos(galleryPhotos.stream()
+						.map(photo -> toProfilePhoto(photo, photo.isPrimaryPhoto()))
+						.toList())
+				.build();
+	}
+
+	@Transactional
+	public void recordProfileGalleryOpen(Long profileId, String ip, String userAgent) {
+		findPublicProfileForShowcase(profileId);
+		Ad publicAd = firstPublicActiveAd(profileId);
+		registerEvent(publicAd, GALLERY_OPEN, ip, userAgent, viewRateLimit);
+	}
+
+	@Transactional
+	public String recordProfileContact(Long profileId, String ip, String userAgent, String channel) {
+		findPublicProfileForShowcase(profileId);
+		Ad publicAd = firstPublicActiveAd(profileId);
+		return recordContact(publicAd.getId(), ip, userAgent, channel);
+	}
+
+	private Ad firstPublicActiveAd(Long profileId) {
+		return adRepository.findByProfile_IdAndStatus(profileId, AdStatus.ACTIVE).stream()
+				.filter(this::isPublic)
+				.findFirst()
+				.orElseThrow(() -> new ResourceNotFoundException("Perfil no encontrado: " + profileId));
+	}
+
+	@Transactional
 	public String recordContact(Long adId, String ip, String userAgent, String channel) {
 		Ad ad = findPublicAd(adId);
 		Profile profile = ad.getProfile();
@@ -238,12 +308,17 @@ public class PublicAdService {
 
 	private PublicProfileDetailDto toDetail(Ad ad) {
 		Profile profile = ad.getProfile();
-		List<AdPhoto> photos = ad.getPhotos() == null ? List.of() : ad.getPhotos();
+		ProfilePhoto cover = ad.getCoverPhoto();
+		Long coverId = cover == null ? null : cover.getId();
+		List<AdPhoto> adPhotos = ad.getPhotos() == null ? List.of() : ad.getPhotos();
 		return PublicProfileDetailDto.builder()
 				.id(profile.getId())
 				.adId(ad.getId())
 				.profileName(ad.getTitle())
+				.profileAlias(profile.getProfileName())
 				.adTitle(ad.getTitle())
+				.coverUrl(cover == null ? null : cover.getUrl())
+				.coverPhotoId(coverId)
 				.slug(ad.getSlug())
 				.zoneSlug(ad.getZoneSlug())
 				.verificationLevel(profile.getVerificationLevel().name())
@@ -253,15 +328,8 @@ public class PublicAdService {
 				.photosVerifiedAt(profile.getPhotosVerifiedAt())
 				.headlineEn(ad.getSummaryEn())
 				.aboutShortEn(ad.getSummaryEn())
-				.cleanHistory(profileReportRepository.countByProfile_IdAndStatusAndCreatedAtAfter(profile.getId(),
-						ReportStatus.REVIEWED, Instant.now().minus(
-								siteConfigService.longValue("clean_history_months", 12) * 30L, ChronoUnit.DAYS)) == 0)
-				.video(profileVideoRepository
-						.findFirstByProfile_IdAndModerationStatusOrderByCreatedAtDesc(profile.getId(),
-								ModerationStatus.APPROVED)
-						.map(video -> PublicVideoDto.builder().id(video.getId()).url(video.getUrl())
-								.durationSeconds(video.getDurationSeconds()).build())
-						.orElse(null))
+				.cleanHistory(hasCleanHistory(profile.getId()))
+				.video(findApprovedVideo(profile.getId()))
 				.headline(ad.getSummary())
 				.aboutShort(ad.getSummary())
 				.aboutLong(ad.getDescription())
@@ -288,8 +356,33 @@ public class PublicAdService {
 				.channels(profileRepository.findChannelsByProfileId(profile.getId()).stream().map(Catalog::getName)
 						.toList())
 				.modalities(ad.getModalities().stream().map(Catalog::getName).sorted().toList())
-				.photos(photos.stream().map(this::toPhoto).toList())
+				.photos(adPhotos.stream().map(this::toAdPhoto).toList())
 				.build();
+	}
+
+	private boolean hasCleanHistory(Long profileId) {
+		return profileReportRepository.countByProfile_IdAndStatusAndCreatedAtAfter(profileId, ReportStatus.REVIEWED,
+				Instant.now().minus(siteConfigService.longValue("clean_history_months", 12) * 30L,
+						ChronoUnit.DAYS)) == 0;
+	}
+
+	private PublicVideoDto findApprovedVideo(Long profileId) {
+		return profileVideoRepository
+				.findFirstByProfile_IdAndModerationStatusOrderByCreatedAtDesc(profileId, ModerationStatus.APPROVED)
+				.map(video -> PublicVideoDto.builder().id(video.getId()).url(video.getUrl())
+						.durationSeconds(video.getDurationSeconds()).build())
+				.orElse(null);
+	}
+
+	private Profile findPublicProfileForShowcase(Long profileId) {
+		Profile profile = profileRepository.findByIdWithAccountAndPhotos(profileId)
+				.orElseThrow(() -> new ResourceNotFoundException("Perfil no encontrado: " + profileId));
+		boolean hasPublicAd = adRepository.findByProfile_IdAndStatus(profileId, AdStatus.ACTIVE).stream()
+				.anyMatch(this::isPublic);
+		if (!hasPublicAd) {
+			throw new ResourceNotFoundException("Perfil no encontrado: " + profileId);
+		}
+		return profile;
 	}
 
 	private long effectiveNewAdDays() {
@@ -335,7 +428,17 @@ public class PublicAdService {
 				.build();
 	}
 
-	private PublicProfilePhotoDto toPhoto(AdPhoto adPhoto) {
+	private PublicProfilePhotoDto toProfilePhoto(ProfilePhoto photo, boolean cover) {
+		return PublicProfilePhotoDto.builder()
+				.id(photo.getId())
+				.url(photo.getUrl())
+				.cover(cover)
+				.sortOrder(photo.getSortOrder())
+				.photosVerified(photo.isPhotosVerified())
+				.build();
+	}
+
+	private PublicProfilePhotoDto toAdPhoto(AdPhoto adPhoto) {
 		return PublicProfilePhotoDto.builder()
 				.id(adPhoto.getPhoto().getId())
 				.url(adPhoto.getPhoto().getUrl())

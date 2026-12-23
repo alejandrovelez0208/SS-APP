@@ -100,3 +100,15 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - `ads_new_days` pasa a `app_setting` (V44) editable desde admin; `PublicAdService` lo lee con fallback a `app.ads.new-days` y lo limita a 1..365 dias para calcular `newAd`.
 - `PanelShell` muestra el acceso a soporte por WhatsApp (`support_whatsapp`) en sidebar y header movil, compartido por cuentas independiente y agencia.
 - El sello de video se renombra a "Video revisado"; `spring.servlet.multipart.max-file-size` por defecto sube a 15MB para permitir videos de hasta `VIDEO_MAX_BYTES`.
+
+## Separacion vitrina de anuncio y ficha publica del perfil (2026-12-23)
+
+- El detalle del anuncio mantiene solo el contenido del anuncio y sus `ad.photos` seleccionadas; muestra el `profileAlias` como enlace clickeable a `/perfil/:profileId` y conserva el rediseño oscuro/dorado (hero, galeria del anuncio, bloques, CTA sticky movil, ES/EN). El alias se usa en SEO/JSON-LD sin reemplazar el titulo del anuncio.
+- Nueva ficha publica `/perfil/:id` respaldada por `PublicProfileShowcaseDto`/`PublicProfileShowcaseController`; muestra todos los datos publicos seguros del perfil y todas sus fotos aprobadas/publicas (maximo vigente 10) en grilla + lightbox, con video revisado. Solo es publica si existe al menos un anuncio ACTIVE publico.
+- El evento `GALLERY_OPEN` se registra en ambos lightbox: anuncio (`listings/{id}/gallery-view`) y perfil (`profiles/{id}/showcase/gallery-view`), una vez por sesion.
+- La creacion/duplicacion de anuncios valida alias publico obligatorio del perfil. No se implementaron historias 24h ni listado de otros anuncios del mismo perfil (fase 2).
+
+## Ajustes UX de la vitrina publica (2026-12-23)
+
+- `PublicProfileShowcaseController` agrega `GET /{profileId}/showcase/contact`; `PublicAdService.recordProfileContact` valida que el perfil sea publico y redirige con el registro de clic existente usando su primer anuncio ACTIVE publico.
+- El frontend oculta el pais cuando coincide con `default_country`, evita el sello de edad redundante cuando hay `IDENTITY_VERIFIED`, aplica tokens dorados a botones outlined/text y, en el detalle del anuncio, reutiliza la portada como tile de Galeria cuando es la unica foto.

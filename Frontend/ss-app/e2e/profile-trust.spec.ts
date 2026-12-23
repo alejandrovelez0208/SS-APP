@@ -7,7 +7,9 @@ const publicDetail = {
   id: 99999,
   adId: 55,
   profileName: 'Aviso publico',
+  profileAlias: 'Sofia',
   adTitle: 'Aviso publico',
+  coverUrl: '/uploads/photo1.png',
   slug: 'aviso-publico',
   zoneSlug: 'el-poblado',
   verificationLevel: 'IDENTITY_VERIFIED',
@@ -115,11 +117,20 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
       json(route, publicDetail),
     );
     await page.route(`${API}/public/listings/55/view`, (route) => json(route, {}));
+    let galleryOpenCalls = 0;
+    await page.route(`${API}/public/listings/55/gallery-view`, (route) => {
+      galleryOpenCalls += 1;
+      return json(route, {});
+    });
 
     await page.goto('/profiles/99999');
 
     await expect(page).toHaveURL(/\/medellin\/el-poblado\/aviso-publico$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Aviso publico');
+    await expect(page.getByRole('link', { name: /Ver perfil de Sofia/ })).toHaveAttribute(
+      'href',
+      '/perfil/99999',
+    );
 
     const titleSpacing = await page.evaluate(() => {
       const heading = document.querySelector<HTMLElement>('.listing-title h1');
@@ -141,7 +152,7 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
     expect(titleSpacing!.gap).toBeGreaterThanOrEqual(8);
 
     await expect(page.getByText('Foto verificada')).toHaveCount(1);
-    await expect(page.getByText('Mayor de edad verificado')).toBeVisible();
+    await expect(page.getByText('Mayor de edad verificado')).toHaveCount(0);
     await expect(page.getByText('Identidad verificada')).toBeVisible();
     await expect(page.getByText('Fotos verificadas')).toBeVisible();
     await expect(page.getByText('Video revisado')).toBeVisible();
@@ -160,6 +171,17 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
       /listings\/55\/contact\?channel=TELEGRAM/,
     );
     await expect(page.getByText('Disponible ahora')).toBeVisible();
+    await expect(page.locator('.public-location')).toHaveText('Medellin');
+
+    await expect(page.locator('.gallery-tile')).toHaveCount(1);
+    await page.locator('.hero-cover-button').click();
+    await expect(page.locator('.photo-lightbox')).toBeVisible();
+    await expect(page.locator('.lightbox-counter')).toHaveText('1 / 2');
+    await expect.poll(() => galleryOpenCalls).toBe(1);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.lightbox-counter')).toHaveText('2 / 2');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.photo-lightbox')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'EN', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Description' })).toBeVisible();

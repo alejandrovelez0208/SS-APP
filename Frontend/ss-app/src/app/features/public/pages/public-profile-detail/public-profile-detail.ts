@@ -2,14 +2,12 @@ import { CurrencyPipe } from '@angular/common';
 import {
   Component,
   DestroyRef,
-  ElementRef,
   OnInit,
   afterNextRender,
   computed,
   effect,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -40,7 +38,6 @@ export class PublicProfileDetailPage implements OnInit {
   private readonly siteConfig = inject(SiteConfigService);
   private readonly notification = inject(NotificationService);
 
-  private readonly strip = viewChild<ElementRef<HTMLDivElement>>('strip');
   private readonly preview = this.route.snapshot.data['preview'] === true;
 
   readonly profile = signal<PublicProfileDetail | null>(null);
@@ -66,6 +63,68 @@ export class PublicProfileDetailPage implements OnInit {
       return '';
     }
     return this.api.contactUrl(profile.adId ?? profile.id, 'TELEGRAM');
+  });
+  readonly displayAlias = computed(() => {
+    const profile = this.profile();
+    return profile ? profile.profileAlias || profile.profileName || '' : '';
+  });
+  readonly adTitle = computed(() => {
+    const profile = this.profile();
+    if (!profile) {
+      return '';
+    }
+    return profile.adTitle || profile.profileName || '';
+  });
+  readonly aliasInitial = computed(() => {
+    const alias = this.displayAlias().trim();
+    return alias ? alias.charAt(0).toUpperCase() : '?';
+  });
+  readonly coverPhoto = computed(
+    () => this.profile()?.photos.find((photo) => photo.isCover) ?? null,
+  );
+  readonly coverPhotoIndex = computed(() => {
+    const photos = this.profile()?.photos ?? [];
+    const index = photos.findIndex((photo) => photo.isCover);
+    return index >= 0 ? index : 0;
+  });
+  readonly heroCoverUrl = computed(() => {
+    const profile = this.profile();
+    if (!profile) {
+      return '';
+    }
+    return profile.coverUrl || this.coverPhoto()?.url || profile.photos[0]?.url || '';
+  });
+  readonly coverVerified = computed(() => this.coverPhoto()?.photosVerified === true);
+  readonly gridPhotos = computed(() => {
+    const profile = this.profile();
+    if (!profile || profile.photos.length === 0) {
+      return [];
+    }
+    const coverIndex = this.coverPhotoIndex();
+    const withoutCover = profile.photos
+      .map((photo, index) => ({ photo, index }))
+      .filter((item) => item.index !== coverIndex);
+    return withoutCover.length > 0
+      ? withoutCover
+      : [{ photo: profile.photos[coverIndex], index: coverIndex }];
+  });
+  readonly showCountry = computed(() => {
+    const profile = this.profile();
+    const country = profile?.country?.trim() ?? '';
+    if (!country) {
+      return false;
+    }
+    const defaultCountry = this.siteConfig.value('default_country', '').trim().toLowerCase();
+    return country.toLowerCase() !== defaultCountry;
+  });
+  readonly locationText = computed(() => {
+    const profile = this.profile();
+    if (!profile) {
+      return '';
+    }
+    return [profile.city, this.showCountry() ? profile.country : '']
+      .filter((part): part is string => !!part?.trim())
+      .join(', ');
   });
   readonly adHeading = computed(() => {
     const profile = this.profile();
@@ -149,27 +208,14 @@ export class PublicProfileDetailPage implements OnInit {
       });
   }
 
-  scrollStrip(direction: -1 | 1): void {
-    const element = this.strip()?.nativeElement;
-    if (!element) {
-      return;
+  openCoverLightbox(): void {
+    if ((this.profile()?.photos.length ?? 0) > 0) {
+      this.openLightbox(this.coverPhotoIndex());
     }
-
-    const maxScroll = element.scrollWidth - element.clientWidth;
-    if (maxScroll <= 0) {
-      return;
-    }
-
-    let next = element.scrollLeft + direction * element.clientWidth * 0.85;
-    if (next < 0) {
-      next = maxScroll;
-    } else if (next > maxScroll) {
-      next = 0;
-    }
-    element.scrollTo({ left: next, behavior: 'smooth' });
   }
 
   openLightbox(index: number): void {
+    this.recordGalleryOpen();
     this.lightboxPhotoIndex.set(index);
   }
 
@@ -246,7 +292,9 @@ export class PublicProfileDetailPage implements OnInit {
       ? `${origin}/${this.citySlug(profile.city)}/${profile.zoneSlug}/${profile.slug}`
       : `${origin}/profiles/${profile.id}`;
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      void navigator.share({ title: profile.profileName, url }).catch(() => undefined);
+      void navigator
+        .share({ title: profile.profileAlias || profile.profileName, url })
+        .catch(() => undefined);
       return;
     }
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
@@ -301,6 +349,20 @@ export class PublicProfileDetailPage implements OnInit {
       .join(' ');
   }
 
+  private recordGalleryOpen(): void {
+    const profile = this.profile();
+    if (!profile || this.preview || typeof sessionStorage === 'undefined') {
+      return;
+    }
+    const adId = profile.adId ?? profile.id;
+    const key = `profile-gallery-opened:${adId}`;
+    if (sessionStorage.getItem(key)) {
+      return;
+    }
+    sessionStorage.setItem(key, '1');
+    this.api.recordGalleryOpen(adId).subscribe({ error: () => undefined });
+  }
+
   private moveLightbox(step: number): void {
     const profile = this.profile();
     const index = this.lightboxPhotoIndex();
@@ -319,7 +381,7 @@ export class PublicProfileDetailPage implements OnInit {
     const data = {
       '@context': 'https://schema.org',
       '@type': 'Person',
-      name: profile.profileName,
+      name: this.displayAlias() || profile.profileName,
       description: profile.aboutShort || profile.headline || undefined,
       image: profile.photos.map((photo) => photo.url),
       url: `${origin}/profiles/${profile.id}`,
@@ -402,10 +464,11 @@ export class PublicProfileDetailPage implements OnInit {
     const zone = profile.zoneSlug ? this.zoneLabel(profile.zoneSlug) : profile.city;
     const location = [zone, profile.city].filter(Boolean).join(', ');
     const brand = this.siteConfig.value('brand_name', '');
+    const alias = profile.profileAlias || profile.profileName;
     this.title.setTitle(
       this.preview
-        ? `Vista previa — ${profile.profileName}`
-        : `${profile.profileName} · ${location} | ${brand}`,
+        ? `Vista previa — ${alias}`
+        : `${alias} · ${profile.adTitle || profile.headline || ''} en ${location} | ${brand}`,
     );
     const rawDescription =
       profile.aboutShort ||

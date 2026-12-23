@@ -1,0 +1,329 @@
+<div class="public-page">
+  <header class="public-header">
+    <app-brand-logo />
+    <div class="header-actions">
+      <button mat-stroked-button class="text-button lang-toggle" type="button" (click)="toggleLanguage()">
+        {{ language() === 'es' ? 'EN' : 'ES' }}
+      </button>
+      <a mat-stroked-button class="text-button" routerLink="/profiles">{{ tr('Volver a perfiles', 'Back to profiles') }}</a>
+    </div>
+  </header>
+
+  <main class="public-content">
+    @if (loading()) {
+      <section class="public-empty">
+        <mat-icon>hourglass_empty</mat-icon>
+        <p>{{ tr('Cargando perfil…', 'Loading profile…') }}</p>
+      </section>
+    } @else if (error()) {
+      <section class="public-empty">
+        <mat-icon>error_outline</mat-icon>
+        <p>{{ error() }}</p>
+        <a mat-stroked-button class="text-button" routerLink="/profiles">{{ tr('Volver a perfiles', 'Back to profiles') }}</a>
+      </section>
+    } @else if (showcase(); as profile) {
+      <div class="profile-showcase showcase-page">
+        <section class="profile-card showcase-hero">
+          <div class="showcase-avatar" aria-hidden="true">{{ aliasInitial() }}</div>
+          <div class="showcase-copy">
+            <p class="eyebrow">{{ tr('Perfil público', 'Public profile') }}</p>
+            <h1>{{ profile.profileAlias }}</h1>
+
+            <div class="hero-meta">
+              @if (profile.age) {
+                <span class="meta-pill">
+                  <mat-icon>cake</mat-icon>
+                  {{ profile.age }} {{ tr('años', 'years') }}
+                </span>
+              }
+              @if (showCountry()) {
+                <span class="meta-pill">
+                  <mat-icon>public</mat-icon>
+                  {{ profile.country }}
+                </span>
+              }
+              @if (profile.nationality) {
+                <span class="meta-pill">
+                  <mat-icon>flag</mat-icon>
+                  {{ profile.nationality }}
+                </span>
+              }
+            </div>
+
+            <section class="listing-seals" aria-label="Sellos de verificación">
+              @if (profile.verificationLevel === 'AGE_VERIFIED') {
+                <a
+                  class="verification-badge"
+                  routerLink="/como-verificamos"
+                  fragment="mayor-edad"
+                  [title]="tr('¿Cómo verificamos la mayoría de edad?', 'How do we verify age?')"
+                >
+                  {{ tr('Mayor de edad verificado', 'Age verified') }}
+                  @if (profile.ageVerifiedAt) {
+                    <span class="seal-date">· {{ formatDate(profile.ageVerifiedAt) }}</span>
+                  }
+                </a>
+              }
+              @if (profile.verificationLevel === 'IDENTITY_VERIFIED') {
+                <a
+                  class="verification-badge"
+                  routerLink="/como-verificamos"
+                  fragment="identidad"
+                  [title]="tr('¿Cómo verificamos la identidad?', 'How do we verify identity?')"
+                >
+                  {{ tr('Identidad verificada', 'Identity verified') }}
+                  @if (profile.identityVerifiedAt) {
+                    <span class="seal-date">· {{ formatDate(profile.identityVerifiedAt) }}</span>
+                  }
+                </a>
+              }
+              @if (profile.photosVerified) {
+                <a
+                  class="verification-badge"
+                  routerLink="/como-verificamos"
+                  fragment="fotos"
+                  [title]="tr('¿Cómo verificamos las fotos?', 'How do we verify photos?')"
+                >
+                  {{ tr('Fotos verificadas', 'Verified photos') }}
+                  @if (profile.photosVerifiedAt) {
+                    <span class="seal-date">· {{ formatDate(profile.photosVerifiedAt) }}</span>
+                  }
+                </a>
+              }
+              @if (profile.video) {
+                <a class="verification-badge" routerLink="/como-verificamos" fragment="identidad">
+                  {{ tr('Video revisado', 'Reviewed video') }}
+                </a>
+              }
+              @if (profile.cleanHistory) {
+                <span class="verification-badge">{{ cleanHistoryText() }}</span>
+              }
+            </section>
+
+            <div class="showcase-actions">
+              <button mat-stroked-button class="btn-ghost" type="button" (click)="goBack()">
+                <mat-icon>arrow_back</mat-icon>
+                {{ tr('Volver', 'Back') }}
+              </button>
+              <a mat-stroked-button class="btn-ghost" routerLink="/profiles">
+                <mat-icon>explore</mat-icon>
+                {{ tr('Ver más perfiles', 'Browse profiles') }}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section class="profile-card profile-gallery" aria-label="Galería de fotos">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">{{ tr('Galería', 'Gallery') }}</p>
+              <h2>{{ tr('Fotos del perfil', 'Profile photos') }}</h2>
+            </div>
+            <span class="gallery-count">
+              <mat-icon>photo_library</mat-icon>
+              {{ profile.photos.length }} {{ tr('fotos', 'photos') }}
+            </span>
+          </div>
+
+          @if (profile.photos.length > 0) {
+            <div class="gallery-grid showcase-gallery-grid">
+              @for (photo of profile.photos; track photo.id; let i = $index) {
+                <button
+                  type="button"
+                  class="gallery-tile"
+                  [attr.aria-label]="tr('Ver foto ', 'View photo ') + (i + 1) + tr(' de ', ' of ') + profile.photos.length"
+                  (click)="openLightbox(i)"
+                >
+                  <img
+                    [src]="photo.url"
+                    [alt]="profile.profileAlias + ' - ' + tr('foto ', 'photo ') + (i + 1)"
+                    [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+                    [attr.fetchpriority]="i === 0 ? 'high' : null"
+                    draggable="false"
+                  />
+                  @if (photo.photosVerified) {
+                    <span class="photo-verified-mark">
+                      <mat-icon aria-hidden="true">verified</mat-icon>
+                      {{ tr('Foto verificada', 'Verified photo') }}
+                    </span>
+                  }
+                </button>
+              }
+            </div>
+          } @else {
+            <div class="public-empty compact">
+              <mat-icon>image</mat-icon>
+              <p>{{ tr('Aún no hay fotos aprobadas.', 'No approved photos yet.') }}</p>
+            </div>
+          }
+        </section>
+
+        @if (profile.video) {
+          <section class="profile-card listing-video">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">{{ tr('Video', 'Video') }}</p>
+                <h2>{{ tr('Video del perfil', 'Profile video') }}</h2>
+              </div>
+            </div>
+            <video
+              [src]="profile.video.url"
+              controls
+              playsinline
+              preload="metadata"
+              [attr.aria-label]="tr('Video revisado del perfil', 'Reviewed profile video')"
+            ></video>
+          </section>
+        }
+
+        <div class="showcase-grid">
+          <section class="profile-card details-card">
+            <h2>{{ tr('Datos personales', 'Personal details') }}</h2>
+            <dl class="public-fields showcase-fields">
+              @if (profile.age) {
+                <div><dt>{{ tr('Edad', 'Age') }}</dt><dd>{{ profile.age }} {{ tr('años', 'years') }}</dd></div>
+              }
+              @if (profile.gender) {
+                <div><dt>{{ tr('Género', 'Gender') }}</dt><dd>{{ genderLabel(profile.gender) }}</dd></div>
+              }
+              @if (showCountry()) {
+                <div><dt>{{ tr('País', 'Country') }}</dt><dd>{{ profile.country }}</dd></div>
+              }
+              @if (profile.nationality) {
+                <div><dt>{{ tr('Nacionalidad', 'Nationality') }}</dt><dd>{{ profile.nationality }}</dd></div>
+              }
+              @if (profile.hairColor) {
+                <div><dt>{{ tr('Cabello', 'Hair') }}</dt><dd>{{ profile.hairColor }}</dd></div>
+              }
+              @if (profile.heightCm) {
+                <div><dt>{{ tr('Estatura', 'Height') }}</dt><dd>{{ profile.heightCm }} cm</dd></div>
+              }
+              @if (profile.weightKg) {
+                <div><dt>{{ tr('Peso', 'Weight') }}</dt><dd>{{ profile.weightKg }} kg</dd></div>
+              }
+              @if (profile.orientation) {
+                <div><dt>{{ tr('Orientación', 'Orientation') }}</dt><dd>{{ orientationLabel(profile.orientation) }}</dd></div>
+              }
+              @if (profile.bustCm) {
+                <div><dt>{{ tr('Busto', 'Bust') }}</dt><dd>{{ profile.bustCm }} cm</dd></div>
+              }
+              @if (profile.waistCm) {
+                <div><dt>{{ tr('Cintura', 'Waist') }}</dt><dd>{{ profile.waistCm }} cm</dd></div>
+              }
+              @if (profile.hipsCm) {
+                <div><dt>{{ tr('Cadera', 'Hips') }}</dt><dd>{{ profile.hipsCm }} cm</dd></div>
+              }
+            </dl>
+          </section>
+
+          <section class="profile-card showcase-contact">
+            <h2>{{ tr('Contacto', 'Contact') }}</h2>
+            @if (profile.channels.length > 0) {
+              <div class="public-contact-actions">
+                @for (channel of profile.channels; track channel) {
+                  @if (isWhatsapp(channel)) {
+                    <a
+                      mat-flat-button
+                      class="public-contact-button whatsapp"
+                      [href]="profileContactUrl('WHATSAPP')"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      <mat-icon>chat</mat-icon>
+                      {{ tr('Contactar por WhatsApp', 'Contact on WhatsApp') }}
+                    </a>
+                  } @else if (isTelegram(channel)) {
+                    <a
+                      mat-flat-button
+                      class="public-contact-button telegram"
+                      [href]="profileContactUrl('TELEGRAM')"
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      <mat-icon>send</mat-icon>
+                      {{ tr('Contactar por Telegram', 'Contact on Telegram') }}
+                    </a>
+                  } @else {
+                    <span class="public-tag">{{ channel }}</span>
+                  }
+                }
+              </div>
+              <p class="public-contact-hint">
+                {{ tr('Los clics de contacto se cuentan de forma anónima para medir el rendimiento del anuncio.', 'Contact clicks are counted anonymously to measure ad performance.') }}
+              </p>
+            }
+            @if (profile.website) {
+              <p class="showcase-website">
+                <mat-icon>link</mat-icon>
+                <a [href]="profile.website" target="_blank" rel="noopener">{{ profile.website }}</a>
+              </p>
+            }
+            @if (profile.contactInstructions) {
+              <div class="public-contact-instructions">
+                <strong>{{ tr('Instrucciones de contacto', 'Contact instructions') }}</strong>
+                <p>{{ profile.contactInstructions }}</p>
+              </div>
+            }
+          </section>
+        </div>
+
+        <footer class="listing-footer-actions">
+          <button mat-stroked-button class="text-button" type="button" (click)="goBack()">
+            <mat-icon>arrow_back</mat-icon>
+            {{ tr('Volver al anuncio', 'Back to listing') }}
+          </button>
+        </footer>
+      </div>
+
+      @if (lightboxPhoto(); as photo) {
+        <div
+          class="photo-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Visor de fotos"
+          (click)="closeLightbox()"
+        >
+          <button
+            mat-icon-button
+            class="lightbox-close"
+            type="button"
+            aria-label="Cerrar visor de fotos"
+            (click)="closeLightbox(); $event.stopPropagation()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+
+          <span class="lightbox-counter">{{ lightboxPhotoIndex()! + 1 }} / {{ profile.photos.length }}</span>
+
+          @if (profile.photos.length > 1) {
+            <button
+              mat-icon-button
+              class="lightbox-nav prev"
+              type="button"
+              aria-label="Foto anterior"
+              (click)="prevLightbox(); $event.stopPropagation()"
+            >
+              <mat-icon>chevron_left</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              class="lightbox-nav next"
+              type="button"
+              aria-label="Foto siguiente"
+              (click)="nextLightbox(); $event.stopPropagation()"
+            >
+              <mat-icon>chevron_right</mat-icon>
+            </button>
+          }
+
+          <img
+            class="lightbox-image"
+            [src]="photo.url"
+            [alt]="profile.profileAlias + ' - ' + tr('foto ', 'photo ') + (lightboxPhotoIndex()! + 1)"
+            (click)="$event.stopPropagation()"
+          />
+        </div>
+      }
+    }
+  </main>
+</div>

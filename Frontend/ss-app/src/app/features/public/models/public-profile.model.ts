@@ -32,6 +32,9 @@ export interface PublicProfileDetailDto {
   id: number;
   adId?: number | null;
   adTitle?: string | null;
+  profileAlias?: string | null;
+  coverUrl?: string | null;
+  coverPhotoId?: number | null;
   slug: string | null;
   zoneSlug: string | null;
   verificationLevel: string | null;
@@ -68,6 +71,33 @@ export interface PublicProfileDetailDto {
   departures: string[];
   channels: string[];
   modalities: string[];
+  photos: PublicProfilePhotoDto[];
+}
+
+export interface PublicProfileShowcaseDto {
+  id: number;
+  profileAlias: string;
+  age: number | null;
+  gender: string | null;
+  hairColor: string | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  orientation: string | null;
+  bustCm: number | null;
+  waistCm: number | null;
+  hipsCm: number | null;
+  country: string | null;
+  nationality: string | null;
+  website: string | null;
+  contactInstructions: string | null;
+  channels: string[];
+  verificationLevel: string | null;
+  photosVerified: boolean;
+  ageVerifiedAt?: string | null;
+  identityVerifiedAt?: string | null;
+  photosVerifiedAt?: string | null;
+  cleanHistory?: boolean;
+  video?: { id: number; url: string; durationSeconds: number } | null;
   photos: PublicProfilePhotoDto[];
 }
 
@@ -114,6 +144,8 @@ export interface PublicProfileSummary {
 export interface PublicProfileDetail extends Omit<PublicProfileSummary, 'coverUrl'> {
   adId?: string | null;
   adTitle?: string | null;
+  profileAlias: string;
+  coverUrl: string;
   cleanHistory: boolean;
   headlineEn: string;
   aboutShortEn: string;
@@ -140,6 +172,33 @@ export interface PublicProfileDetail extends Omit<PublicProfileSummary, 'coverUr
   departures: string[];
   channels: string[];
   modalities: string[];
+  photos: PublicProfilePhoto[];
+}
+
+export interface PublicProfileShowcase {
+  id: string;
+  profileAlias: string;
+  age: number | null;
+  gender: string;
+  hairColor: string;
+  heightCm: number | null;
+  weightKg: number | null;
+  orientation: string;
+  bustCm: number | null;
+  waistCm: number | null;
+  hipsCm: number | null;
+  country: string;
+  nationality: string;
+  website: string;
+  contactInstructions: string;
+  channels: string[];
+  verificationLevel: string | null;
+  photosVerified: boolean;
+  ageVerifiedAt: string | null;
+  identityVerifiedAt: string | null;
+  photosVerifiedAt: string | null;
+  cleanHistory: boolean;
+  video: { id: string; url: string; durationSeconds: number } | null;
   photos: PublicProfilePhoto[];
 }
 
