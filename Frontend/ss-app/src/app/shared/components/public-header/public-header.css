@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.public-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px clamp(12px, 1.2vw, 16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(12, 11, 12, 0.86);
+  backdrop-filter: blur(16px);
+}
+
+.public-brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  text-decoration: none;
+}
+
+.public-brand app-brand-logo {
+  margin: 0;
+}
+
+.public-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+}
+
+@media (max-width: 767px) {
+  .public-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}

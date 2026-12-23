@@ -14,13 +14,13 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
 import { SiteConfigService } from '@core/config/site-config.service';
-import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
+import { PublicHeader } from '@shared/components/public-header/public-header';
 import { PublicProfileApiService } from '../../data-access/public-profile-api.service';
 import { PublicProfileShowcase } from '../../models/public-profile.model';
 
 @Component({
   selector: 'app-public-profile-showcase',
-  imports: [BrandLogo, MatButtonModule, MatIconModule, RouterLink],
+  imports: [PublicHeader, MatButtonModule, MatIconModule, RouterLink],
   templateUrl: './public-profile-showcase.html',
   styleUrls: [
     '../public-profile-detail/public-profile-detail.css',

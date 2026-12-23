@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures/test';
-import { json, mockApiFallback } from './fixtures/api';
+import { json, mockApiFallback, publicProfilePage } from './fixtures/api';
 
 const API = 'http://localhost:8080/api';
 
@@ -175,6 +175,46 @@ test.describe('Ficha pública del perfil separada del anuncio', () => {
       'src',
       /\/uploads\/photo1\.png$/,
     );
+  });
+
+  test('mantiene el logo en la misma posición y cerca del borde izquierdo en catálogo, anuncio y perfil', async ({
+    page,
+  }) => {
+    await mockApiFallback(page);
+    await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
+    await page.route(`${API}/public/listings/by-profile/99999`, (route) =>
+      json(route, adDetail),
+    );
+    await page.route(`${API}/public/listings/slug/aviso-publico`, (route) =>
+      json(route, adDetail),
+    );
+    await page.route(`${API}/public/listings/55/view`, (route) => json(route, {}));
+    await page.route(`${API}/public/profiles/99999/showcase`, (route) =>
+      json(route, showcase),
+    );
+
+    const brandBox = async () => {
+      const box = await page.locator('app-public-header .public-brand').boundingBox();
+      expect(box).not.toBeNull();
+      return box!;
+    };
+
+    await page.goto('/profiles');
+    await expect(page.getByRole('heading', { name: 'Discover profiles' })).toBeVisible();
+    const catalogBox = await brandBox();
+    expect(catalogBox.x).toBeLessThanOrEqual(24);
+
+    await page.goto('/profiles/99999');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const detailBox = await brandBox();
+    expect(Math.abs(detailBox.x - catalogBox.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(detailBox.y - catalogBox.y)).toBeLessThanOrEqual(1);
+
+    await page.goto('/perfil/99999');
+    await expect(page.getByRole('heading', { name: 'Sofia' })).toBeVisible();
+    const profileBox = await brandBox();
+    expect(Math.abs(profileBox.x - catalogBox.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(profileBox.y - catalogBox.y)).toBeLessThanOrEqual(1);
   });
 
   test('la ficha del perfil es responsive en móvil', async ({ page }) => {

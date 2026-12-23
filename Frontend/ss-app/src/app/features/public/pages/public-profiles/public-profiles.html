@@ -1,28 +1,9 @@
 <div class="discover-page">
-  <header class="discover-header">
-    <a class="brand" routerLink="/" [attr.aria-label]="siteConfig.value('brand_name') + ' inicio'">
-      <app-brand-logo />
-    </a>
-
-    <mat-form-field appearance="outline" class="header-search">
-      <mat-label>Buscar perfiles</mat-label>
-      <input
-        matInput
-        type="search"
-        aria-label="Buscar perfiles"
-        placeholder="Alias, título o ciudad"
-        [value]="search()"
-        (input)="updateSearch($event)"
-      />
-      <mat-icon matPrefix>search</mat-icon>
-    </mat-form-field>
-
-    <div class="header-actions">
-      <a mat-stroked-button class="text-button" routerLink="/precios">Planes</a>
-      <a mat-stroked-button class="text-button" routerLink="/signup">Publicar perfil</a>
-      <a mat-flat-button class="primary-button" routerLink="/login">Iniciar sesión</a>
-    </div>
-  </header>
+  <app-public-header>
+    <a mat-stroked-button class="text-button" routerLink="/precios">Planes</a>
+    <a mat-stroked-button class="text-button" routerLink="/signup">Publicar perfil</a>
+    <a mat-flat-button class="primary-button" routerLink="/login">Iniciar sesión</a>
+  </app-public-header>
 
   <main class="discover-content">
     <nav class="zone-switcher" aria-label="Zonas">
@@ -74,16 +55,18 @@
     }
 
     <section class="filter-bar" aria-label="Filtros de perfiles">
-      <mat-form-field appearance="outline" class="filter-field">
-        <mat-label>Ciudad</mat-label>
+      <!-- Ciudad queda oculta temporalmente (lanzamiento en Medellín); el estado y la API la conservan para reactivarla. -->
+      <mat-form-field appearance="outline" class="filter-field filter-search">
+        <mat-label>Buscar perfiles</mat-label>
         <input
           matInput
-          aria-label="Filtrar por ciudad"
-          [placeholder]="siteConfig.value('default_city_hint')"
-          [value]="city()"
-          (input)="updateCity($event)"
+          type="search"
+          aria-label="Buscar perfiles"
+          placeholder="Alias, título o ciudad"
+          [value]="search()"
+          (input)="updateSearch($event)"
         />
-        <mat-icon matPrefix>location_on</mat-icon>
+        <mat-icon matPrefix>search</mat-icon>
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="filter-field">
@@ -127,21 +110,23 @@
         </mat-select>
       </mat-form-field>
 
-      <button
-        mat-stroked-button
-        class="clear-button available-filter"
-        [class.active]="availableNow()"
-        type="button"
-        (click)="toggleAvailableNow()"
-      >
-        <span class="available-dot"></span>
-        Disponibles ahora
-      </button>
+      <div class="filter-actions">
+        <button
+          mat-stroked-button
+          class="clear-button available-filter"
+          [class.active]="availableNow()"
+          type="button"
+          (click)="toggleAvailableNow()"
+        >
+          <span class="available-dot"></span>
+          Disponibles ahora
+        </button>
 
-      <button mat-stroked-button class="clear-button" type="button" (click)="clearFilters()">
-        <mat-icon>filter_alt_off</mat-icon>
-        Limpiar
-      </button>
+        <button mat-stroked-button class="clear-button" type="button" (click)="clearFilters()">
+          <mat-icon>filter_alt_off</mat-icon>
+          Limpiar
+        </button>
+      </div>
     </section>
 
     @if (loading()) {
@@ -219,19 +204,18 @@
                     <mat-icon>verified</mat-icon>
                   </span>
                 }
+              </div>
 
-                <div class="card-overlay">
+              <div class="card-body">
+                <div class="card-head">
                   @if (profile.availableNow) {
                     <span class="card-state">
                       <span class="available-dot"></span>
                       Disponible ahora
                     </span>
                   }
-                  <h2>{{ profile.profileName }}</h2>
+                  <h2 class="card-title">{{ profile.profileName }}</h2>
                 </div>
-              </div>
-
-              <div class="card-body">
                 <p class="card-meta-line">
                   {{ zoneLabel(profile.zoneSlug || profile.city) }}
                   @if (profile.age) {
@@ -300,7 +284,7 @@
       <section class="discover-empty">
         <mat-icon>search_off</mat-icon>
         <h2>No hay perfiles que coincidan con tus filtros</h2>
-        <p>Prueba con otra ciudad, servicio o modalidad.</p>
+        <p>Prueba con otro término de búsqueda, servicio o modalidad.</p>
         <button mat-stroked-button class="text-button" type="button" (click)="clearFilters()">
           Limpiar filtros
         </button>

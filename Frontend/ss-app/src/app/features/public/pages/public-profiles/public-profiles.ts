@@ -19,7 +19,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
+import { PublicHeader } from '@shared/components/public-header/public-header';
 import { SiteConfigService } from '@core/config/site-config.service';
 import { AppOptionsService } from '@core/config/app-options.service';
 import { CatalogType } from '@shared/models/catalog.model';
@@ -38,13 +38,13 @@ import {
 @Component({
   selector: 'app-public-profiles',
   imports: [
-    BrandLogo,
     CurrencyPipe,
     MatButtonModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    PublicHeader,
     RouterLink,
   ],
   templateUrl: './public-profiles.html',
@@ -80,6 +80,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
 
   readonly pageSize = 12;
   readonly search = signal('');
+  // Ciudad oculta temporalmente en la UI (lanzamiento en Medellín); se conserva para reactivarla.
   readonly city = signal('');
   readonly zone = signal('');
   readonly zones = signal<Zone[]>([]);

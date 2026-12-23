@@ -1,13 +1,10 @@
 <div class="public-page">
-  <header class="public-header">
-    <app-brand-logo />
-    <div class="header-actions">
-      <button mat-stroked-button class="text-button lang-toggle" type="button" (click)="toggleLanguage()">
-        {{ language() === 'es' ? 'EN' : 'ES' }}
-      </button>
-      <a mat-stroked-button class="text-button" routerLink="/profiles">{{ tr('Volver a perfiles', 'Back to profiles') }}</a>
-    </div>
-  </header>
+  <app-public-header>
+    <button mat-stroked-button class="text-button lang-toggle" type="button" (click)="toggleLanguage()">
+      {{ language() === 'es' ? 'EN' : 'ES' }}
+    </button>
+    <a mat-stroked-button class="text-button" routerLink="/profiles">{{ tr('Volver a perfiles', 'Back to profiles') }}</a>
+  </app-public-header>
 
   <main class="public-content">
     @if (loading()) {
