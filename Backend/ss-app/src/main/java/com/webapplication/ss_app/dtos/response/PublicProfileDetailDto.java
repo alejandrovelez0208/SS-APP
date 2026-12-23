@@ -41,6 +41,7 @@ public class PublicProfileDetailDto implements Serializable {
 	private String phoneCountryCode;
 	private String phoneNumber;
 	private String website;
+	private String contactInstructions;
 	private BigDecimal basicRate;
 	private String currency;
 	private boolean availableAllDay;

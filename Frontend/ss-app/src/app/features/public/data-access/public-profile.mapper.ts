@@ -74,6 +74,7 @@ export function toPublicProfileDetail(
     phoneCountryCode: dto.phoneCountryCode ?? '',
     phoneNumber: dto.phoneNumber ?? '',
     website: dto.website ?? '',
+    contactInstructions: dto.contactInstructions ?? '',
     basicRate: dto.basicRate,
     currency: dto.currency,
     verified: true,

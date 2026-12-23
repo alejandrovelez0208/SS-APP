@@ -55,6 +55,7 @@ export interface Profile {
   phoneCountryCode: string;
   phoneNumber: string;
   website: string;
+  contactInstructions: string;
   channelIds: number[];
 
   photos: ProfilePhoto[];

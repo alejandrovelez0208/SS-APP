@@ -249,6 +249,10 @@
   display: none;
 }
 
+.mobile-support {
+  color: var(--gold) !important;
+}
+
 @media (max-width: 1023px) {
   .panel-sidebar {
     width: 280px;

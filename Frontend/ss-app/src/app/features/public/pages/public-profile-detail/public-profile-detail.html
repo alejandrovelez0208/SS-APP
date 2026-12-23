@@ -123,7 +123,7 @@
           }
           @if (profile.video) {
             <a class="verification-badge" routerLink="/como-verificamos" fragment="identidad">
-              {{ tr('Video verificado', 'Verified video') }}
+              {{ tr('Video revisado', 'Reviewed video') }}
             </a>
           }
           @if (profile.cleanHistory) {
@@ -140,7 +140,7 @@
               controls
               playsinline
               preload="metadata"
-              [attr.aria-label]="tr('Video verificado del perfil', 'Verified profile video')"
+              [attr.aria-label]="tr('Video revisado del perfil', 'Reviewed profile video')"
             ></video>
           </section>
         }
@@ -174,6 +174,12 @@
               {{ tr('Compartir', 'Share') }}
             </button>
           </div>
+          @if (profile.contactInstructions) {
+            <div class="public-contact-instructions">
+              <strong>{{ tr('Instrucciones de contacto', 'Contact instructions') }}</strong>
+              <p>{{ profile.contactInstructions }}</p>
+            </div>
+          }
           <p class="public-contact-hint">
             {{ tr('Los clics de contacto se cuentan de forma anónima para medir el rendimiento del anuncio.', 'Contact clicks are counted anonymously to measure ad performance.') }}
           </p>

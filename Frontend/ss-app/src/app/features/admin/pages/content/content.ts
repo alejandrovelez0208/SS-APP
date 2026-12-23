@@ -54,6 +54,7 @@ const SETTING_LABELS: Record<string, string> = {
   age_gate_leave_url: 'URL de salida de la barrera de edad',
   minimum_age: 'Edad mínima',
   ad_editor_placeholder: 'Placeholder del título del anuncio',
+  ads_new_days: 'Días que dura la etiqueta "Nueva"',
   whatsapp_message_template: 'Plantilla de mensaje de WhatsApp',
   whatsapp_weekly_template: 'Plantilla semanal de WhatsApp',
 };

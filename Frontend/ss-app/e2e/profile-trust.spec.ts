@@ -28,6 +28,7 @@ const publicDetail = {
   phoneCountryCode: '+57',
   phoneNumber: '3000000000',
   website: null,
+  contactInstructions: 'Llamadas solo después de 6 p. m. No enviar SMS.',
   basicRate: 250000,
   currency: 'COP',
   availableAllDay: true,
@@ -143,8 +144,12 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
     await expect(page.getByText('Mayor de edad verificado')).toBeVisible();
     await expect(page.getByText('Identidad verificada')).toBeVisible();
     await expect(page.getByText('Fotos verificadas')).toBeVisible();
-    await expect(page.getByText('Video verificado')).toBeVisible();
+    await expect(page.getByText('Video revisado')).toBeVisible();
     await expect(page.locator('.listing-video video')).toHaveCount(1);
+    await expect(page.getByText('Instrucciones de contacto')).toBeVisible();
+    await expect(
+      page.getByText('Llamadas solo después de 6 p. m. No enviar SMS.'),
+    ).toBeVisible();
     await expect(page.getByText(/Sin reportes en los .* 12 meses/)).toBeVisible();
     await expect(page.locator('.public-contact-button.whatsapp')).toHaveAttribute(
       'href',

@@ -46,6 +46,7 @@ public class ProfileResponse implements Serializable {
 	private String phoneCountryCode;
 	private String phoneNumber;
 	private String website;
+	private String contactInstructions;
 
 	private Set<Long> channelIds;
 

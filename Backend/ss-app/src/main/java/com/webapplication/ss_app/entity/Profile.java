@@ -99,6 +99,9 @@ public class Profile {
 	@Column(length = 30)
 	private String phoneNumber;
 
+	@Column(name = "contact_instructions", length = 300)
+	private String contactInstructions;
+
 	@ManyToMany(fetch = FetchType.LAZY)
 	@JoinTable(name = "profile_channels", joinColumns = @JoinColumn(name = "profile_id"), inverseJoinColumns = @JoinColumn(name = "catalog_id"))
 	private Set<Catalog> channels = new HashSet<>();

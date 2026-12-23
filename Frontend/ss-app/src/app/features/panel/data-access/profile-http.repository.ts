@@ -70,6 +70,7 @@ export class ProfileHttpRepository extends ProfileRepository {
     if ('phoneCountryCode' in patch) payload.phoneCountryCode = patch.phoneCountryCode;
     if ('phoneNumber' in patch) payload.phoneNumber = patch.phoneNumber;
     if ('website' in patch) payload.website = patch.website;
+    if ('contactInstructions' in patch) payload.contactInstructions = patch.contactInstructions;
     if ('channelIds' in patch) payload.channelIds = patch.channelIds;
     if ('bustCm' in patch) payload.bustCm = patch.bustCm;
     if ('waistCm' in patch) payload.waistCm = patch.waistCm;

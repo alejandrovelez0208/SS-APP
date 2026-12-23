@@ -36,6 +36,12 @@
           </div>
         </div>
         }
+        @if (supportUrl(); as url) {
+        <a [href]="url" target="_blank" rel="noopener noreferrer" (click)="closeMenu(drawer)">
+          <mat-icon>support_agent</mat-icon>
+          Soporte
+        </a>
+        }
         <a routerLink="/" (click)="closeMenu(drawer)">
           <mat-icon>arrow_back</mat-icon>
           Volver a la app
@@ -60,6 +66,18 @@
       >
         <app-brand-logo variant="compact" />
       </a>
+      @if (supportUrl(); as url) {
+      <a
+        mat-icon-button
+        class="mobile-support"
+        [href]="url"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Soporte por WhatsApp"
+      >
+        <mat-icon>support_agent</mat-icon>
+      </a>
+      }
       <span class="account-badge">{{ accountTypeLabel() }}</span>
     </header>
 

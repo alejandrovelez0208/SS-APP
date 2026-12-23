@@ -123,12 +123,14 @@ class PublicAdServiceTest {
 	void publicDetailCalculatesAgeFromBirthDateAndNeverExposesBirthDate() {
 		Ad ad = activeAd();
 		ad.getProfile().setBirthDate(java.time.LocalDate.now().minusYears(27));
+		ad.getProfile().setContactInstructions("Llamadas solo después de 6 p. m.");
 		when(adRepository.findByIdWithDetails(5L)).thenReturn(Optional.of(ad));
 		when(profileRepository.findChannelsByProfileId(1L)).thenReturn(List.of());
 
 		PublicProfileDetailDto detail = service.getById(5L);
 
 		assertEquals(27, detail.getAge());
+		assertEquals("Llamadas solo después de 6 p. m.", detail.getContactInstructions());
 		assertEquals(false, java.util.Arrays.stream(PublicProfileDetailDto.class.getDeclaredFields())
 				.anyMatch(field -> field.getName().equalsIgnoreCase("birthDate")));
 	}

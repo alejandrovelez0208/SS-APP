@@ -54,6 +54,7 @@ export class AccountMapper {
       phoneCountryCode: dto.phoneCountryCode ?? '',
       phoneNumber: dto.phoneNumber ?? '',
       website: dto.website ?? '',
+      contactInstructions: dto.contactInstructions ?? '',
       channelIds: dto.channelIds ?? [],
 
       photos: (dto.photos ?? []).map((photo) => ({
