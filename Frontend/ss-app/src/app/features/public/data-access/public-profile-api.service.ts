@@ -7,12 +7,15 @@ import {
   PublicProfileDetailDto,
   PublicProfileFilters,
   PublicProfilePageDto,
+  PublicProfileShowcase,
+  PublicProfileShowcaseDto,
   PublicProfileSummary,
   ZoneDto,
 } from '../models/public-profile.model';
 import {
   toPublicProfileDetail,
   toPublicProfilePage,
+  toPublicProfileShowcase,
 } from './public-profile.mapper';
 
 export interface PublicProfilePage {
@@ -80,12 +83,33 @@ export class PublicProfileApiService {
       .pipe(map(toPublicProfileDetail));
   }
 
+  getProfileShowcase(id: string): Observable<PublicProfileShowcase> {
+    return this.http
+      .get<PublicProfileShowcaseDto>(`${environment.apiUrl}public/profiles/${id}/showcase`)
+      .pipe(map(toPublicProfileShowcase));
+  }
+
   contactUrl(id: string, channel: 'WHATSAPP' | 'TELEGRAM' = 'WHATSAPP'): string {
     return `${this.apiUrl}/${id}/contact?channel=${channel}`;
   }
 
   recordView(id: string): Observable<void> {
     return this.http.post<void>(`${this.apiUrl}/${id}/view`, {});
+  }
+
+  recordGalleryOpen(id: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/${id}/gallery-view`, {});
+  }
+
+  recordProfileGalleryOpen(id: string): Observable<void> {
+    return this.http.post<void>(
+      `${environment.apiUrl}public/profiles/${id}/showcase/gallery-view`,
+      {},
+    );
+  }
+
+  profileContactUrl(id: string, channel: 'WHATSAPP' | 'TELEGRAM' = 'WHATSAPP'): string {
+    return `${environment.apiUrl}public/profiles/${id}/showcase/contact?channel=${channel}`;
   }
 
   zones(): Observable<ZoneDto[]> {

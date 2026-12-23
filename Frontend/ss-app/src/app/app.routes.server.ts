@@ -14,6 +14,7 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'privacy', renderMode: RenderMode.Prerender },
   { path: 'como-verificamos', renderMode: RenderMode.Prerender },
   { path: 'profiles/:id', renderMode: RenderMode.Server },
+  { path: 'perfil/:id', renderMode: RenderMode.Server },
   {
     // Renderizado bajo demanda en SSR. Antes era Prerender y al arrancar
     // `ng serve`/build consultaba el backend antes de estar listo, generando

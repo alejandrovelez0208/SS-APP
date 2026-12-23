@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toPublicProfileDetail } from './public-profile.mapper';
+import { toPublicProfileDetail, toPublicProfileShowcase } from './public-profile.mapper';
 import { PublicProfileDetailDto } from '../models/public-profile.model';
 
 describe('toPublicProfileDetail', () => {
@@ -7,7 +7,9 @@ describe('toPublicProfileDetail', () => {
     const dto: PublicProfileDetailDto = {
       id: 7,
       profileName: 'Aviso publico',
+      profileAlias: 'Sofia',
       adTitle: 'Aviso publico',
+      coverUrl: '/api/images/cover.png',
       slug: 'aviso-publico',
       zoneSlug: 'el-poblado',
       verificationLevel: 'IDENTITY_VERIFIED',
@@ -51,6 +53,8 @@ describe('toPublicProfileDetail', () => {
     const detail = toPublicProfileDetail(dto);
 
     expect(detail.id).toBe('7');
+    expect(detail.profileAlias).toBe('Sofia');
+    expect(detail.coverUrl).toBe('http://localhost:8080/api/images/cover.png');
     expect(detail.adTitle).toBe('Aviso publico');
     expect(detail.availableNow).toBe(true);
     expect(detail.cleanHistory).toBe(true);
@@ -66,6 +70,46 @@ describe('toPublicProfileDetail', () => {
     });
     expect(detail.photos[0].photosVerified).toBe(true);
     expect(detail.photos[1].photosVerified).toBe(false);
+  });
+
+  it('maps showcase profile data and safe fields', () => {
+    const showcase = toPublicProfileShowcase({
+      id: 5,
+      profileAlias: 'Sofia',
+      age: 27,
+      gender: 'FEMALE',
+      hairColor: 'Brown',
+      heightCm: 170,
+      weightKg: 58,
+      orientation: 'HETEROSEXUAL',
+      bustCm: null,
+      waistCm: null,
+      hipsCm: null,
+      country: 'Colombia',
+      nationality: 'Colombiana',
+      website: null,
+      contactInstructions: 'Solo llamadas',
+      channels: ['WhatsApp'],
+      verificationLevel: 'IDENTITY_VERIFIED',
+      photosVerified: true,
+      ageVerifiedAt: null,
+      identityVerifiedAt: null,
+      photosVerifiedAt: null,
+      cleanHistory: true,
+      video: null,
+      photos: [
+        { id: 1, url: '/api/images/1.png', isCover: true, sortOrder: 0, photosVerified: true },
+      ],
+    });
+
+    expect(showcase.id).toBe('5');
+    expect(showcase.profileAlias).toBe('Sofia');
+    expect(showcase.contactInstructions).toBe('Solo llamadas');
+    expect(showcase.channels).toEqual(['WhatsApp']);
+    expect(showcase.photos).toHaveLength(1);
+    expect(showcase.photos[0].url).toBe('http://localhost:8080/api/images/1.png');
+    expect(showcase.photos[0].photosVerified).toBe(true);
+    expect(showcase.video).toBeNull();
   });
 
   it('uses safe defaults when optional fields are missing', () => {
@@ -102,6 +146,8 @@ describe('toPublicProfileDetail', () => {
     });
 
     expect(detail.availableNow).toBe(false);
+    expect(detail.profileAlias).toBe('Basico');
+    expect(detail.coverUrl).toBe('');
     expect(detail.cleanHistory).toBe(false);
     expect(detail.headlineEn).toBe('');
     expect(detail.video).toBeNull();

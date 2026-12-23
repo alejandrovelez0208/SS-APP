@@ -189,8 +189,14 @@ test.describe('Borradores locales por cuenta (HU-05)', () => {
       timeout: 15000,
     });
 
-    await page.locator('.sidebar-footer').getByRole('button', { name: 'Cerrar sesión' }).click();
-    await page.locator('.confirm-dialog .confirm-btn').click();
+    const logoutButton = page
+      .locator('.sidebar-footer')
+      .getByRole('button', { name: 'Cerrar sesión' });
+    await expect(logoutButton).toBeVisible();
+    await logoutButton.click();
+    const confirmButton = page.locator('.confirm-dialog .confirm-btn');
+    await expect(confirmButton).toBeVisible();
+    await confirmButton.click();
     await expect(page).toHaveURL(/\/login$/);
 
     const keys = await page.evaluate(() =>

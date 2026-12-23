@@ -66,7 +66,9 @@ public class SecurityConfig {
 
 	// ---- Públicos: reportes y eventos de perfiles ----
 	private static final String[] PUBLIC_PROFILE_POST_ENDPOINTS = { "/api/public/profiles/*/report",
-			"/api/public/profiles/*/view" };
+			"/api/public/profiles/*/view", "/api/public/profiles/*/showcase/gallery-view",
+			"/api/public/listings/*/view", "/api/public/listings/*/gallery-view",
+			"/api/public/ads/*/view", "/api/public/ads/*/gallery-view" };
 
 	// ---- Solo ADMIN: lecturas sensibles ----
 	private static final String[] ADMIN_READ_ENDPOINTS = { "/api/users", "/api/users/**", "/api/admin/**" };

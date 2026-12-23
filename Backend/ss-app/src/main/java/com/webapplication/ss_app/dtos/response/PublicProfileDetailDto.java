@@ -47,6 +47,9 @@ public class PublicProfileDetailDto implements Serializable {
 	private boolean availableAllDay;
 	private boolean availableNow;
 	private boolean cleanHistory;
+	private String profileAlias;
+	private String coverUrl;
+	private Long coverPhotoId;
 	private String headlineEn;
 	private String aboutShortEn;
 	private PublicVideoDto video;

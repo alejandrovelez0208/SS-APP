@@ -127,6 +127,7 @@ public class AdService {
 	public AdResponseDto createDraft(String email, Long profileId, AdRequest request) {
 		User user = findUser(email);
 		Profile profile = findOwnedProfile(user, profileId);
+		requirePublicAlias(profile);
 		ensureDraftLimit(user.getAccount().getIdAccount());
 
 		String title = validateTitle(request.getTitle());
@@ -281,6 +282,7 @@ public class AdService {
 	public AdResponseDto duplicate(String email, Long adId) {
 		User user = findUser(email);
 		OwnedAd owned = findOwnedAd(user, adId);
+		requirePublicAlias(owned.profile());
 		ensureDraftLimit(user.getAccount().getIdAccount());
 		Ad original = owned.ad();
 
@@ -402,6 +404,12 @@ public class AdService {
 		adRepository.flush();
 		active.stream().map(Ad::getProfile).distinct().forEach(this::syncProfileStatus);
 		return active.size();
+	}
+
+	private void requirePublicAlias(Profile profile) {
+		if (profile == null || profile.getProfileName() == null || profile.getProfileName().isBlank()) {
+			throw new BusinessRuleException("El perfil necesita un alias público antes de crear un anuncio");
+		}
 	}
 
 	private void syncProfileStatus(Profile profile) {

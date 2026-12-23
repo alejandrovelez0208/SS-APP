@@ -1,0 +1,101 @@
+.showcase-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  border-color: rgba(224, 194, 127, 0.18);
+  background: linear-gradient(145deg, rgba(24, 18, 20, 0.98), rgba(16, 13, 15, 0.98));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+.showcase-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  width: 104px;
+  height: 104px;
+  place-items: center;
+  border: 3px solid rgba(224, 194, 127, 0.65);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #e0c27f, #9d6b3f);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+  color: #1a1210;
+  font: 700 44px 'Cormorant Garamond', serif;
+  line-height: 1;
+}
+
+.showcase-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+}
+
+.showcase-copy h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 46px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.showcase-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.showcase-gallery-grid {
+  margin-top: 2px;
+}
+
+.showcase-fields {
+  margin-top: 2px;
+}
+
+.field-label {
+  margin: 0 0 8px;
+  color: var(--gray);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.showcase-contact .public-tags {
+  margin-bottom: 14px;
+}
+
+.showcase-website {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.showcase-website mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  color: var(--gold);
+}
+
+.showcase-website a {
+  color: var(--gold);
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .showcase-hero {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .showcase-avatar {
+    width: 78px;
+    height: 78px;
+    font-size: 32px;
+  }
+
+  .showcase-copy h1 {
+    font-size: 27px;
+  }
+}

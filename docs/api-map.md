@@ -286,3 +286,19 @@ g serve/build ya no consultan el backend al iniciar; se renderizan bajo demanda 
 - Catalogo publico: la etiqueta "Nueva" usa `ads_new_days` en `app_setting` (V44, default 7, editable desde Admin > Sitio y contenido) con fallback a `ADS_NEW_DAYS`; se aplica solo a anuncios ACTIVE segun `publishedAt`.
 - Panel: boton "Soporte" en el layout del panel para cuentas independientes y agencia, usando `support_whatsapp` de la configuracion del sitio con mensaje generico precargado; se oculta si no hay numero configurado.
 - Video de perfil: el sello publico se muestra como "Video revisado" para no confundirlo con identidad verificada; subida multipart por defecto ampliada a 15MB para coincidir con `VIDEO_MAX_BYTES` (10s).
+
+## Separacion anuncio vs perfil publico (2026-12-23)
+
+- `PublicProfileDetailDto` (detalle del anuncio) expone `profileAlias` (alias publico `profile.profileName`) separado de `adTitle`/`profileName`, `coverUrl`/`coverPhotoId` y solo las fotos seleccionadas del anuncio (`ad.photos`, aprobadas por la seleccion del anuncio). El enlace al perfil usa `profileId` implicito en `id` (`/perfil/:id`).
+- El detalle publico rediseñado conserva el anuncio como protagonista: portada como hero, avatar circular con inicial del alias enlazado al perfil, sellos, galeria del anuncio (portada fuera de grilla, resto en grilla 3/2 + lightbox accesible) y ficha del anuncio (descripcion, datos fisicos, servicios/modalidades, zona/tarifa, disponibilidad, contacto); mantiene selector ES/EN y CTA movil. Incluye enlace "Ver perfil de <alias>" y `volver` al anuncio desde el perfil.
+- Nueva ficha publica del perfil: `GET /api/public/profiles/{profileId}/showcase` devuelve `PublicProfileShowcaseDto` con alias, edad, genero, pais/nacionalidad, datos fisicos/medidas, canales, web, instrucciones de contacto, sellos/fechas, video aprobado y **todas las fotos del perfil con moderacion APPROVED y visibilidad PUBLIC** (hasta el limite vigente de 10 por perfil); solo responde si el perfil tiene al menos un anuncio ACTIVE publico. No expone email, usuario de cuenta, fecha de nacimiento ni telefono crudo.
+- Frontend: nueva ruta `/perfil/:id` (`PublicProfileShowcasePage`) con hero de alias/avatar, galeria completa, lightbox accesible y datos personales/contacto; se llega desde el alias o "Ver perfil" del anuncio.
+- Evento anonimo `GALLERY_OPEN`: `POST /api/public/listings/{id}/gallery-view` (alias `/api/public/ads/{id}/gallery-view`) y `POST /api/public/profiles/{id}/showcase/gallery-view`, registrado una vez por sesion al abrir el lightbox; no altera vistas ni clics. Se habilitaron en SecurityConfig los POST publicos de `view` y `gallery-view`.
+
+## Ajustes UX de la vitrina publica (2026-12-23)
+
+- La ficha publica del perfil titula la galeria "Fotos del perfil" (sin "aprobadas") y muestra todas las fotos aprobadas/publicas (si solo hay una, se ve en la grilla).
+- El pais se oculta en la UI cuando coincide con `default_country` configurado; se conserva la ciudad/zona. Los sellos de verificacion no duplican edad cuando el perfil es `IDENTITY_VERIFIED` (solo se muestra "Mayor de edad verificado" si el nivel es `AGE_VERIFIED`).
+- Los botones outlined/text del sitio publico usan la paleta dorada/oscura (sin azul por defecto de Material).
+- En la ficha del perfil, los canales WhatsApp/Telegram son botones que redirigen via `GET /api/public/profiles/{profileId}/showcase/contact?channel=WHATSAPP|TELEGRAM` (registra el clic anonimo y redirige al numero usando un anuncio activo publico del perfil).
+- En el detalle del anuncio, si solo hay una foto seleccionada y es la portada, tambien se muestra como tile en la tarjeta Galeria ademas del hero.
