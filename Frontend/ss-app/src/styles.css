@@ -160,12 +160,18 @@ body::after {
   border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
   padding: 6px !important;
+  font-family: 'Inter', sans-serif !important;
 }
 
 .cdk-overlay-pane .mat-mdc-option {
   color: rgba(255, 255, 255, 0.85) !important;
   border-radius: 6px;
   margin: 2px 0;
+  font-family: 'Inter', sans-serif !important;
+}
+
+.cdk-overlay-pane .mat-mdc-option .mdc-list-item__primary-text {
+  font-family: 'Inter', sans-serif !important;
 }
 
 .cdk-overlay-pane .mat-mdc-option:hover:not(.mdc-list-item--disabled) {

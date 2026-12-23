@@ -17,13 +17,13 @@ import { Meta, Title } from '@angular/platform-browser';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { SiteConfigService } from '@core/config/site-config.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
-import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
+import { PublicHeader } from '@shared/components/public-header/public-header';
 import { PublicProfileApiService } from '../../data-access/public-profile-api.service';
 import { PublicProfileDetail } from '../../models/public-profile.model';
 
 @Component({
   selector: 'app-public-profile-detail',
-  imports: [BrandLogo, CurrencyPipe, MatButtonModule, MatIconModule, RouterLink],
+  imports: [PublicHeader, CurrencyPipe, MatButtonModule, MatIconModule, RouterLink],
   templateUrl: './public-profile-detail.html',
   styleUrls: ['./public-profile-detail.css'],
 })

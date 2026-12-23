@@ -51,6 +51,37 @@ test.describe('CatÃ¡logo pÃºblico', () => {
     await expect(page.getByText('Long bio for E2E.')).toBeVisible();
   });
 
+  test('ubica el buscador en la barra de filtros, oculta Ciudad y usa Inter', async ({ page }) => {
+    await mockApiFallback(page);
+    await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
+
+    await page.goto('/profiles');
+
+    const filterBar = page.locator('.filter-bar');
+    await expect(filterBar.getByLabel('Buscar perfiles')).toBeVisible();
+    await expect(filterBar.locator('mat-form-field')).toHaveCount(4);
+    await expect(page.getByLabel('Filtrar por ciudad')).toHaveCount(0);
+    await expect(page.locator('.discover-header mat-form-field')).toHaveCount(0);
+    const barColumns = await filterBar.evaluate(
+      (element) => getComputedStyle(element).gridTemplateColumns.split(' ').length,
+    );
+    expect(barColumns).toBe(5);
+
+    const fontFamilies = await filterBar.locator('.filter-field').evaluateAll((fields) =>
+      fields.flatMap((field) =>
+        Array.from(
+          field.querySelectorAll(
+            'label, .mdc-floating-label, .mat-mdc-form-field-label, input, .mat-mdc-select-value-text',
+          ),
+        ).map((element) => getComputedStyle(element).fontFamily),
+      ),
+    );
+    expect(fontFamilies.length).toBeGreaterThan(0);
+    for (const family of fontFamilies) {
+      expect(family).toContain('Inter');
+    }
+  });
+
   test('una sesión vencida no bloquea el catálogo público', async ({ page }) => {
     await mockApiFallback(page);
     await page.route('**/api/auth/current-user', (route) =>

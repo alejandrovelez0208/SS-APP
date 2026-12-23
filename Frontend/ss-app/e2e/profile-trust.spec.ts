@@ -209,12 +209,15 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
 
   test('el listado filtra por Disponibles ahora sin alterar el orden', async ({ page }) => {
     await mockApiFallback(page);
+    const longTitle = 'Aviso público con un título largo que debe bajar completo sin recortarse';
+    const longSummary =
+      'Descripción extensa que debe mostrarse completa en varias líneas sin usar puntos suspensivos ni recortar ninguna parte del texto del perfil.';
     const pageDto = {
       content: [
         {
           id: 1,
-          profileName: 'Aviso publico',
-          headline: 'Headline',
+          profileName: longTitle,
+          headline: longSummary,
           age: 27,
           city: 'MedellÃ­n',
           country: 'Colombia',
@@ -239,6 +242,13 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
     };
     await page.route('**/api/public/listings?**', (route) => json(route, pageDto));
     await page.route(`${API}/public/zones`, (route) => json(route, []));
+    await page.route('**/uploads/photo1.png', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>',
+      }),
+    );
 
     await page.goto('/profiles');
 
@@ -249,15 +259,79 @@ test.describe('Detalle publico y confianza (RF-01..RF-08)', () => {
     await expect(page.locator('.card-price').first()).toBeVisible();
     await expect(page.locator('.profile-card a[href*="wa.me"]')).toHaveCount(0);
     await expect(page.locator('.profile-card a[href^="tel:"]')).toHaveCount(0);
+    await expect(page.locator('.card-overlay')).toHaveCount(0);
+    await expect(page.locator('.card-body .card-title')).toHaveText(longTitle);
+    await expect(page.locator('.card-summary')).toHaveText(longSummary);
     const columns = await page.locator('.profile-grid').evaluate((el) =>
       getComputedStyle(el).gridTemplateColumns.split(' ').length,
     );
-    expect(columns).toBe(3);
+    expect(columns).toBe(4);
+    const cardMetrics = await page.locator('.profile-card').first().evaluate((card) => {
+      const cardRect = card.getBoundingClientRect();
+      const media = card.querySelector<HTMLElement>('.card-media');
+      const mediaRect = media?.getBoundingClientRect();
+      const body = card.querySelector<HTMLElement>('.card-body');
+      const img = card.querySelector<HTMLElement>('.card-media img');
+      const title = card.querySelector<HTMLElement>('.card-body .card-title');
+      const summary = card.querySelector<HTMLElement>('.card-summary');
+      const titleStyle = title ? getComputedStyle(title) : null;
+      const summaryStyle = summary ? getComputedStyle(summary) : null;
+      return {
+        cardWidth: cardRect.width,
+        cardHeight: cardRect.height,
+        mediaHeight: mediaRect?.height ?? 0,
+        mediaRatio: mediaRect ? mediaRect.width / mediaRect.height : 0,
+        bodyScrollHeight: body?.scrollHeight ?? 0,
+        bodyClientHeight: body?.clientHeight ?? 0,
+        tagsInBody: !!body?.querySelector('.card-tags'),
+        objectPosition: img ? getComputedStyle(img).objectPosition : '',
+        titleText: title?.textContent?.trim() ?? '',
+        titleHeight: title?.getBoundingClientRect().height ?? 0,
+        titleFontSize: titleStyle ? Number.parseFloat(titleStyle.fontSize) : 0,
+        titleWrap: titleStyle?.whiteSpace ?? '',
+        titleOverflow: titleStyle?.overflow ?? '',
+        titleTextOverflow: titleStyle?.textOverflow ?? '',
+        titleClamp: titleStyle?.webkitLineClamp ?? '',
+        summaryText: summary?.textContent?.trim() ?? '',
+        summaryHeight: summary?.getBoundingClientRect().height ?? 0,
+        summaryLineHeight: summaryStyle ? Number.parseFloat(summaryStyle.lineHeight) : 0,
+        summaryClamp: summaryStyle?.webkitLineClamp ?? '',
+        summaryOverflow: summaryStyle?.overflow ?? '',
+      };
+    });
+    expect(cardMetrics.cardWidth).toBeGreaterThan(280);
+    expect(cardMetrics.mediaRatio).toBeGreaterThan(0.7);
+    expect(cardMetrics.mediaRatio).toBeLessThan(0.8);
+    expect(cardMetrics.cardHeight).toBeGreaterThan(cardMetrics.mediaHeight + 10);
+    expect(cardMetrics.tagsInBody).toBe(true);
+    expect(cardMetrics.bodyScrollHeight).toBeLessThanOrEqual(cardMetrics.bodyClientHeight + 1);
+    expect(cardMetrics.objectPosition).toBe('50% 0%');
+    expect(cardMetrics.titleText).toBe(longTitle);
+    expect(cardMetrics.titleWrap).toBe('normal');
+    expect(cardMetrics.titleOverflow).toBe('visible');
+    expect(cardMetrics.titleTextOverflow).toBe('clip');
+    expect(cardMetrics.titleClamp).toBe('none');
+    expect(cardMetrics.titleHeight).toBeGreaterThan(cardMetrics.titleFontSize * 1.4);
+    expect(cardMetrics.summaryText).toBe(longSummary);
+    expect(cardMetrics.summaryClamp).toBe('none');
+    expect(cardMetrics.summaryOverflow).toBe('visible');
+    expect(cardMetrics.summaryHeight).toBeGreaterThan(cardMetrics.summaryLineHeight * 2);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const wideCardWidth = await page
+      .locator('.profile-card')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().width);
+    expect(wideCardWidth).toBeGreaterThan(320);
+    await page.setViewportSize({ width: 900, height: 800 });
+    const tabletColumns = await page.locator('.profile-grid').evaluate((el) =>
+      getComputedStyle(el).gridTemplateColumns.split(' ').length,
+    );
+    expect(tabletColumns).toBe(2);
     await page.setViewportSize({ width: 500, height: 800 });
     const mobileColumns = await page.locator('.profile-grid').evaluate((el) =>
       getComputedStyle(el).gridTemplateColumns.split(' ').length,
     );
-    expect(mobileColumns).toBe(2);
+    expect(mobileColumns).toBe(1);
     await page.setViewportSize({ width: 1280, height: 800 });
     const requestPromise = page.waitForRequest((request) =>
       request.url().includes('availableNow=true'),
