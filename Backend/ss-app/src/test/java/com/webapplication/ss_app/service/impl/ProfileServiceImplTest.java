@@ -112,6 +112,7 @@ class ProfileServiceImplTest {
 		request.setOrientation(Orientation.HETEROSEXUAL);
 		request.setBustCm(90);
 		request.setNationality("  Argentina  ");
+		request.setContactInstructions("  Llamadas solo después de 6 p. m.  ");
 
 		when(profileRepository.save(profile)).thenReturn(profile);
 
@@ -122,6 +123,7 @@ class ProfileServiceImplTest {
 		assertEquals(170, response.getHeightCm());
 		assertEquals(90, response.getBustCm());
 		assertEquals("Argentina", response.getNationality());
+		assertEquals("Llamadas solo después de 6 p. m.", response.getContactInstructions());
 		assertEquals("Colombia", response.getCountry());
 	}
 

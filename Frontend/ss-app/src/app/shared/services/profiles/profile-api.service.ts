@@ -29,6 +29,7 @@ export interface ProfileApiResponse {
   phoneCountryCode: string | null;
   phoneNumber: string | null;
   website: string | null;
+  contactInstructions?: string | null;
   channelIds: number[];
   status: string;
   verificationStatus: string;
@@ -70,6 +71,7 @@ export interface ProfileUpdatePayload {
   phoneCountryCode?: string;
   phoneNumber?: string;
   website?: string;
+  contactInstructions?: string;
   channelIds?: number[];
   bustCm?: number | null;
   waistCm?: number | null;

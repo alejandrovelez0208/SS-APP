@@ -336,6 +336,10 @@ public class ProfileServiceImpl implements ProfileService {
 		if (request.getWebsite() != null) {
 			profile.setWebsite(request.getWebsite());
 		}
+		if (request.getContactInstructions() != null) {
+			String instructions = request.getContactInstructions().trim();
+			profile.setContactInstructions(instructions.isEmpty() ? null : instructions);
+		}
 		if (request.getBustCm() != null) {
 			profile.setBustCm(request.getBustCm());
 		}
@@ -439,6 +443,7 @@ public class ProfileServiceImpl implements ProfileService {
 				.phoneCountryCode(profile.getPhoneCountryCode())
 				.phoneNumber(profile.getPhoneNumber())
 				.website(profile.getWebsite())
+				.contactInstructions(profile.getContactInstructions())
 				.channelIds(idsOf(profile.getChannels()))
 				.status(profile.getStatus())
 				.verificationStatus(profile.getVerificationStatus())

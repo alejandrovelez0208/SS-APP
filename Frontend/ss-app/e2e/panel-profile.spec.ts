@@ -268,10 +268,15 @@ test.describe('Panel - Mi perfil', () => {
 
     await page.getByLabel('Nacionalidad').click();
     await page.getByRole('option', { name: 'Argentina', exact: true }).click();
+    await page.getByRole('tab', { name: 'Contacto' }).click();
+    await page
+      .getByLabel('Instrucciones de contacto (opcional)')
+      .fill('Llamadas solo después de 6 p. m.');
     await page.getByRole('button', { name: /Guardar cambios/ }).click();
 
     await expect.poll(() => savedBody?.nationality).toBe('Argentina');
     expect(savedBody?.country).toBe('Colombia');
     expect(savedBody?.phoneNumber).toBe('3001234567');
+    expect(savedBody?.contactInstructions).toBe('Llamadas solo después de 6 p. m.');
   });
 });

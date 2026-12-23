@@ -33,6 +33,10 @@ public class ProfileUpdateRequest implements Serializable {
 	private String phoneCountryCode;
 	private String phoneNumber;
 	private String website;
+
+	@jakarta.validation.constraints.Size(max = 300, message = "Contact instructions must be at most 300 characters")
+	private String contactInstructions;
+
 	private Set<Long> channelIds;
 
 	@Min(value = 20, message = "Bust must be at least 20 cm")

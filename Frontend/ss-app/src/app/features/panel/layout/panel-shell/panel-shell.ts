@@ -11,6 +11,7 @@ import { NotificationService } from '@shared/services/notification/notification.
 import { BrandLogo } from '@shared/components/brand-logo/brand-logo';
 import { AuthSessionService } from '@core/auth/auth-session.service';
 import { AuthApiService } from '@core/auth/auth-api.service';
+import { SiteConfigService } from '@core/config/site-config.service';
 import { navFor } from '../../constants/panel-nav.config';
 import { ProfileStateService } from '../../data-access/profile-state.service';
 import { AccountType } from '../../models/profile.model';
@@ -35,6 +36,7 @@ export class PanelShell implements OnInit {
   private readonly authApi = inject(AuthApiService);
   private readonly dialogService = inject(DialogService);
   private readonly notification = inject(NotificationService);
+  private readonly siteConfig = inject(SiteConfigService);
   private readonly breakpointObserver = inject(BreakpointObserver);
 
   readonly account = this.state.account;
@@ -65,6 +67,16 @@ export class PanelShell implements OnInit {
       default:
         return 'Cuenta';
     }
+  });
+
+  readonly supportUrl = computed(() => {
+    const digits = this.siteConfig.value('support_whatsapp').replace(/\D/g, '');
+    if (!digits) {
+      return '';
+    }
+    const brand = this.siteConfig.value('brand_name', 'SweetScort');
+    const text = encodeURIComponent(`Hola, necesito ayuda con mi cuenta en ${brand}.`);
+    return `https://wa.me/${digits}?text=${text}`;
   });
 
   readonly isMobile = toSignal(

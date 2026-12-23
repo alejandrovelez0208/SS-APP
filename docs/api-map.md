@@ -279,3 +279,10 @@ g serve/build ya no consultan el backend al iniciar; se renderizan bajo demanda 
 - HU-06: al alcanzar el limite de anuncios activos, editor y Mis anuncios muestran CTA "Mejorar plan" hacia `/precios?audience=INDEPENDENT|AGENCY`; `/precios` resalta el plan recomendado de la audiencia.
 - HU-07: textos visibles de sitio publico, age gate, autenticacion y panel en espanol (manteniendo el selector ES/EN del perfil); lista blanca `spanish-copy.spec.ts` evita regresiones de cadenas inglesas conocidas.
 - HU-08: CI ejecuta tambien en push a `master` y `DEV` manteniendo Node 22 y Angular 21.2.18.
+
+## Ajustes de perfil y panel publicados (2026-12-23)
+
+- Perfil: nuevo campo opcional `profile.contactInstructions` (VARCHAR 300, V43), editable en Mi perfil > Contacto y expuesto en `ProfileResponse` y `PublicProfileDetailDto`; se muestra en el detalle publico como instrucciones de contacto.
+- Catalogo publico: la etiqueta "Nueva" usa `ads_new_days` en `app_setting` (V44, default 7, editable desde Admin > Sitio y contenido) con fallback a `ADS_NEW_DAYS`; se aplica solo a anuncios ACTIVE segun `publishedAt`.
+- Panel: boton "Soporte" en el layout del panel para cuentas independientes y agencia, usando `support_whatsapp` de la configuracion del sitio con mensaje generico precargado; se oculta si no hay numero configurado.
+- Video de perfil: el sello publico se muestra como "Video revisado" para no confundirlo con identidad verificada; subida multipart por defecto ampliada a 15MB para coincidir con `VIDEO_MAX_BYTES` (10s).

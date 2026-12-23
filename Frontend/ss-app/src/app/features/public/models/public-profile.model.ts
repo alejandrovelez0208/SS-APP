@@ -58,6 +58,7 @@ export interface PublicProfileDetailDto {
   phoneCountryCode: string | null;
   phoneNumber: string | null;
   website: string | null;
+  contactInstructions?: string | null;
   basicRate: number | null;
   currency: string;
   availableAllDay: boolean;
@@ -129,6 +130,7 @@ export interface PublicProfileDetail extends Omit<PublicProfileSummary, 'coverUr
   phoneCountryCode: string;
   phoneNumber: string;
   website: string;
+  contactInstructions: string;
   basicRate: number | null;
   currency: string;
   availableAllDay: boolean;

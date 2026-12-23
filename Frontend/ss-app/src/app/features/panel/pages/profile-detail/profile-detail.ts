@@ -175,6 +175,10 @@ export class ProfileDetail {
     }),
     phoneNumber: new FormControl('', { nonNullable: true }),
     website: new FormControl('', { nonNullable: true }),
+    contactInstructions: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(300)],
+    }),
   });
 
   private lastBuiltId: string | null = null;
@@ -544,6 +548,7 @@ export class ProfileDetail {
         phoneCountryCode: this.defaultPhoneCode() || value.phoneCountryCode,
         phoneNumber: value.phoneNumber.replace(/\D/g, '').slice(0, 10),
         website: value.website,
+        contactInstructions: value.contactInstructions.trim(),
         channelIds: profile.channelIds,
       });
 
@@ -643,7 +648,7 @@ export class ProfileDetail {
       error: (error: unknown) => {
         input.value = '';
         this.notification.error(
-          this.resolveSaveError(error, 'No se pudo subir el video (MP4, máximo 10 segundos).'),
+          this.resolveSaveError(error, 'No se pudo subir el video (MP4, máximo 10 segundos y 15 MB).'),
         );
       },
     });
@@ -701,6 +706,7 @@ export class ProfileDetail {
       phoneCountryCode: this.defaultPhoneCode() || profile.phoneCountryCode?.trim() || '',
       phoneNumber: (profile.phoneNumber ?? '').replace(/\D/g, '').slice(0, 10),
       website: profile.website,
+      contactInstructions: profile.contactInstructions ?? '',
     });
   }
 

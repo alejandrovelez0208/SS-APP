@@ -99,8 +99,9 @@ public class PublicAdService {
 			List<Ad> ads = adRepository.findByIdsWithProfile(ids);
 			Map<Long, Ad> adsById = ads.stream()
 					.collect(Collectors.toMap(Ad::getId, Function.identity(), (a, b) -> a));
+			long effectiveNewAdDays = effectiveNewAdDays();
 			content = ids.stream().map(adsById::get).filter(Objects::nonNull).filter(this::isPublic)
-					.map(this::toSummary).toList();
+					.map(ad -> toSummary(ad, effectiveNewAdDays)).toList();
 		}
 		return new PublicProfilePageDto(content, idsPage.getTotalElements(), idsPage.getTotalPages(), safePage,
 				safeSize);
@@ -274,6 +275,7 @@ public class PublicAdService {
 				.phoneCountryCode(profile.getPhoneCountryCode())
 				.phoneNumber(profile.getPhoneNumber())
 				.website(profile.getWebsite())
+				.contactInstructions(profile.getContactInstructions())
 				.basicRate(ad.getPriceFrom())
 				.currency(ad.getCurrency())
 				.availableAllDay(ad.isAvailableAllDay())
@@ -290,12 +292,20 @@ public class PublicAdService {
 				.build();
 	}
 
-	private PublicProfileSummaryDto toSummary(Ad ad) {
+	private long effectiveNewAdDays() {
+		long configured = siteConfigService.longValue("ads_new_days", newAdDays);
+		if (configured < 1) {
+			return newAdDays;
+		}
+		return Math.min(configured, 365);
+	}
+
+	private PublicProfileSummaryDto toSummary(Ad ad, long effectiveNewAdDays) {
 		Profile profile = ad.getProfile();
 		AdPhoto cover = ad.getPhotos() == null ? null : ad.getPhotos().stream().findFirst().orElse(null);
 		Instant now = Instant.now();
 		boolean newAd = ad.getPublishedAt() != null
-				&& ad.getPublishedAt().isAfter(now.minus(newAdDays, ChronoUnit.DAYS));
+				&& ad.getPublishedAt().isAfter(now.minus(effectiveNewAdDays, ChronoUnit.DAYS));
 		com.webapplication.ss_app.entity.ProfilePhoto coverPhoto = ad.getCoverPhoto() != null
 				? ad.getCoverPhoto()
 				: (cover == null ? null : cover.getPhoto());

@@ -93,3 +93,10 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - CTA de limite: editor y Mis anuncios enlazan a `/precios?audience=...` con la audiencia del plan; `Pricing` abre la pestana solicitada y resalta el plan recomendado.
 - Idioma: plantillas publicas, auth, panel y componentes compartidos en espanol; el selector ES/EN del detalle publico se conserva; `spanish-copy.spec.ts` es lista blanca de textos ingleses conocidos.
 - CI: `.github/workflows/ci.yml` dispara en push a `main`, `develop`, `master` y `DEV` y en pull_request, sin cambiar Node 22 ni Angular 21.2.18.
+
+## Ajustes de perfil, catalogo y panel (2026-12-23)
+
+- `profile.contactInstructions` se persiste en `profile` (V43), se valida a 300 caracteres y se expone en el perfil propio y en el detalle publico; el texto se muestra con saltos de linea y se guarda recortado (vacio -> null).
+- `ads_new_days` pasa a `app_setting` (V44) editable desde admin; `PublicAdService` lo lee con fallback a `app.ads.new-days` y lo limita a 1..365 dias para calcular `newAd`.
+- `PanelShell` muestra el acceso a soporte por WhatsApp (`support_whatsapp`) en sidebar y header movil, compartido por cuentas independiente y agencia.
+- El sello de video se renombra a "Video revisado"; `spring.servlet.multipart.max-file-size` por defecto sube a 15MB para permitir videos de hasta `VIDEO_MAX_BYTES`.

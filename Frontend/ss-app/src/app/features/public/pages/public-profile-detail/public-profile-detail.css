@@ -249,6 +249,29 @@
   font-size: 12px;
 }
 
+.public-contact-instructions {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(224, 194, 127, 0.25);
+  border-radius: 10px;
+  background: rgba(224, 194, 127, 0.06);
+}
+
+.public-contact-instructions strong {
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.public-contact-instructions p {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
 .zone-breadcrumb {
   display: inline-flex;
   align-items: center;
