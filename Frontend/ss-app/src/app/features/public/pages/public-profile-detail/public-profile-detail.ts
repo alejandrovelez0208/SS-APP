@@ -1,13 +1,15 @@
-import { CurrencyPipe } from '@angular/common';
+﻿import { CurrencyPipe } from '@angular/common';
 import {
   Component,
   DestroyRef,
+  ElementRef,
   OnInit,
   afterNextRender,
   computed,
   effect,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -20,6 +22,8 @@ import { NotificationService } from '@shared/services/notification/notification.
 import { PublicHeader } from '@shared/components/public-header/public-header';
 import { PublicProfileApiService } from '../../data-access/public-profile-api.service';
 import { PublicProfileDetail } from '../../models/public-profile.model';
+
+type SealSheet = 'identity' | 'age' | 'photos';
 
 @Component({
   selector: 'app-public-profile-detail',
@@ -53,6 +57,60 @@ export class PublicProfileDetailPage implements OnInit {
     );
   });
   readonly canBlock = this.auth.isLoggedIn();
+  readonly galleryIndex = signal(0);
+  readonly galleryCount = computed(() => this.gridPhotos().length);
+  private readonly galleryTrack = viewChild<ElementRef<HTMLElement>>('galleryTrack');
+  readonly openingContact = signal(false);
+  readonly sealSheet = signal<SealSheet | null>(null);
+  readonly reportOpen = signal(false);
+  readonly reportReason = signal<string | null>(null);
+  readonly reportDetail = signal('');
+  readonly reportSending = signal(false);
+  readonly reportReasons: ReadonlyArray<{ id: string; es: string; en: string }> = [
+    { id: 'minor', es: 'Menor de edad', en: 'Underage' },
+    { id: 'photos', es: 'Las fotos no corresponden', en: 'Photos do not match' },
+    { id: 'scam', es: 'Parece una estafa', en: 'Looks like a scam' },
+    { id: 'other', es: 'Otro', en: 'Other' },
+  ];
+  private contactResetHandle: number | null = null;
+
+  readonly verificationSeal = computed<{ key: 'identity' | 'age'; date: string | null } | null>(() => {
+    const profile = this.profile();
+    if (!profile) {
+      return null;
+    }
+    if (profile.verificationLevel === 'IDENTITY_VERIFIED') {
+      return { key: 'identity', date: profile.identityVerifiedAt ?? null };
+    }
+    if (profile.verificationLevel === 'AGE_VERIFIED') {
+      return { key: 'age', date: profile.ageVerifiedAt ?? null };
+    }
+    return null;
+  });
+  readonly hasPhysicalDetails = computed(() => {
+    const profile = this.profile();
+    return (
+      !!profile &&
+      !!(profile.heightCm || profile.weightKg || profile.hairColor || profile.orientation)
+    );
+  });
+  readonly hasTags = computed(() => {
+    const profile = this.profile();
+    return (
+      !!profile && ((profile.services?.length ?? 0) > 0 || (profile.modalities?.length ?? 0) > 0)
+    );
+  });
+  readonly supportWhatsappUrl = computed(() => {
+    const digits = this.siteConfig.value('support_whatsapp', '').replace(/\D/g, '');
+    return digits ? `https://wa.me/${digits}` : '';
+  });
+  readonly canSendReport = computed(() => {
+    const reason = this.reportReason();
+    if (!reason) {
+      return false;
+    }
+    return reason === 'other' ? this.reportDetail().trim().length >= 5 : true;
+  });
   readonly contactUrl = computed(() => {
     const profile = this.profile();
     return profile ? this.api.contactUrl(profile.adId ?? profile.id) : '';
@@ -74,10 +132,6 @@ export class PublicProfileDetailPage implements OnInit {
       return '';
     }
     return profile.adTitle || profile.profileName || '';
-  });
-  readonly aliasInitial = computed(() => {
-    const alias = this.displayAlias().trim();
-    return alias ? alias.charAt(0).toUpperCase() : '?';
   });
   readonly coverPhoto = computed(
     () => this.profile()?.photos.find((photo) => photo.isCover) ?? null,
@@ -147,6 +201,16 @@ export class PublicProfileDetailPage implements OnInit {
   });
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      if (this.reportOpen()) {
+        this.closeReport();
+        return;
+      }
+      if (this.sealSheet() !== null) {
+        this.closeSeal();
+        return;
+      }
+    }
     if (this.lightboxPhotoIndex() === null) {
       return;
     }
@@ -179,6 +243,11 @@ export class PublicProfileDetailPage implements OnInit {
       }
       if (typeof document !== 'undefined') {
         document.getElementById('profile-jsonld')?.remove();
+        document.documentElement.lang = 'es';
+      }
+      if (this.contactResetHandle !== null) {
+        clearTimeout(this.contactResetHandle);
+        this.contactResetHandle = null;
       }
     });
   }
@@ -189,7 +258,7 @@ export class PublicProfileDetailPage implements OnInit {
       if (id) {
         this.loadPreview(id);
       } else {
-        this.error.set('Perfil no encontrado.');
+        this.error.set('not_found');
       }
       return;
     }
@@ -203,7 +272,7 @@ export class PublicProfileDetailPage implements OnInit {
         } else if (id) {
           this.load(id);
         } else {
-          this.error.set('Perfil no encontrado.');
+          this.error.set('not_found');
         }
       });
   }
@@ -212,6 +281,51 @@ export class PublicProfileDetailPage implements OnInit {
     if ((this.profile()?.photos.length ?? 0) > 0) {
       this.openLightbox(this.coverPhotoIndex());
     }
+  }
+
+  openGalleryFromStart(): void {
+    if ((this.profile()?.photos.length ?? 0) > 0) {
+      this.openLightbox(0);
+    }
+  }
+
+  onGalleryScroll(event: Event): void {
+    const track = event.target as HTMLElement | null;
+    if (!track) {
+      return;
+    }
+    const step = this.galleryStep(track);
+    if (step <= 0) {
+      return;
+    }
+    const index = Math.round(track.scrollLeft / step);
+    const max = Math.max(this.galleryCount() - 1, 0);
+    this.galleryIndex.set(Math.min(Math.max(index, 0), max));
+  }
+
+  scrollGallery(direction: -1 | 1): void {
+    const track = this.galleryTrack()?.nativeElement;
+    if (!track) {
+      return;
+    }
+    const step = this.galleryStep(track);
+    if (step <= 0) {
+      return;
+    }
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    track.scrollBy({ left: direction * step, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+
+  private galleryStep(track: HTMLElement): number {
+    const first = track.querySelector<HTMLElement>('.gallery-tile');
+    if (!first) {
+      return 0;
+    }
+    const gap = Number.parseFloat(getComputedStyle(track).columnGap || '0') || 0;
+    return first.offsetWidth + gap;
   }
 
   openLightbox(index: number): void {
@@ -240,6 +354,132 @@ export class PublicProfileDetailPage implements OnInit {
 
   toggleLanguage(): void {
     this.language.update((value) => (value === 'es' ? 'en' : 'es'));
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = this.language() === 'en' ? 'en' : 'es';
+    }
+  }
+
+  onContactClick(): void {
+    this.openingContact.set(true);
+    if (this.contactResetHandle !== null) {
+      clearTimeout(this.contactResetHandle);
+    }
+    this.contactResetHandle = setTimeout(() => {
+      this.openingContact.set(false);
+      this.contactResetHandle = null;
+    }, 2500) as unknown as number;
+  }
+
+  openSeal(sheet: SealSheet): void {
+    this.sealSheet.set(sheet);
+  }
+
+  closeSeal(): void {
+    this.sealSheet.set(null);
+  }
+
+  sealTitle(): string {
+    switch (this.sealSheet()) {
+      case 'identity':
+        return this.tr('Identidad verificada', 'Verified identity');
+      case 'age':
+        return this.tr('Edad verificada', 'Verified age');
+      default:
+        return this.tr('Fotos verificadas', 'Verified photos');
+    }
+  }
+
+  sealBody(): string {
+    switch (this.sealSheet()) {
+      case 'identity':
+        return this.tr(
+          'Esta persona verificó su identidad con un documento oficial y una selfie ante un proveedor externo de verificación. SweetScort no guarda sus documentos.',
+          'This person verified their identity with an official ID document and a selfie through an external verification provider. SweetScort does not store their documents.',
+        );
+      case 'age':
+        return this.tr(
+          'Esta persona acreditó ser mayor de 18 años con documento y selfie. Todos los anuncios de SweetScort son de personas mayores de edad.',
+          'This person proved they are over 18 with an ID document and a selfie. Every ad on SweetScort belongs to an adult.',
+        );
+      default:
+        return this.tr(
+          'Cada foto fue revisada por nuestro equipo antes de publicarse para confirmar que corresponde a la persona del anuncio.',
+          'Every photo was reviewed by our team before publishing to confirm it matches the person in the ad.',
+        );
+    }
+  }
+
+  sealDate(): string {
+    const profile = this.profile();
+    if (!profile) {
+      return '';
+    }
+    const raw =
+      this.sealSheet() === 'identity'
+        ? profile.identityVerifiedAt
+        : this.sealSheet() === 'age'
+          ? profile.ageVerifiedAt
+          : this.sealSheet() === 'photos'
+            ? profile.photosVerifiedAt
+            : null;
+    return raw ? this.formatDate(raw) : '';
+  }
+
+  openReport(): void {
+    this.reportReason.set(null);
+    this.reportDetail.set('');
+    this.reportSending.set(false);
+    this.reportOpen.set(true);
+  }
+
+  closeReport(): void {
+    if (this.reportSending()) {
+      return;
+    }
+    this.reportOpen.set(false);
+  }
+
+  selectReportReason(id: string): void {
+    this.reportReason.set(id);
+  }
+
+  onReportDetail(event: Event): void {
+    this.reportDetail.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  sendReport(): void {
+    const profile = this.profile();
+    const reasonId = this.reportReason();
+    if (!profile || !reasonId || !this.canSendReport() || this.reportSending()) {
+      return;
+    }
+    const detail = this.reportDetail().trim();
+    const reason =
+      reasonId === 'other'
+        ? detail
+        : `${this.reportLabel(reasonId)}${detail ? ': ' + detail : ''}`;
+    this.reportSending.set(true);
+    this.api.report(profile.id, reason).subscribe({
+      next: () => {
+        this.reportSending.set(false);
+        this.reportOpen.set(false);
+        this.notification.success(this.tr('Reporte enviado. Gracias.', 'Report sent. Thank you.'));
+      },
+      error: () => {
+        this.reportSending.set(false);
+        this.notification.error(
+          this.tr('No se pudo enviar el reporte.', 'Could not send the report.'),
+        );
+      },
+    });
+  }
+
+  private reportLabel(id: string): string {
+    const reason = this.reportReasons.find((item) => item.id === id);
+    if (!reason) {
+      return id;
+    }
+    return this.language() === 'en' ? reason.en : reason.es;
   }
 
   tr(es: string, en: string): string {
@@ -300,26 +540,11 @@ export class PublicProfileDetailPage implements OnInit {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard
         .writeText(url)
-        .then(() => this.notification.success('Enlace copiado.'))
-        .catch(() => this.notification.error('No se pudo copiar el enlace.'));
+        .then(() => this.notification.success(this.tr('Enlace copiado.', 'Link copied.')))
+        .catch(() =>
+          this.notification.error(this.tr('No se pudo copiar el enlace.', 'Could not copy the link.')),
+        );
     }
-  }
-
-  report(): void {
-    const profile = this.profile();
-    if (!profile) {
-      return;
-    }
-
-    const reason = window.prompt('Motivo del reporte de este perfil', 'Contenido inapropiado');
-    if (!reason || !reason.trim()) {
-      return;
-    }
-
-    this.api.report(profile.id, reason.trim()).subscribe({
-      next: () => this.notification.success('Reporte enviado. Gracias.'),
-      error: () => this.notification.error('No se pudo enviar el reporte.'),
-    });
   }
 
   block(): void {
@@ -328,13 +553,18 @@ export class PublicProfileDetailPage implements OnInit {
       return;
     }
     if (!this.auth.isLoggedIn()) {
-      this.notification.error('Inicia sesión para bloquear perfiles.');
+      this.notification.error(
+        this.tr('Inicia sesión para bloquear perfiles.', 'Sign in to block profiles.'),
+      );
       return;
     }
 
     this.api.block(profile.id).subscribe({
-      next: () => this.notification.success('Perfil bloqueado.'),
-      error: () => this.notification.error('No se pudo bloquear el perfil.'),
+      next: () => this.notification.success(this.tr('Perfil bloqueado.', 'Profile blocked.')),
+      error: () =>
+        this.notification.error(
+          this.tr('No se pudo bloquear el perfil.', 'Could not block the profile.'),
+        ),
     });
   }
 
@@ -421,7 +651,7 @@ export class PublicProfileDetailPage implements OnInit {
       next: (profile) => this.applyProfile(profile),
       error: (error: unknown) => {
         console.error('Error loading preview', error);
-        this.error.set('Perfil no encontrado o no disponible.');
+        this.error.set('not_found');
         this.loading.set(false);
       },
     });
@@ -436,7 +666,7 @@ export class PublicProfileDetailPage implements OnInit {
       next: (profile) => this.applyProfile(profile),
       error: (error: unknown) => {
         console.error('Error loading public profile', error);
-        this.error.set('Perfil no encontrado o no disponible.');
+        this.error.set('not_found');
         this.loading.set(false);
       },
     });
@@ -452,7 +682,7 @@ export class PublicProfileDetailPage implements OnInit {
       next: (profile) => this.applyProfile(profile),
       error: (error: unknown) => {
         console.error('Error loading public profile', error);
-        this.error.set('Perfil no encontrado o no disponible.');
+        this.error.set('not_found');
         this.loading.set(false);
       },
     });
@@ -460,6 +690,7 @@ export class PublicProfileDetailPage implements OnInit {
 
   private applyProfile(profile: PublicProfileDetail): void {
     this.lightboxPhotoIndex.set(null);
+    this.galleryIndex.set(0);
     this.profile.set(profile);
     const zone = profile.zoneSlug ? this.zoneLabel(profile.zoneSlug) : profile.city;
     const location = [zone, profile.city].filter(Boolean).join(', ');

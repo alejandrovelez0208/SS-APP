@@ -310,7 +310,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     expect(paused).toBe(true);
 
     await page.goto('/profiles/99999');
-    await expect(page.getByText('Perfil no encontrado o no disponible.')).toBeVisible({
+    await expect(page.getByText('Anuncio no encontrado o no disponible.')).toBeVisible({
       timeout: 15000,
     });
   });
