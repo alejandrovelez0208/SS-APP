@@ -170,8 +170,8 @@ test.describe('Ficha pública del perfil separada del anuncio', () => {
     await page.goto('/profiles/99999');
 
     await expect(page.locator('.hero-cover-button')).toBeVisible();
-    await expect(page.locator('.profile-gallery .gallery-tile')).toHaveCount(1);
-    await expect(page.locator('.profile-gallery .gallery-tile img')).toHaveAttribute(
+    await expect(page.locator('.gallery-section .gallery-tile')).toHaveCount(1);
+    await expect(page.locator('.gallery-section .gallery-tile img')).toHaveAttribute(
       'src',
       /\/uploads\/photo1\.png$/,
     );
