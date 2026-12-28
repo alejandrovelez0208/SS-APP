@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, OnInit, computed, inject } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -14,6 +14,7 @@ import { AuthApiService } from '@core/auth/auth-api.service';
 import { SiteConfigService } from '@core/config/site-config.service';
 import { navFor } from '../../constants/panel-nav.config';
 import { ProfileStateService } from '../../data-access/profile-state.service';
+import { PanelNotificationsApiService, UserNotification } from '../../data-access/panel-notifications-api.service';
 import { AccountType } from '../../models/profile.model';
 
 @Component({
@@ -38,6 +39,8 @@ export class PanelShell implements OnInit {
   private readonly notification = inject(NotificationService);
   private readonly siteConfig = inject(SiteConfigService);
   private readonly breakpointObserver = inject(BreakpointObserver);
+  private readonly notificationsApi = inject(PanelNotificationsApiService);
+  readonly moderationNotices = signal<UserNotification[]>([]);
 
   readonly account = this.state.account;
   readonly isAgency = this.state.isAgency;
@@ -87,6 +90,17 @@ export class PanelShell implements OnInit {
   ngOnInit(): void {
     void this.state.load();
     this.showProfileNotice();
+    this.notificationsApi.unread().subscribe({
+      next: (response) => this.moderationNotices.set(response.notifications ?? []),
+      error: () => this.moderationNotices.set([]),
+    });
+  }
+
+  dismissModerationNotice(notification: UserNotification): void {
+    this.notificationsApi.markRead(notification.id).subscribe({
+      next: () => this.moderationNotices.update((items) => items.filter((item) => item.id !== notification.id)),
+      error: () => this.moderationNotices.update((items) => items.filter((item) => item.id !== notification.id)),
+    });
   }
 
   private showProfileNotice(): void {

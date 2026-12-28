@@ -16,10 +16,13 @@ public class ProfileReportDto implements Serializable {
 
 	private Long id;
 	private Long profileId;
+	private Long adId;
 	private String profileName;
 	private String reporterEmail;
 	private String reason;
 	private String details;
+	private boolean urgent;
+	private long ageMinutes;
 	private ReportStatus status;
 	private Instant createdAt;
 	private Instant reviewedAt;

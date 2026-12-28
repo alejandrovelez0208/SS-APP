@@ -37,7 +37,9 @@ public class SitemapController {
 
 		List<ZoneDto> zones = publicProfileService.getActiveZones();
 		for (ZoneDto zone : zones) {
-			appendUrl(xml, baseUrl + "/" + zone.getCitySlug() + "/" + zone.getSlug(), null);
+			if (zone.isIndexable()) {
+				appendUrl(xml, baseUrl + "/" + zone.getCitySlug() + "/" + zone.getSlug(), null);
+			}
 		}
 
 		for (PublicSitemapEntryDto entry : publicAdService.getSitemapEntries()) {

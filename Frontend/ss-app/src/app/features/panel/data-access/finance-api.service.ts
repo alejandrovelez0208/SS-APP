@@ -41,6 +41,10 @@ export interface PaymentOrder {
   amountCop: number;
   status: string;
   note: string | null;
+  orderType?: 'CREDIT_PACK' | 'PLAN';
+  planCode?: string | null;
+  periodMonths?: number;
+  rejectionReason?: string | null;
   createdAt: string;
   hasProof: boolean;
 }

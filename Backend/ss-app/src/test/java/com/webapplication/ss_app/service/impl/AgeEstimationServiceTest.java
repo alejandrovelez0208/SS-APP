@@ -58,7 +58,7 @@ class AgeEstimationServiceTest {
 
 	@Test
 	void passesWhenTheEstimatedAgeIsAboveTheThreshold() throws Exception {
-		when(diditClient.estimateAge(any(MultipartFile.class)))
+		when(diditClient.estimateAge(any(MultipartFile.class), anyDouble()))
 				.thenReturn(new DiditClient.AgeEstimation(30.5, 98.0, "Approved", List.of()));
 
 		AgeCheckResultDto result = service.check("ava@test.com", null, selfie());
@@ -68,7 +68,7 @@ class AgeEstimationServiceTest {
 
 	@Test
 	void escalatesWhenTheEstimatedAgeIsCloseToTheLimit() throws Exception {
-		when(diditClient.estimateAge(any(MultipartFile.class)))
+		when(diditClient.estimateAge(any(MultipartFile.class), anyDouble()))
 				.thenReturn(new DiditClient.AgeEstimation(20.0, 97.0, "Approved", List.of()));
 
 		AgeCheckResultDto result = service.check("ava@test.com", null, selfie());
@@ -78,7 +78,7 @@ class AgeEstimationServiceTest {
 
 	@Test
 	void escalatesWhenLivenessIsNotApproved() throws Exception {
-		when(diditClient.estimateAge(any(MultipartFile.class)))
+		when(diditClient.estimateAge(any(MultipartFile.class), anyDouble()))
 				.thenReturn(new DiditClient.AgeEstimation(30.0, 5.0, "Declined",
 						List.of("LOW_LIVENESS_SCORE")));
 
@@ -89,7 +89,7 @@ class AgeEstimationServiceTest {
 
 	@Test
 	void escalatesWhenNoAgeCouldBeEstimated() throws Exception {
-		when(diditClient.estimateAge(any(MultipartFile.class)))
+		when(diditClient.estimateAge(any(MultipartFile.class), anyDouble()))
 				.thenReturn(new DiditClient.AgeEstimation(null, 90.0, "Declined",
 						List.of("AGE_NOT_DETECTED")));
 

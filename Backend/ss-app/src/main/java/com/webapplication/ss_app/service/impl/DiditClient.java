@@ -8,9 +8,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -52,6 +56,9 @@ public class DiditClient {
 	@Value("${didit.base-url:https://verification.didit.me}")
 	private String baseUrl;
 
+	@Value("${app.verification.age.pass-min:23}")
+	private double agePassMin;
+
 	@PostConstruct
 	void logConfiguration() {
 		log.info("Didit configuration: configured={}, workflowLength={}, baseUrl={}", isConfigured(),
@@ -91,7 +98,8 @@ public class DiditClient {
 			if (response.statusCode() / 100 != 2) {
 				log.warn("Didit session creation failed with status {}: {}", response.statusCode(),
 						response.body());
-				throw new BusinessRuleException("Could not start the identity verification session");
+				throw new BusinessRuleException(
+						"La verificación no está disponible en este momento. Escríbenos por WhatsApp.");
 			}
 
 			DiditSessionResponse body = objectMapper.readValue(response.body(), DiditSessionResponse.class);
@@ -114,7 +122,7 @@ public class DiditClient {
 	/**
 	 * Consulta el estado actual de la sesión. Devuelve {@code null} si no hay
 	 * resultado todavía o si el proveedor no responde.
-	 */	public String fetchStatus(String sessionId) {
+	 */	public Decision fetchDecision(String sessionId) {
 		if (!isConfigured() || !notBlank(sessionId)) {
 			return null;
 		}
@@ -142,8 +150,8 @@ public class DiditClient {
 			}
 
 			JsonNode node = objectMapper.readTree(response.body());
-			JsonNode status = node.get("status");
-			return status == null || status.isNull() ? null : status.asText();
+			Decision decision = parseDecision(node);
+			return decision.status() == null ? null : decision;
 
 		} catch (InterruptedException exception) {
 			Thread.currentThread().interrupt();
@@ -154,14 +162,197 @@ public class DiditClient {
 		}
 	}
 
+	Decision parseDecision(JsonNode root) {
+		JsonNode decisionNode = root.path("decision").isObject() ? root.path("decision") : root;
+		JsonNode checks = firstObject(root.path("checks"), decisionNode.path("checks"), decisionNode, root);
+		String status = firstText(root, "status");
+		if (status == null) {
+			status = firstText(decisionNode, "status");
+		}
+		boolean idDocument = checkPassed(checks, root, decisionNode,
+				"id_verification", "id_verification_status", "id_document", "document_verification");
+		boolean liveness = checkPassed(checks, root, decisionNode,
+				"liveness", "passive_liveness", "liveness_check", "liveness_status");
+		boolean faceMatch = checkPassed(checks, root, decisionNode,
+				"face_match", "face_match_1_1", "face_matching", "face_match_status");
+		Integer documentAge = documentAge(root, decisionNode, checks);
+		return new Decision(status, idDocument, liveness, faceMatch, documentAge);
+	}
+
+	private JsonNode firstObject(JsonNode... nodes) {
+		for (JsonNode node : nodes) {
+			if (node != null && node.isObject()) {
+				return node;
+			}
+		}
+		return null;
+	}
+
+	private boolean checkPassed(JsonNode checks, JsonNode root, JsonNode decision, String... keys) {
+		for (String key : keys) {
+			JsonNode node = field(checks, key);
+			if (node == null) {
+				node = field(root, key);
+			}
+			if (node == null) {
+				node = field(decision, key);
+			}
+			if (node == null) {
+				continue;
+			}
+			if (node.isBoolean()) {
+				return node.asBoolean();
+			}
+			if (node.isTextual()) {
+				if (approvedText(node.asText())) {
+					return true;
+				}
+				continue;
+			}
+			if (node.isObject()) {
+				Boolean objectResult = objectPassed(node);
+				if (objectResult != null) {
+					return objectResult;
+				}
+			}
+		}
+		return false;
+	}
+
+	private JsonNode field(JsonNode node, String key) {
+		if (node == null || !node.isObject()) {
+			return null;
+		}
+		JsonNode value = node.get(key);
+		if (value != null) {
+			return value;
+		}
+		return node.get(key + "_status");
+	}
+
+	private Boolean objectPassed(JsonNode node) {
+		for (String field : new String[] { "status", "result", "verdict", "approved", "passed", "verified", "success" }) {
+			JsonNode value = node.get(field);
+			if (value == null || value.isNull()) {
+				continue;
+			}
+			if (value.isBoolean()) {
+				return value.asBoolean();
+			}
+			if (value.isTextual()) {
+				return approvedText(value.asText());
+			}
+		}
+		return null;
+	}
+
+	private boolean approvedText(String value) {
+		String normalized = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+		return normalized.equals("approved") || normalized.equals("passed") || normalized.equals("verified")
+				|| normalized.equals("success") || normalized.equals("valid") || normalized.equals("clear")
+				|| normalized.equals("true") || normalized.equals("confirmed");
+	}
+
+	private String firstText(JsonNode node, String field) {
+		if (node == null || !node.isObject()) {
+			return null;
+		}
+		JsonNode value = node.get(field);
+		return value == null || value.isNull() || value.asText().isBlank() ? null : value.asText();
+	}
+
+	private Integer documentAge(JsonNode root, JsonNode decision, JsonNode checks) {
+		Integer numericAge = numericAge(root, decision, checks);
+		if (numericAge != null) {
+			return numericAge;
+		}
+		for (JsonNode container : new JsonNode[] { root, decision, checks }) {
+			if (container == null || !container.isObject()) {
+				continue;
+			}
+			for (String nested : new String[] { "id_verification", "id_document", "document_verification" }) {
+				JsonNode nestedNode = container.get(nested);
+				if (nestedNode == null || !nestedNode.isObject()) {
+					continue;
+				}
+				for (String field : new String[] { "date_of_birth", "dateOfBirth", "birth_date", "dob" }) {
+					String raw = firstText(nestedNode, field);
+					if (raw == null) {
+						continue;
+					}
+					try {
+						LocalDate birth = LocalDate.parse(raw.trim().substring(0, Math.min(10, raw.trim().length())));
+						return Period.between(birth, LocalDate.now()).getYears();
+					} catch (DateTimeParseException ignored) {
+						// intentar siguiente formato
+					}
+				}
+			}
+			for (String field : new String[] { "date_of_birth", "dateOfBirth", "birth_date", "dob" }) {
+				String raw = firstText(container, field);
+				if (raw == null) {
+					continue;
+				}
+				try {
+					LocalDate birth = LocalDate.parse(raw.trim().substring(0, Math.min(10, raw.trim().length())));
+					return Period.between(birth, LocalDate.now()).getYears();
+				} catch (DateTimeParseException ignored) {
+					// intentar siguiente formato
+				}
+			}
+		}
+		return null;
+	}
+
+	private Integer numericAge(JsonNode root, JsonNode decision, JsonNode checks) {
+		for (JsonNode container : new JsonNode[] { root, decision, checks }) {
+			if (container == null || !container.isObject()) {
+				continue;
+			}
+			for (String field : new String[] { "age", "document_age", "estimated_age" }) {
+				JsonNode value = container.get(field);
+				if (value == null || value.isNull()) {
+					continue;
+				}
+				if (value.isNumber()) {
+					return (int) Math.floor(value.asDouble());
+				}
+				if (value.isTextual()) {
+					try {
+						return (int) Math.floor(Double.parseDouble(value.asText().trim()));
+					} catch (NumberFormatException ignored) {
+						// seguir
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	public record Decision(String status, boolean idDocumentVerified, boolean passiveLivenessVerified,
+			boolean faceMatchVerified, Integer documentAge) {
+
+		public boolean approved() {
+			return "approved".equalsIgnoreCase(status == null ? "" : status.trim());
+		}
+
+		public boolean hasFullIdentityChecks() {
+			return idDocumentVerified && passiveLivenessVerified && faceMatchVerified;
+		}
+	}
+
 	public AgeEstimation estimateAge(MultipartFile selfie) {
+		return estimateAge(selfie, agePassMin);
+	}
+
+	public AgeEstimation estimateAge(MultipartFile selfie, double ageThreshold) {
 		if (!isConfigured()) {
 			throw new BusinessRuleException("Didit is not configured");
 		}
 
 		try {
 			String boundary = "----ssapp" + UUID.randomUUID();
-			byte[] body = ageMultipart(boundary, selfie);
+			byte[] body = ageMultipart(boundary, selfie, ageThreshold);
 
 			HttpRequest request = HttpRequest
 					.newBuilder(URI.create(normalizedBaseUrl() + "/v3/age-estimation/"))
@@ -207,9 +398,10 @@ public class DiditClient {
 	public record AgeEstimation(Double age, Double score, String status, List<String> warnings) {
 	}
 
-	private byte[] ageMultipart(String boundary, MultipartFile selfie) throws IOException {
+	private byte[] ageMultipart(String boundary, MultipartFile selfie, double ageThreshold) throws IOException {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
-		writeField(out, boundary, "age_estimation_decline_threshold", "18");
+		writeField(out, boundary, "age_estimation_decline_threshold",
+				String.valueOf((int) Math.round(ageThreshold)));
 		writeField(out, boundary, "face_liveness_score_decline_threshold", "30");
 		writeField(out, boundary, "save_api_request", "false");
 

@@ -224,6 +224,7 @@ export interface ZoneDto {
   seoDescription: string | null;
   introText: string | null;
   profileCount: number;
+  indexable?: boolean;
 }
 
 export interface CatalogOption {

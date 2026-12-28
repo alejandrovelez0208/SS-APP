@@ -20,6 +20,10 @@ public class PaymentOrderDto implements Serializable {
 	private String status;
 	private String method;
 	private String note;
+	private String orderType;
+	private String planCode;
+	private int periodMonths;
+	private String rejectionReason;
 	private Instant createdAt;
 	private Instant reviewedAt;
 	private String reviewedBy;

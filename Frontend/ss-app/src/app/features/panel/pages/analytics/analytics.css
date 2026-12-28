@@ -229,6 +229,19 @@
   padding: 18px;
 }
 
+.chart-card {
+  margin-bottom: 18px;
+}
+
+.ads-performance {
+  margin-bottom: 18px;
+  padding: 18px;
+}
+
+.ads-performance .ads-table-wrap {
+  margin-top: 4px;
+}
+
 .insight-card h2,
 .chart-card h2,
 .recommendations h2,

@@ -1,4 +1,5 @@
 ﻿import { CurrencyPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   DestroyRef,
@@ -454,22 +455,28 @@ export class PublicProfileDetailPage implements OnInit {
       return;
     }
     const detail = this.reportDetail().trim();
-    const reason =
-      reasonId === 'other'
-        ? detail
-        : `${this.reportLabel(reasonId)}${detail ? ': ' + detail : ''}`;
+    const reason = this.reportLabel(reasonId);
+    const targetId = profile.adId ?? profile.id;
     this.reportSending.set(true);
-    this.api.report(profile.id, reason).subscribe({
+    this.api.report(targetId, reason, detail || undefined).subscribe({
       next: () => {
         this.reportSending.set(false);
         this.reportOpen.set(false);
         this.notification.success(this.tr('Reporte enviado. Gracias.', 'Report sent. Thank you.'));
       },
-      error: () => {
+      error: (error: unknown) => {
         this.reportSending.set(false);
-        this.notification.error(
-          this.tr('No se pudo enviar el reporte.', 'Could not send the report.'),
-        );
+        let message = this.tr('No se pudo enviar el reporte.', 'Could not send the report.');
+        if (error instanceof HttpErrorResponse) {
+          const body = error.error;
+          if (body && typeof body === 'object' && 'error' in body) {
+            const serverMessage = (body as { error?: unknown }).error;
+            if (typeof serverMessage === 'string' && serverMessage.trim()) {
+              message = serverMessage.trim();
+            }
+          }
+        }
+        this.notification.error(message);
       },
     });
   }

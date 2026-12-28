@@ -31,5 +31,13 @@ public interface PublicProfileService {
 
 	String recordContact(Long id, String ip, String userAgent, String channel);
 
+	default String recordContact(Long id, String ip, String userAgent, String channel, String viewerEmail) {
+		return recordContact(id, ip, userAgent, channel);
+	}
+
 	void recordView(Long id, String ip, String userAgent);
+
+	default void recordView(Long id, String ip, String userAgent, String viewerEmail) {
+		recordView(id, ip, userAgent);
+	}
 }

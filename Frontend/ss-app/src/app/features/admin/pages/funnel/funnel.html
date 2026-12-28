@@ -1,0 +1,45 @@
+<header class="page-header">
+  <div>
+    <h1>Embudo</h1>
+    <p class="page-description">Registro → verificado → publicado → pagado por periodo, tipo de cuenta y zona.</p>
+  </div>
+  <a mat-stroked-button class="text-button" routerLink="/admin/today">Volver a Hoy</a>
+</header>
+
+<div class="filters">
+  <label class="field"><span>Días</span>
+    <input type="number" min="1" [value]="days()" (input)="days.set($any($event.target).value)" />
+  </label>
+  <label class="field"><span>Tipo de cuenta</span>
+    <select [value]="accountType()" (change)="accountType.set($any($event.target).value)">
+      <option value="">Todas</option>
+      <option value="INDEPENDENT">Independiente</option>
+      <option value="AGENCY">Agencia</option>
+      <option value="MEMBER">Miembro</option>
+    </select>
+  </label>
+  <label class="field"><span>Zona (slug)</span>
+    <input type="text" [value]="zone()" (input)="zone.set($any($event.target).value)" placeholder="el-poblado" />
+  </label>
+  <button mat-flat-button class="action-button" type="button" (click)="load()">Aplicar</button>
+</div>
+
+@if (loading()) {
+  <section class="data-panel empty-state"><p>Cargando embudo.</p></section>
+} @else if (data(); as d) {
+  <section class="data-panel funnel-panel">
+    <p class="summary">
+      Registro → publicado: <strong>{{ percent(d.signupToPublishedRate) }}</strong>
+      · umbral {{ percent(d.alertThreshold) }}
+      @if (d.alert) { <span class="alert">Alerta: conversión por debajo del umbral</span> }
+    </p>
+    <table class="account-table funnel-table">
+      <thead><tr><th>Etapa</th><th>Cuentas</th><th>Conversión</th></tr></thead>
+      <tbody>
+        @for (step of d.steps; track step.event) {
+          <tr><td>{{ step.event }}</td><td>{{ step.accounts }}</td><td>{{ percent(step.conversionFromPrevious) }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}

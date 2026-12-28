@@ -62,7 +62,8 @@ export class MemberStep {
     if (this.currentStep === 2) {
       return (
         this.memberform.get('identity')?.valid === true &&
-        this.memberform.get('preferences')?.valid === true
+        this.memberform.get('preferences')?.valid === true &&
+        this.memberform.get('termsAccepted')?.valid === true
       );
     }
 

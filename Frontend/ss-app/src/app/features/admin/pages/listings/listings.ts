@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { NotificationService } from '@shared/services/notification/notification.service';
+import { DialogService } from '@shared/services/dialog/dialog.service';
 import {
   AdminListing,
   AdminListingsApiService,
@@ -16,6 +17,7 @@ import {
 export class AdminListings implements OnInit {
   private readonly api = inject(AdminListingsApiService);
   private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(DialogService);
 
   readonly listings = signal<AdminListing[]>([]);
   readonly loading = signal(true);
@@ -59,22 +61,32 @@ export class AdminListings implements OnInit {
   }
 
   reject(item: AdminListing): void {
-    const reason = window.prompt('Motivo del rechazo (visible para la anunciante):', '');
-    if (!reason || !reason.trim()) {
-      return;
-    }
-    this.busyId.set(item.id);
-    this.api.reject(item.id, reason.trim()).subscribe({
-      next: () => {
-        this.busyId.set(null);
-        this.listings.update((items) => items.filter((row) => row.id !== item.id));
-        this.notification.success('Anuncio rechazado.');
-      },
-      error: (error: unknown) => {
-        this.busyId.set(null);
-        console.error('Error rejecting listing', error);
-        this.notification.error('No se pudo rechazar el anuncio.');
-      },
-    });
+    this.dialog
+      .openReason({
+        title: 'Rechazar anuncio',
+        message: 'El motivo será visible para la anunciante y quedará en la auditoría.',
+        label: 'Motivo del rechazo',
+        placeholder: 'Ej. Fotos borrosas o datos incompletos',
+        required: true,
+        confirmText: 'Rechazar anuncio',
+      })
+      .subscribe((reason) => {
+        if (!reason) {
+          return;
+        }
+        this.busyId.set(item.id);
+        this.api.reject(item.id, reason).subscribe({
+          next: () => {
+            this.busyId.set(null);
+            this.listings.update((items) => items.filter((row) => row.id !== item.id));
+            this.notification.success('Anuncio rechazado.');
+          },
+          error: (error: unknown) => {
+            this.busyId.set(null);
+            console.error('Error rejecting listing', error);
+            this.notification.error('No se pudo rechazar el anuncio.');
+          },
+        });
+      });
   }
 }

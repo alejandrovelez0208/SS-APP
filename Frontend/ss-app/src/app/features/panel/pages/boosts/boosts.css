@@ -96,6 +96,10 @@
   margin-bottom: 18px;
 }
 
+.empty-state {
+  margin-bottom: 18px;
+}
+
 .pack-line {
   display: flex;
   align-items: center;
@@ -110,6 +114,13 @@
 .pack-line span {
   color: var(--gray);
   text-align: right;
+}
+
+.order-reason {
+  display: block;
+  margin-top: 4px;
+  color: #ff8f8f;
+  font-size: 12px;
 }
 
 .file-field {

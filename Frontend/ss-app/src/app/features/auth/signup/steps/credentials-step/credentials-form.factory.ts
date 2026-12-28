@@ -14,5 +14,6 @@ export function createCredentialsFormGroup(): FormGroup {
       Validators.required,
       passwordMatchValidator('password'),
     ]),
+    termsAccepted: new FormControl(false, [Validators.requiredTrue]),
   });
 }

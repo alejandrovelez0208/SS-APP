@@ -119,3 +119,42 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - Con una sola zona activa, `/profiles` usa el hero/SEO de esa zona, aplica el filtro `zone` automaticamente y muestra un unico chip contextual sin "Todas las zonas". Con 2+ zonas activas pasa a modo directorio con hero `directory_*` y selector de zonas + "Todas las zonas". Rutas de zona inactiva redirigen a `/profiles`.
 - `ZoneApiService` consulta `/api/public/zones` sin cachear; `AdEditor` usa esa lista para el campo "Zona del anuncio" (no se agregan campos al perfil). Anuncios existentes en zona oculta muestran la opcion deshabilitada y bloquean guardar hasta elegir una activa.
 - Migracion V45 activa solo `el-poblado` para el lanzamiento.
+
+## HU-09 / HU-10 - Reportes publicos y sitemap por umbral (2026-12-28)
+
+- `POST /api/public/listings/{adId}/report` (alias `/api/public/ads/{adId}/report`) y alias legacy `POST /api/public/profiles/{profileId}/report` aceptan `{ reason, details }`, no exigen sesion y responden 201 con el reporte creado sin datos personales del visitante (sin email ni hash de IP). Motivo vacio responde 400; exceder `reports_rate_limit_per_hour` (app_setting, default 10) responde 429.
+- `profile_report` agrega `ad_id` nullable, `urgent` (motivo de menor de edad) y `reporter_ip_hash` (SHA-256 con salt, nunca IP en claro). `GET /api/admin/reports` devuelve `adId`, `urgent` y `ageMinutes`; ordena urgentes primero y luego por antiguedad. `PATCH /api/admin/reports/{id}` acepta `note` opcional para el motivo de la revision, que se registra en auditoria; `hideProfile` deja el perfil INACTIVE y fuera del catalogo.
+- `ZoneDto` expone `indexable` calculado en backend con `catalog_index_threshold`; `/sitemap.xml` solo incluye zonas con `indexable=true` y el frontend usa el mismo flag para meta robots.
+
+## HU-09 / HU-10 - Arquitectura
+
+- Los reportes publicos se resuelven por `adId` en la ruta canonica de listings y guardan el perfil asociado; la ruta legacy por perfil deja `ad_id` nulo. La urgencia se clasifica en backend por el motivo (espanol/ingles) y el rate limit usa el hash de IP con el mismo salt de eventos anonimos.
+- La cola admin conserva las acciones existentes de revision y agrega nota de resolucion en auditoria. El frontend de la ficha envia `adId ?? id` y separa motivo/detalle.
+- La indexabilidad de zonas queda centralizada en `ZoneDto.indexable` para evitar divergencia entre sitemap y meta robots.
+
+## HU-11 - Legales en espanol y consentimiento de registro (2026-12-28)
+
+- Los textos legales viven en `legal_document` y siguen siendo editables desde Admin > Sitio y contenido; V47 carga la version en espanol y la version visible en la pagina publica.
+- El consentimiento se captura en el formulario de credenciales compartido por todos los tipos de cuenta y se envia como `termsAccepted`; el backend toma la version vigente de `legal_document` y la fecha/hora al crear la cuenta. Los visitantes anonimos no tienen casilla; solo se informa el tratamiento anonimo de eventos en la politica.
+
+## HU-12 - Validacion real de identidad Didit (2026-12-28)
+
+- `DiditClient` parsea la decision completa y valida documento, liveness pasivo y face match 1:1; device/IP se considera senal de riesgo, no prueba de identidad. La edad para identidad se toma del documento (>=18) y Age Estimation standalone exige >=23 configurable en `verification_age_pass_min`.
+- `DiditVerificationService` solo aprueba con checks completos y edad valida, en webhook, refresh, reconciliacion y expiracion; guarda `provider_checks` como resumen y rechaza con motivo legible si falta algun check o la mayoria de edad.
+
+## HU-14 y HU-17 - Operacion de pagos y metricas limpias (2026-12-28)
+
+- `PaymentOrderService` soporta creditos y planes; la aprobacion de planes usa la misma via de suscripciones del admin y la auditoria registra tipo/detalle. La UI admin de pedidos reutiliza `/api/admin/payment-orders` y `/api/admin/subscriptions` para asignacion manual de respaldo.
+- `PublicAdService` centraliza la exclusion de trafico interno antes de `registerEvent`; la garantia de contactos y analitica solo ven eventos validos. La lista de user agents es configurable desde `app_setting` sin desplegar.
+
+## HU-13, HU-15 y HU-16 (2026-12-28)
+
+- Nuevos endpoints admin: `GET/PUT /api/admin/didit/balance` para registrar/consultar saldo y fallo de Didit; `GET /api/admin/ops/today` para contadores de colas y onboarding atascado; `GET /api/admin/funnel?days=&accountType=&zone=` con segmentacion y umbral configurable `funnel_alert_threshold`.
+- Settings nuevos en V51: saldo/vencimiento/fallo Didit, destinatarios y frecuencia de avisos (`admin_alert_email`, `admin_alert_whatsapp`, `admin_digest_frequency`, `admin_alert_pending_order_hours`, `admin_alert_low_balance_checks`), umbral de embudo y dias de onboarding pausado.
+- `AdminAlertService` envia resumen programado por email/WhatsApp opcional y alertas inmediatas de reporte urgente, saldo Didit bajo, pedidos antiguos; registra envios/fallos en auditoria. Admin > Hoy muestra colas, cuentas atascadas, saldo Didit y ajustes de avisos; Admin > Embudo muestra la conversion filtrada.
+
+## Bajas, notificaciones in-app y dialogos compartidos (2026-12-28)
+
+- `ModerationTakedown` (V53) guarda un snapshot del perfil/anuncios, estado anterior, motivo interno y motivo visible; `ModerationTakedownService` centraliza baja, restauracion, notificaciones y auditoria. Admin > Bajas y recuperacion restaura desde la UI.
+- `UserNotification` (V53) alimenta el banner de `PanelShell` para avisos de moderacion; el usuario lo marca como leido y la accion enlaza a sus anuncios.
+- `ReasonDialog` y `DialogService.openReason` centralizan la captura de motivos dentro de la app; `openConfirmation` reutiliza `ConfirmDialog` para confirmaciones destructivas. El menu admin muestra el logo SweetScort (`app-brand-logo`) en escritorio y movil.

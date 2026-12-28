@@ -4,6 +4,7 @@ import java.net.URI;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,17 +31,24 @@ public class PublicProfileShowcaseController {
 	}
 
 	@PostMapping("/{profileId:\\d+}/showcase/gallery-view")
-	public ResponseEntity<Void> galleryView(@PathVariable Long profileId, HttpServletRequest request) {
-		publicAdService.recordProfileGalleryOpen(profileId, clientIp(request), request.getHeader("User-Agent"));
+	public ResponseEntity<Void> galleryView(@PathVariable Long profileId, HttpServletRequest request,
+			Authentication authentication) {
+		publicAdService.recordProfileGalleryOpen(profileId, clientIp(request), request.getHeader("User-Agent"),
+				viewerEmail(authentication));
 		return ResponseEntity.noContent().build();
 	}
 
 	@GetMapping("/{profileId:\\d+}/showcase/contact")
 	public ResponseEntity<Void> contact(@PathVariable Long profileId,
-			@RequestParam(required = false) String channel, HttpServletRequest request) {
+			@RequestParam(required = false) String channel, HttpServletRequest request,
+			Authentication authentication) {
 		String target = publicAdService.recordProfileContact(profileId, clientIp(request),
-				request.getHeader("User-Agent"), channel);
+				request.getHeader("User-Agent"), channel, viewerEmail(authentication));
 		return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(target)).build();
+	}
+
+	private String viewerEmail(Authentication authentication) {
+		return authentication == null ? null : authentication.getName();
 	}
 
 	private String clientIp(HttpServletRequest request) {

@@ -113,7 +113,7 @@ test.describe('Detalle público del anuncio - CRO y confianza', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     const reports: unknown[] = [];
     await mockDetail(page);
-    await page.route(`${API}/public/listings/99999/report`, (route) => {
+    await page.route(`${API}/public/listings/55/report`, (route) => {
       reports.push(route.request().postDataJSON());
       return json(route, {}, 201);
     });
@@ -154,7 +154,9 @@ test.describe('Detalle público del anuncio - CRO y confianza', () => {
 
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText('Reporte enviado. Gracias.')).toBeVisible();
-    expect(reports).toEqual([{ reason: 'Fotos robadas de otra persona' }]);
+    expect(reports).toEqual([
+      { reason: 'Otro', details: 'Fotos robadas de otra persona' },
+    ]);
   });
 
   test('carril horizontal: 15 fotos no alargan la ficha y "Ver todas" abre el visor', async ({

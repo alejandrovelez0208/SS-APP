@@ -19,6 +19,9 @@ public class FunnelOverviewDto implements Serializable {
 	private double signupToPublishedRate;
 	private boolean alert;
 	private double alertThreshold;
+	private Integer periodDays;
+	private String accountType;
+	private String zone;
 	private Instant generatedAt;
 
 	@Data

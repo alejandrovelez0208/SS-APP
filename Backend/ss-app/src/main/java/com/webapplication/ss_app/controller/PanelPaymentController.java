@@ -39,4 +39,12 @@ public class PanelPaymentController {
 			@RequestParam(required = false) String note) {
 		return ResponseEntity.ok(paymentOrderService.create(authentication.getName(), packId, file, note));
 	}
+
+	@PostMapping(path = "/plan", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ResponseEntity<PaymentOrderDto> createPlan(Authentication authentication,
+			@RequestParam String planCode, @RequestParam(defaultValue = "1") int periodMonths,
+			@RequestParam("file") MultipartFile file, @RequestParam(required = false) String note) {
+		return ResponseEntity.ok(
+				paymentOrderService.createPlanOrder(authentication.getName(), planCode, periodMonths, file, note));
+	}
 }

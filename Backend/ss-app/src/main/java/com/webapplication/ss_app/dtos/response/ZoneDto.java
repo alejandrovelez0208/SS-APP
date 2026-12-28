@@ -20,4 +20,5 @@ public class ZoneDto implements Serializable {
 	private String seoDescription;
 	private String introText;
 	private long profileCount;
+	private boolean indexable;
 }

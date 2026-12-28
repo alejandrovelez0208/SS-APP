@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
@@ -6,6 +7,7 @@ import { SiteConfigService } from '@core/config/site-config.service';
 
 @Component({
   selector: 'app-legal-page',
+  imports: [DatePipe],
   template: `
     <article class="legal-page">
       @if (loading()) {
@@ -14,6 +16,12 @@ import { SiteConfigService } from '@core/config/site-config.service';
         <p>{{ error() }}</p>
       } @else if (document(); as doc) {
         <h1>{{ doc.title }}</h1>
+        <p class="legal-meta">
+          Versión {{ doc.version }}
+          @if (doc.updatedAt) {
+            · Última actualización: {{ doc.updatedAt | date: 'dd/MM/yyyy' }}
+          }
+        </p>
         @for (block of blocks(); track $index) {
           @if (block.startsWith('## ')) {
             <h2>{{ block.slice(3) }}</h2>
@@ -33,7 +41,12 @@ import { SiteConfigService } from '@core/config/site-config.service';
         color: var(--text);
       }
       h1 {
-        margin-bottom: 16px;
+        margin-bottom: 8px;
+      }
+      .legal-meta {
+        margin: 0 0 24px;
+        color: var(--gold);
+        font-size: 13px;
       }
       h2 {
         margin: 28px 0 8px;

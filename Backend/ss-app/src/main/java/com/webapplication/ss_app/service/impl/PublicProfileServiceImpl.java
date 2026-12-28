@@ -46,6 +46,8 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 
 	private final ZoneRepository zoneRepository;
 
+	private final SiteConfigService siteConfigService;
+
 	@Value("${app.available-now.ttl-minutes:120}")
 	private long availableNowTtlMinutes;
 
@@ -83,19 +85,24 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 	@Override
 	@Transactional(readOnly = true)
 	public List<ZoneDto> getActiveZones() {
+		int indexThreshold = siteConfigService.intValue("catalog_index_threshold", 5);
 		return zoneRepository.findByActiveTrueOrderByNameAsc().stream()
-				.map(zone -> ZoneDto.builder()
-						.id(zone.getId())
-						.slug(zone.getSlug())
-						.name(zone.getName())
-						.city(zone.getCity())
-						.citySlug(zone.getCitySlug())
-						.seoTitle(zone.getSeoTitle())
-						.seoDescription(zone.getSeoDescription())
-						.introText(zone.getIntroText())
-						.profileCount(adRepository.countPublicByZoneSlug(zone.getSlug(), AdStatus.ACTIVE,
-								AccountStatus.ACTIVE))
-						.build())
+				.map(zone -> {
+					long profileCount = adRepository.countPublicByZoneSlug(zone.getSlug(), AdStatus.ACTIVE,
+							AccountStatus.ACTIVE);
+					return ZoneDto.builder()
+							.id(zone.getId())
+							.slug(zone.getSlug())
+							.name(zone.getName())
+							.city(zone.getCity())
+							.citySlug(zone.getCitySlug())
+							.seoTitle(zone.getSeoTitle())
+							.seoDescription(zone.getSeoDescription())
+							.introText(zone.getIntroText())
+							.profileCount(profileCount)
+							.indexable(profileCount >= indexThreshold)
+							.build();
+				})
 				.toList();
 	}
 
@@ -136,9 +143,23 @@ public class PublicProfileServiceImpl implements PublicProfileService {
 
 	@Override
 	@Transactional
+	public String recordContact(Long id, String ip, String userAgent, String channel, String viewerEmail) {
+		Ad ad = findActiveAd(id);
+		return publicAdService.recordContact(ad.getId(), ip, userAgent, channel, viewerEmail);
+	}
+
+	@Override
+	@Transactional
 	public void recordView(Long id, String ip, String userAgent) {
 		Ad ad = findActiveAd(id);
 		publicAdService.recordView(ad.getId(), ip, userAgent);
+	}
+
+	@Override
+	@Transactional
+	public void recordView(Long id, String ip, String userAgent, String viewerEmail) {
+		Ad ad = findActiveAd(id);
+		publicAdService.recordView(ad.getId(), ip, userAgent, viewerEmail);
 	}
 
 	private Ad findActiveAd(Long profileId) {

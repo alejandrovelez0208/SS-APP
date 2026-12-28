@@ -26,8 +26,20 @@ public class PaymentOrder {
 	@Column(name = "account_id", nullable = false)
 	private Long accountId;
 
-	@Column(name = "pack_id", nullable = false)
+	@Column(name = "pack_id")
 	private Long packId;
+
+	@Column(name = "order_type", nullable = false, length = 20)
+	private String orderType = "CREDIT_PACK";
+
+	@Column(name = "plan_code", length = 40)
+	private String planCode;
+
+	@Column(name = "period_months", nullable = false)
+	private int periodMonths = 1;
+
+	@Column(name = "rejection_reason", length = 500)
+	private String rejectionReason;
 
 	@Column(nullable = false)
 	private int credits;

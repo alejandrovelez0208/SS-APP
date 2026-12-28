@@ -8,9 +8,11 @@ import com.webapplication.ss_app.dtos.response.ProfileReportDto;
 
 public interface ReportService {
 
-	ProfileReportDto create(Long profileId, String reporterEmail, ProfileReportRequest request);
+	ProfileReportDto createForAd(Long adId, ProfileReportRequest request, String ip);
+
+	ProfileReportDto createForProfile(Long profileId, ProfileReportRequest request, String ip);
 
 	List<ProfileReportDto> list(ReportStatus status);
 
-	ProfileReportDto review(Long id, ReportStatus status, boolean hideProfile, String reviewedBy);
+	ProfileReportDto review(Long id, ReportStatus status, boolean hideProfile, String note, String reviewedBy);
 }

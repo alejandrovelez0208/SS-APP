@@ -21,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.webapplication.ss_app.dtos.enums.AccountStatus;
@@ -42,6 +44,7 @@ import com.webapplication.ss_app.repositories.interfaz.VerificationRequestReposi
 import com.webapplication.ss_app.service.interfaz.ModerationAuditService;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class DiditVerificationServiceTest {
 
 	@Mock
@@ -65,6 +68,12 @@ class DiditVerificationServiceTest {
 	@Mock
 	private AdService adService;
 
+	@Mock
+	private SiteConfigService siteConfigService;
+
+	@Mock
+	private DiditCreditService diditCreditService;
+
 	private DiditVerificationService service;
 
 	private User user;
@@ -74,8 +83,14 @@ class DiditVerificationServiceTest {
 	@BeforeEach
 	void setUp() {
 		service = new DiditVerificationService(userRepository, profileRepository, requestRepository,
-				moderationAuditService, diditClient, funnelService, adService);
+				moderationAuditService, diditClient, funnelService, adService, siteConfigService, diditCreditService);
 		ReflectionTestUtils.setField(service, "frontendUrl", "http://localhost:4200");
+		ReflectionTestUtils.setField(service, "defaultRequiredChecks",
+				"ID_DOCUMENT,PASSIVE_LIVENESS,FACE_MATCH");
+		ReflectionTestUtils.setField(service, "defaultDocumentMinAge", 18);
+		when(siteConfigService.valueOr(eq("verification_required_checks"), anyString()))
+				.thenReturn("ID_DOCUMENT,PASSIVE_LIVENESS,FACE_MATCH");
+		when(siteConfigService.intValue(eq("minimum_age"), any(Integer.class))).thenReturn(18);
 
 		account = new Account();
 		account.setIdAccount(10L);
@@ -137,6 +152,7 @@ class DiditVerificationServiceTest {
 		VerificationRequest request = pendingProfileRequest();
 		when(requestRepository.existsByProviderEventId("event-1")).thenReturn(false);
 		when(requestRepository.findByProviderReference("session-1")).thenReturn(Optional.of(request));
+		when(diditClient.fetchDecision("session-1")).thenReturn(fullDecision("Approved"));
 		when(requestRepository.save(any(VerificationRequest.class))).thenAnswer(inv -> inv.getArgument(0));
 		when(profileRepository.save(any(Profile.class))).thenReturn(profile);
 
@@ -146,6 +162,53 @@ class DiditVerificationServiceTest {
 		assertEquals(VerificationStatus.VERIFIED, profile.getVerificationStatus());
 		assertEquals("didit", request.getReviewedBy());
 		assertNotNull(request.getProviderEventId());
+		assertTrue(request.getProviderChecks().contains("ID_DOCUMENT=PASS"));
+	}
+
+	@Test
+	void approvedWithoutFullChecksDoesNotGrantIdentity() {
+		VerificationRequest request = pendingProfileRequest();
+		when(requestRepository.existsByProviderEventId("event-incomplete")).thenReturn(false);
+		when(requestRepository.findByProviderReference("session-1")).thenReturn(Optional.of(request));
+		when(diditClient.fetchDecision("session-1"))
+				.thenReturn(new DiditClient.Decision("Approved", true, false, true, 25));
+		when(requestRepository.save(any(VerificationRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		service.handleWebhook(payload("event-incomplete", "session-1", "Approved"));
+
+		assertEquals(VerificationRequestStatus.REJECTED, request.getStatus());
+		assertEquals(VerificationStatus.REJECTED, profile.getVerificationStatus());
+		assertTrue(request.getRejectionReason().contains("Verificación incompleta"));
+	}
+
+	@Test
+	void approvedWithoutDocumentAgeDoesNotGrantIdentity() {
+		VerificationRequest request = pendingProfileRequest();
+		when(requestRepository.existsByProviderEventId("event-noage")).thenReturn(false);
+		when(requestRepository.findByProviderReference("session-1")).thenReturn(Optional.of(request));
+		when(diditClient.fetchDecision("session-1"))
+				.thenReturn(new DiditClient.Decision("Approved", true, true, true, 16));
+		when(requestRepository.save(any(VerificationRequest.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		service.handleWebhook(payload("event-noage", "session-1", "Approved"));
+
+		assertEquals(VerificationRequestStatus.REJECTED, request.getStatus());
+		assertEquals(VerificationStatus.REJECTED, profile.getVerificationStatus());
+		assertTrue(request.getRejectionReason().contains("mayoría de edad"));
+	}
+
+	@Test
+	void approvedWebhookWithoutDecisionStaysPending() {
+		VerificationRequest request = pendingProfileRequest();
+		when(requestRepository.existsByProviderEventId("event-pending")).thenReturn(false);
+		when(requestRepository.findByProviderReference("session-1")).thenReturn(Optional.of(request));
+		when(diditClient.fetchDecision("session-1")).thenReturn(null);
+
+		service.handleWebhook(payload("event-pending", "session-1", "Approved"));
+
+		assertEquals(VerificationRequestStatus.PENDING, request.getStatus());
+		assertEquals(VerificationStatus.PENDING, profile.getVerificationStatus());
+		verify(requestRepository, never()).save(any());
 	}
 
 	@Test
@@ -160,7 +223,7 @@ class DiditVerificationServiceTest {
 
 		assertEquals(VerificationRequestStatus.REJECTED, request.getStatus());
 		assertEquals(VerificationStatus.REJECTED, profile.getVerificationStatus());
-		assertEquals("Rejected by Didit", request.getRejectionReason());
+		assertEquals("Verificación rechazada por el proveedor", request.getRejectionReason());
 	}
 
 	@Test
@@ -187,9 +250,11 @@ class DiditVerificationServiceTest {
 		request.setLevel(VerificationLevel.ACCOUNT);
 		request.setStatus(VerificationRequestStatus.PENDING);
 		request.setProvider("DIDIT");
+		request.setProviderReference("session-acc");
 
 		when(requestRepository.existsByProviderEventId("event-acc")).thenReturn(false);
 		when(requestRepository.findByProviderReference("session-acc")).thenReturn(Optional.of(request));
+		when(diditClient.fetchDecision("session-acc")).thenReturn(fullDecision("Approved"));
 		when(profileRepository.findByAccountIdWithPhotos(10L)).thenReturn(List.of(profile));
 		when(requestRepository.save(any(VerificationRequest.class))).thenAnswer(inv -> inv.getArgument(0));
 		when(profileRepository.save(any(Profile.class))).thenReturn(profile);
@@ -226,7 +291,7 @@ class DiditVerificationServiceTest {
 		VerificationRequest request = pendingProfileRequest();
 		when(userRepository.findByEmail("ava@test.com")).thenReturn(Optional.of(user));
 		when(requestRepository.findByIdWithDetails(5L)).thenReturn(Optional.of(request));
-		when(diditClient.fetchStatus("session-1")).thenReturn("Approved");
+		when(diditClient.fetchDecision("session-1")).thenReturn(fullDecision("Approved"));
 		when(requestRepository.save(any(VerificationRequest.class))).thenAnswer(inv -> inv.getArgument(0));
 		when(profileRepository.save(any(Profile.class))).thenReturn(profile);
 
@@ -253,6 +318,10 @@ class DiditVerificationServiceTest {
 
 		assertEquals(VerificationRequestStatus.EXPIRED, request.getStatus());
 		verify(moderationAuditService).record("system", "VERIFICATION_EXPIRED", "VERIFICATION", "5", null);
+	}
+
+	private DiditClient.Decision fullDecision(String status) {
+		return new DiditClient.Decision(status, true, true, true, 25);
 	}
 
 	private VerificationRequest pendingProfileRequest() {

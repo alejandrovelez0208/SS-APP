@@ -43,6 +43,7 @@ export class SignupAccountService {
         email: value.email?.trim().toLowerCase(),
         password: value.password,
         accountType: SIGNUP_ACCOUNT_TYPE[accountType] ?? 'INDEPENDENT',
+        termsAccepted: value.termsAccepted === true,
       })
       .pipe(tap((response) => this.session.handleAuthSuccess(response)));
   }
@@ -58,6 +59,7 @@ export class SignupAccountService {
         accountType: 'MEMBER' satisfies AccountType,
         identity: value.identity,
         preference: value.preferences,
+        termsAccepted: value.termsAccepted === true,
       })
       .pipe(
         tap((response) => this.session.handleAuthSuccess(response)),

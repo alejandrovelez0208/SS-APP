@@ -8,10 +8,13 @@ export type ReportStatus = 'PENDING' | 'REVIEWED' | 'DISMISSED';
 export interface ProfileReport {
   id: number;
   profileId: number;
+  adId: number | null;
   profileName: string;
   reporterEmail: string | null;
   reason: string;
   details: string | null;
+  urgent: boolean;
+  ageMinutes: number;
   status: ReportStatus;
   createdAt: string;
   reviewedAt: string | null;
@@ -28,7 +31,16 @@ export class AdminReportsApiService {
     return this.http.get<ProfileReport[]>(url);
   }
 
-  review(id: number, status: ReportStatus, hideProfile: boolean): Observable<ProfileReport> {
-    return this.http.patch<ProfileReport>(`${this.apiUrl}/${id}`, { status, hideProfile });
+  review(
+    id: number,
+    status: ReportStatus,
+    hideProfile: boolean,
+    note?: string,
+  ): Observable<ProfileReport> {
+    return this.http.patch<ProfileReport>(`${this.apiUrl}/${id}`, {
+      status,
+      hideProfile,
+      note,
+    });
   }
 }

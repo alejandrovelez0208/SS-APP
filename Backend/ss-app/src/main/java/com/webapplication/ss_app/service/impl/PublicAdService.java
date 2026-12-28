@@ -23,6 +23,7 @@ import com.webapplication.ss_app.dtos.enums.Gender;
 import com.webapplication.ss_app.dtos.enums.ModerationStatus;
 import com.webapplication.ss_app.dtos.enums.PhotoVisibility;
 import com.webapplication.ss_app.dtos.enums.ReportStatus;
+import com.webapplication.ss_app.dtos.enums.Role;
 import com.webapplication.ss_app.dtos.response.PublicProfileDetailDto;
 import com.webapplication.ss_app.dtos.response.PublicProfilePageDto;
 import com.webapplication.ss_app.dtos.response.PublicProfilePhotoDto;
@@ -50,7 +51,9 @@ import com.webapplication.ss_app.repositories.interfaz.ProfileVideoRepository;
 import com.webapplication.ss_app.repositories.interfaz.UserRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class PublicAdService {
@@ -58,6 +61,9 @@ public class PublicAdService {
 	private static final String VIEW = "VIEW";
 	private static final String CONTACT_CLICK = "CONTACT_CLICK";
 	private static final String GALLERY_OPEN = "GALLERY_OPEN";
+	private static final String DEFAULT_INTERNAL_USER_AGENTS = "Googlebot,Bingbot,DuckDuckBot,YandexBot,AhrefsBot,"
+			+ "SemrushBot,MJ12bot,PetalBot,UptimeRobot,Pingdom,StatusCake,Better Uptime,Better Stack,Uptime Kuma,"
+			+ "curl,wget,PostmanRuntime,python-requests,k6,JMeter,HeadlessChrome,Playwright";
 
 	private final AdRepository adRepository;
 	private final AdSlugHistoryRepository adSlugHistoryRepository;
@@ -157,13 +163,31 @@ public class PublicAdService {
 
 	@Transactional
 	public void recordView(Long adId, String ip, String userAgent) {
+		recordView(adId, ip, userAgent, null);
+	}
+
+	@Transactional
+	public void recordView(Long adId, String ip, String userAgent, String viewerEmail) {
 		Ad ad = findPublicAd(adId);
+		if (isInternalTraffic(ad.getProfile(), userAgent, viewerEmail)) {
+			log.info("Excluded {} event for ad {} (internal traffic)", VIEW, ad.getId());
+			return;
+		}
 		registerEvent(ad, VIEW, ip, userAgent, viewRateLimit);
 	}
 
 	@Transactional
 	public void recordGalleryOpen(Long adId, String ip, String userAgent) {
+		recordGalleryOpen(adId, ip, userAgent, null);
+	}
+
+	@Transactional
+	public void recordGalleryOpen(Long adId, String ip, String userAgent, String viewerEmail) {
 		Ad ad = findPublicAd(adId);
+		if (isInternalTraffic(ad.getProfile(), userAgent, viewerEmail)) {
+			log.info("Excluded {} event for ad {} (internal traffic)", GALLERY_OPEN, ad.getId());
+			return;
+		}
 		registerEvent(ad, GALLERY_OPEN, ip, userAgent, viewRateLimit);
 	}
 
@@ -207,16 +231,31 @@ public class PublicAdService {
 
 	@Transactional
 	public void recordProfileGalleryOpen(Long profileId, String ip, String userAgent) {
+		recordProfileGalleryOpen(profileId, ip, userAgent, null);
+	}
+
+	@Transactional
+	public void recordProfileGalleryOpen(Long profileId, String ip, String userAgent, String viewerEmail) {
 		findPublicProfileForShowcase(profileId);
 		Ad publicAd = firstPublicActiveAd(profileId);
+		if (isInternalTraffic(publicAd.getProfile(), userAgent, viewerEmail)) {
+			log.info("Excluded {} event for profile {} (internal traffic)", GALLERY_OPEN, profileId);
+			return;
+		}
 		registerEvent(publicAd, GALLERY_OPEN, ip, userAgent, viewRateLimit);
 	}
 
 	@Transactional
 	public String recordProfileContact(Long profileId, String ip, String userAgent, String channel) {
+		return recordProfileContact(profileId, ip, userAgent, channel, null);
+	}
+
+	@Transactional
+	public String recordProfileContact(Long profileId, String ip, String userAgent, String channel,
+			String viewerEmail) {
 		findPublicProfileForShowcase(profileId);
 		Ad publicAd = firstPublicActiveAd(profileId);
-		return recordContact(publicAd.getId(), ip, userAgent, channel);
+		return recordContact(publicAd.getId(), ip, userAgent, channel, viewerEmail);
 	}
 
 	private Ad firstPublicActiveAd(Long profileId) {
@@ -228,13 +267,22 @@ public class PublicAdService {
 
 	@Transactional
 	public String recordContact(Long adId, String ip, String userAgent, String channel) {
+		return recordContact(adId, ip, userAgent, channel, null);
+	}
+
+	@Transactional
+	public String recordContact(Long adId, String ip, String userAgent, String channel, String viewerEmail) {
 		Ad ad = findPublicAd(adId);
 		Profile profile = ad.getProfile();
 		String phone = digits(profile.getPhoneCountryCode()) + digits(profile.getPhoneNumber());
 		if (phone.isBlank()) {
 			throw new ResourceNotFoundException("Profile has no contact number");
 		}
-		registerEvent(ad, CONTACT_CLICK, ip, userAgent, contactRateLimit);
+		if (isInternalTraffic(profile, userAgent, viewerEmail)) {
+			log.info("Excluded {} event for ad {} (internal traffic)", CONTACT_CLICK, ad.getId());
+		} else {
+			registerEvent(ad, CONTACT_CLICK, ip, userAgent, contactRateLimit);
+		}
 		if (channel != null && "telegram".equalsIgnoreCase(channel.trim())) {
 			return "https://t.me/+" + phone;
 		}
@@ -288,6 +336,34 @@ public class PublicAdService {
 				&& profile.getStatus() != com.webapplication.ss_app.dtos.enums.ProfileStatus.INACTIVE
 				&& account != null && account.getStatus() == AccountStatus.ACTIVE
 				&& account.getOwner() != null && account.getOwner().isEnabled();
+	}
+
+	private boolean isInternalTraffic(Profile profile, String userAgent, String viewerEmail) {
+		if (userAgent != null && !userAgent.isBlank()) {
+			String normalizedUa = userAgent.toLowerCase(java.util.Locale.ROOT);
+			String configured = siteConfigService.valueOr("internal_traffic_user_agents",
+					DEFAULT_INTERNAL_USER_AGENTS);
+			String list = configured == null || configured.isBlank() ? DEFAULT_INTERNAL_USER_AGENTS : configured;
+			for (String item : list.split(",")) {
+				String token = item.trim().toLowerCase(java.util.Locale.ROOT);
+				if (!token.isEmpty() && normalizedUa.contains(token)) {
+					return true;
+				}
+			}
+		}
+		if (viewerEmail != null && !viewerEmail.isBlank()) {
+			User user = userRepository.findByEmail(viewerEmail).orElse(null);
+			if (user != null) {
+				if (user.getRole() == Role.ADMIN || user.getRole() == Role.MODERATOR) {
+					return true;
+				}
+				if (profile != null && profile.getAccount() != null && user.getAccount() != null
+						&& profile.getAccount().getIdAccount().equals(user.getAccount().getIdAccount())) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private void registerEvent(Ad ad, String type, String ip, String userAgent, long limit) {

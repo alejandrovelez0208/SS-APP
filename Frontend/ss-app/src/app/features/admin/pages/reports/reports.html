@@ -1,41 +1,47 @@
 <header class="page-header">
   <div>
-    <h1>Reports</h1>
-    <p class="page-description">Review reports sent by visitors about public profiles.</p>
+    <h1>Reportes</h1>
+    <p class="page-description">Revisa los reportes enviados por visitantes sobre anuncios públicos.</p>
   </div>
 </header>
 
 <div class="toolbar">
   <mat-form-field appearance="outline" class="filter-field">
-    <mat-label>Status</mat-label>
+    <mat-label>Estado</mat-label>
     <mat-select [value]="status()" (valueChange)="updateStatus($event)">
       @for (option of statuses; track option) {
-        <mat-option [value]="option">{{ option }}</mat-option>
+        <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
       }
     </mat-select>
   </mat-form-field>
   <button mat-stroked-button class="text-button" type="button" (click)="load()">
     <mat-icon>refresh</mat-icon>
-    Refresh
+    Actualizar
   </button>
 </div>
 
 @if (loading()) {
-<section class="data-panel empty-state"><p>Loading reports…</p></section>
+<section class="data-panel empty-state"><p>Cargando reportes.</p></section>
 } @else if (error()) {
 <section class="data-panel empty-state"><p>{{ error() }}</p></section>
 } @else if (reports().length > 0) {
 <section class="data-panel report-list">
   @for (report of reports(); track report.id) {
-    <article class="report-item">
+    <article class="report-item" [class.urgent]="report.urgent">
       <div class="report-header">
         <a [routerLink]="['/admin/profiles', report.profileId]" class="report-profile">
           {{ report.profileName }}
         </a>
-        <span class="report-status">{{ report.status }}</span>
+        <span class="report-badges">
+          @if (report.urgent) {
+            <span class="report-urgent">Urgente · menor de edad</span>
+          }
+          <span class="report-status">{{ statusLabel(report.status) }}</span>
+        </span>
       </div>
       <p class="report-meta">
-        {{ report.reason }} · {{ report.createdAt | date: 'short' }}
+        {{ report.reason }} · Hace {{ ageLabel(report.ageMinutes) }}
+        @if (report.adId) { · Anuncio #{{ report.adId }} }
         @if (report.reporterEmail) { · {{ report.reporterEmail }} }
       </p>
       @if (report.details) {
@@ -44,13 +50,13 @@
       @if (report.status === 'PENDING') {
         <div class="report-actions">
           <button mat-stroked-button class="text-button" type="button" (click)="review(report, 'DISMISSED')">
-            Dismiss
+            Descartar
           </button>
           <button mat-stroked-button class="text-button" type="button" (click)="review(report, 'REVIEWED')">
-            Mark reviewed
+            Marcar revisado
           </button>
           <button mat-flat-button class="action-button" type="button" (click)="review(report, 'REVIEWED', true)">
-            Hide profile
+            Ocultar perfil
           </button>
         </div>
       }
@@ -60,6 +66,6 @@
 } @else {
 <section class="data-panel empty-state">
   <mat-icon>verified</mat-icon>
-  <p>No reports for this filter.</p>
+  <p>No hay reportes para este filtro.</p>
 </section>
 }

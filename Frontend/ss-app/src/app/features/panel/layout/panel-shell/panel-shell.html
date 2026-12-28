@@ -82,6 +82,21 @@
     </header>
 
     <main class="panel-content">
+      @for (notice of moderationNotices(); track notice.id) {
+      <section class="account-notice moderation-notice" aria-live="assertive">
+        <mat-icon>gpp_maybe</mat-icon>
+        <div class="account-notice-text">
+          <strong>{{ notice.title }}</strong>
+          <span>{{ notice.message }} @if (notice.reason) { Motivo: {{ notice.reason }} }</span>
+        </div>
+        @if (notice.actionUrl) {
+        <a mat-stroked-button class="notice-action" [routerLink]="notice.actionUrl">Revisar</a>
+        }
+        <button mat-flat-button class="notice-action notice-primary" type="button" (click)="dismissModerationNotice(notice)">
+          Entendido
+        </button>
+      </section>
+      }
       @if (needsEmailVerification() || needsProfile()) {
       <section class="account-notice" aria-live="polite">
         <mat-icon>info</mat-icon>

@@ -3,6 +3,7 @@ package com.webapplication.ss_app.service.impl;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -63,7 +64,17 @@ public class DiditVerificationService {
 
 	private final AdService adService;
 
+	private final SiteConfigService siteConfigService;
+
+	private final DiditCreditService diditCreditService;
+
 	private final ObjectMapper objectMapper = new ObjectMapper();
+
+	@Value("${app.verification.required-checks:ID_DOCUMENT,PASSIVE_LIVENESS,FACE_MATCH}")
+	private String defaultRequiredChecks;
+
+	@Value("${app.verification.document-min-age:18}")
+	private int defaultDocumentMinAge;
 
 	@Value("${app.frontend.url:http://localhost:4200}")
 	private String frontendUrl;
@@ -122,8 +133,15 @@ public class DiditVerificationService {
 		request.setSubmittedAt(Instant.now());
 		requestRepository.save(request);
 
-		DiditSessionResponse session = diditClient.createSession("verification-" + request.getId(),
-				callbackUrl());
+		DiditSessionResponse session;
+		try {
+			session = diditClient.createSession("verification-" + request.getId(), callbackUrl());
+		} catch (RuntimeException exception) {
+			if (diditCreditService != null) {
+				diditCreditService.recordFailure(exception.getMessage());
+			}
+			throw exception;
+		}
 
 		request.setProviderReference(session.getSessionId());
 		requestRepository.save(request);
@@ -188,16 +206,16 @@ public class DiditVerificationService {
 			throw new BusinessRuleException("This request has no automatic provider status");
 		}
 
-		String status = diditClient.fetchStatus(request.getProviderReference());
-		if (status == null) {
-			throw new BusinessRuleException("The provider has no result yet. Try again in a few minutes.");
+		DiditClient.Decision decision = diditClient.fetchDecision(request.getProviderReference());
+		if (decision == null) {
+			throw new BusinessRuleException("El proveedor aún no tiene resultado. Intenta de nuevo en unos minutos.");
 		}
 
-		applyStatus(request, status, null, Instant.now());
+		applyDecision(request, decision);
 		requestRepository.save(request);
 
 		moderationAuditService.record(email, "VERIFICATION_PROVIDER_REFRESH", "VERIFICATION",
-				String.valueOf(requestId), status);
+				String.valueOf(requestId), decision.status());
 
 		return toDto(request);
 	}
@@ -222,14 +240,14 @@ public class DiditVerificationService {
 				continue;
 			}
 			try {
-				String status = diditClient.fetchStatus(request.getProviderReference());
-				if (status == null) {
+				DiditClient.Decision decision = diditClient.fetchDecision(request.getProviderReference());
+				if (decision == null) {
 					continue;
 				}
-				applyStatus(request, status, null, Instant.now());
+				applyDecision(request, decision);
 				requestRepository.save(request);
 				moderationAuditService.record(ACTOR, "VERIFICATION_PROVIDER_RECONCILED", "VERIFICATION",
-						String.valueOf(request.getId()), status);
+						String.valueOf(request.getId()), decision.status());
 			} catch (RuntimeException exception) {
 				log.warn("Could not reconcile verification {}: {}", request.getId(), exception.getMessage());
 			}
@@ -254,9 +272,9 @@ public class DiditVerificationService {
 		for (VerificationRequest request : stale) {
 			if (PROVIDER.equals(request.getProvider()) && notBlank(request.getProviderReference())) {
 				try {
-					String status = diditClient.fetchStatus(request.getProviderReference());
-					if (status != null) {
-						applyStatus(request, status, null, Instant.now());
+					DiditClient.Decision decision = diditClient.fetchDecision(request.getProviderReference());
+					if (decision != null) {
+						applyDecision(request, decision);
 						requestRepository.save(request);
 						continue;
 					}
@@ -283,6 +301,18 @@ public class DiditVerificationService {
 			return false;
 		}
 
+		DiditClient.Decision decision;
+		if ("Approved".equalsIgnoreCase(status)) {
+			decision = diditClient.fetchDecision(request.getProviderReference());
+			if (decision == null) {
+				log.warn("Could not confirm Didit decision for session {}; keeping request {} pending",
+						request.getProviderReference(), request.getId());
+				return false;
+			}
+		} else {
+			decision = new DiditClient.Decision(status, false, false, false, null);
+		}
+
 		if (eventId != null) {
 			request.setProviderEventId(eventId);
 		}
@@ -290,17 +320,59 @@ public class DiditVerificationService {
 			request.setProviderEventAt(eventAt);
 		}
 
-		switch (status == null ? "" : status) {
-			case "Approved" -> approve(request);
-			case "Declined" -> reject(request);
+		applyDecision(request, decision);
+		return true;
+	}
+
+	private void applyDecision(VerificationRequest request, DiditClient.Decision decision) {
+		String status = decision.status() == null ? "" : decision.status();
+		switch (status) {
+			case "Approved" -> approveWithValidation(request, decision);
+			case "Declined" -> reject(request, "Verificación rechazada por el proveedor");
 			case "Expired", "Kyc Expired", "Abandoned" -> expire(request);
 			case "In Review" -> request.setEscalated(true);
 			default -> {
 				// In Progress, Not Started, Resubmitted, Awaiting User: sigue pendiente.
 			}
 		}
+	}
 
-		return true;
+	private void approveWithValidation(VerificationRequest request, DiditClient.Decision decision) {
+		request.setProviderChecks(summaryOf(decision));
+		boolean checksOk = decision.hasFullIdentityChecks() && requiredChecksPassed(decision);
+		int minimumAge = siteConfigService.intValue("minimum_age", defaultDocumentMinAge);
+		Integer documentAge = decision.documentAge();
+		boolean ageOk = documentAge != null && documentAge >= minimumAge;
+		if (!checksOk) {
+			reject(request, "Verificación incompleta: no se confirmaron documento, prueba de vida y coincidencia facial");
+			return;
+		}
+		if (!ageOk) {
+			reject(request, "No se pudo confirmar la mayoría de edad con el documento");
+			return;
+		}
+		approve(request);
+	}
+
+	private boolean requiredChecksPassed(DiditClient.Decision decision) {
+		String raw = siteConfigService.valueOr("verification_required_checks", defaultRequiredChecks);
+		String required = raw == null || raw.isBlank() ? "ID_DOCUMENT,PASSIVE_LIVENESS,FACE_MATCH" : raw;
+		String normalized = required.toUpperCase(Locale.ROOT);
+		if (normalized.contains("ID_DOCUMENT") && !decision.idDocumentVerified()) {
+			return false;
+		}
+		if ((normalized.contains("PASSIVE_LIVENESS") || normalized.contains("LIVENESS"))
+				&& !decision.passiveLivenessVerified()) {
+			return false;
+		}
+		return !normalized.contains("FACE_MATCH") || decision.faceMatchVerified();
+	}
+
+	private String summaryOf(DiditClient.Decision decision) {
+		return "ID_DOCUMENT=" + (decision.idDocumentVerified() ? "PASS" : "FAIL")
+				+ ";PASSIVE_LIVENESS=" + (decision.passiveLivenessVerified() ? "PASS" : "FAIL")
+				+ ";FACE_MATCH=" + (decision.faceMatchVerified() ? "PASS" : "FAIL")
+				+ ";DOCUMENT_AGE=" + (decision.documentAge() == null ? "-" : decision.documentAge());
 	}
 
 	private VerificationRequest findRequest(JsonNode payload) {
@@ -364,11 +436,11 @@ public class DiditVerificationService {
 		profile.setIdentityVerifiedAt(now);
 	}
 
-	private void reject(VerificationRequest request) {
+	private void reject(VerificationRequest request, String reason) {
 		request.setStatus(VerificationRequestStatus.REJECTED);
 		request.setReviewedAt(Instant.now());
 		request.setReviewedBy(ACTOR);
-		request.setRejectionReason("Rejected by Didit");
+		request.setRejectionReason(reason);
 
 		if (request.getLevel() == VerificationLevel.PROFILE && request.getProfile() != null) {
 			Profile profile = request.getProfile();

@@ -73,6 +73,15 @@ public class Account {
 	@Column(name = "weekly_summary_whatsapp_opt_in", nullable = false)
 	private boolean weeklySummaryWhatsappOptIn = false;
 
+	@Column(name = "terms_accepted_version", length = 80)
+	private String termsAcceptedVersion;
+
+	@Column(name = "privacy_accepted_version", length = 80)
+	private String privacyAcceptedVersion;
+
+	@Column(name = "terms_accepted_at")
+	private Instant termsAcceptedAt;
+
 	@PrePersist
 	void onCreate() {
 		createdAt = Instant.now();

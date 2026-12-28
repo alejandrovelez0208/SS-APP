@@ -15,4 +15,6 @@ public interface ProfileReportRepository extends JpaRepository<ProfileReport, Lo
 	List<ProfileReport> findAllByOrderByCreatedAtDesc();
 
 	long countByProfile_IdAndStatusAndCreatedAtAfter(Long profileId, ReportStatus status, Instant after);
+
+	long countByReporterIpHashAndCreatedAtAfter(String reporterIpHash, Instant after);
 }

@@ -1,0 +1,72 @@
+<header class="page-header">
+  <div>
+    <h1>Hoy</h1>
+    <p class="page-description">Pendientes operativos, saldo Didit y configuración de avisos.</p>
+  </div>
+  <a mat-stroked-button class="text-button" routerLink="/admin/funnel">Ver embudo</a>
+</header>
+
+@if (loading()) {
+  <section class="data-panel empty-state"><p>Cargando pendientes.</p></section>
+} @else if (today(); as data) {
+  <section class="stats-grid" aria-label="Colas pendientes">
+    <a class="stat-card" routerLink="/admin/payments"><span>Pedidos pendientes</span><strong>{{ data.pendingOrders }}</strong></a>
+    <a class="stat-card urgent" routerLink="/admin/reports"><span>Reportes urgentes</span><strong>{{ data.urgentReports }}</strong><small>{{ data.pendingReports }} pendientes</small></a>
+    <a class="stat-card" routerLink="/admin/listings"><span>Anuncios en revisión</span><strong>{{ data.pendingListings }}</strong></a>
+    <a class="stat-card" routerLink="/admin/photos"><span>Fotos y videos</span><strong>{{ data.pendingPhotos + data.pendingVideos }}</strong><small>{{ data.pendingPhotos }} fotos · {{ data.pendingVideos }} videos</small></a>
+    <a class="stat-card" routerLink="/admin/verifications"><span>Verificaciones</span><strong>{{ data.pendingVerifications }}</strong></a>
+    <div class="stat-card"><span>Onboarding atascado</span><strong>{{ data.stuckAccounts }}</strong></div>
+  </section>
+
+  @if (data.stuck.length > 0) {
+    <section class="data-panel panel-pad">
+      <h2>Cuentas atascadas</h2>
+      <ul class="stuck-list">
+        @for (item of data.stuck; track item.accountId + item.lastStep) {
+          <li><a [routerLink]="['/admin/accounts', item.accountId]">#{{ item.accountId }} {{ item.userName }}</a> · {{ item.lastStep }}</li>
+        }
+      </ul>
+    </section>
+  }
+}
+
+<div class="grid-two">
+  <section class="data-panel panel-pad">
+    <h2>Saldo Didit</h2>
+    @if (balance(); as b) {
+      <p class="hint">
+        Umbral bajo: {{ b.lowBalanceThreshold }} ·
+        @if (b.lowBalance) { <strong class="warn">Saldo bajo</strong> }
+        @if (b.creditExpiringSoon) { <strong class="warn">Crédito por vencer</strong> }
+      </p>
+      @if (b.lastFailureAt) {
+        <p class="hint warn">Último fallo: {{ b.lastFailureAt }} — {{ b.lastFailureMessage }}</p>
+      }
+    }
+    <div class="form-row">
+      <label class="field"><span>Verificaciones disponibles</span>
+        <input type="number" min="0" [value]="balanceInput()" (input)="balanceInput.set($any($event.target).value)" />
+      </label>
+      <label class="field"><span>Vencimiento del crédito</span>
+        <input type="date" [value]="expiresInput()" (input)="expiresInput.set($any($event.target).value)" />
+      </label>
+    </div>
+    <button mat-flat-button class="action-button" type="button" [disabled]="savingBalance()" (click)="saveBalance()">
+      Guardar saldo
+    </button>
+  </section>
+
+  <section class="data-panel panel-pad">
+    <h2>Avisos al operador</h2>
+    <div class="form-row">
+      @for (key of alertKeys; track key) {
+        <label class="field"><span>{{ key }}</span>
+          <input type="text" [value]="settings()[key] ?? ''" (input)="setSetting(key, $event)" />
+        </label>
+      }
+    </div>
+    <button mat-flat-button class="action-button" type="button" [disabled]="savingSettings()" (click)="saveAlertSettings()">
+      Guardar avisos
+    </button>
+  </section>
+</div>
