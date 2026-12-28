@@ -13,4 +13,6 @@ public interface PaymentOrderRepository extends JpaRepository<PaymentOrder, Long
 	List<PaymentOrder> findByStatusOrderByCreatedAtAsc(String status);
 
 	List<PaymentOrder> findAllByOrderByCreatedAtDesc();
+
+	boolean existsByAccountIdAndOrderTypeAndStatus(Long accountId, String orderType, String status);
 }

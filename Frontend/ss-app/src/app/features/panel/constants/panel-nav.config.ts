@@ -14,6 +14,7 @@ const verification: PanelNavItem = {
   icon: 'verified_user',
 };
 const boosts: PanelNavItem = { label: 'Boosts', route: 'boosts', icon: 'bolt' };
+const plan: PanelNavItem = { label: 'Plan y pagos', route: 'plan', icon: 'workspace_premium' };
 const analytics: PanelNavItem = { label: 'Analítica', route: 'analytics', icon: 'insights' };
 const ad: PanelNavItem = { label: 'Mis anuncios', route: 'anuncios', icon: 'campaign' };
 
@@ -26,6 +27,7 @@ export function navFor(type: AccountType | undefined): PanelNavItem[] {
       { label: 'Mis perfiles', route: 'profiles', icon: 'group' },
       verification,
       boosts,
+      plan,
       settings,
     ];
   }
@@ -37,6 +39,7 @@ export function navFor(type: AccountType | undefined): PanelNavItem[] {
     { label: 'Mi perfil', route: 'profiles', icon: 'person' },
     verification,
     boosts,
+    plan,
     settings,
   ];
 }

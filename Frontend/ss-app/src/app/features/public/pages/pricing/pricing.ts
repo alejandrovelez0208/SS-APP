@@ -28,6 +28,7 @@ export class Pricing implements OnInit {
   readonly error = signal<string | null>(null);
   readonly audience = signal<PlanAudience>('INDEPENDENT');
   readonly audienceLocked = signal(false);
+  readonly isAdvertiser = signal(false);
 
   readonly filteredPlans = computed(() =>
     this.plans().filter((plan) => this.audienceOf(plan) === this.audience()),
@@ -61,6 +62,9 @@ export class Pricing implements OnInit {
       this.audience.set('INDEPENDENT');
       this.audienceLocked.set(true);
     }
+    this.isAdvertiser.set(
+      user?.accountType === 'INDEPENDENT' || user?.accountType === 'AGENCY',
+    );
     this.load();
   }
 
@@ -118,5 +122,21 @@ export class Pricing implements OnInit {
 
   planTag(plan: PublicPlan): string {
     return this.audienceOf(plan) === 'AGENCY' ? 'Agencia' : 'Independiente';
+  }
+
+  canBuyPlan(plan: PublicPlan): boolean {
+    return this.isAdvertiser() && plan.priceCop > 0;
+  }
+
+  planRoute(plan: PublicPlan): string {
+    return this.canBuyPlan(plan) ? '/panel/plan' : (plan.ctaRoute || '/profiles');
+  }
+
+  planQueryParams(plan: PublicPlan): { plan: string } | null {
+    return this.canBuyPlan(plan) ? { plan: plan.code } : null;
+  }
+
+  planActionLabel(plan: PublicPlan): string {
+    return this.canBuyPlan(plan) ? 'Comprar plan' : (plan.ctaLabel || 'Elegir plan');
   }
 }

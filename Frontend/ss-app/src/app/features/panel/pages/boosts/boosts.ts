@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { SiteConfigService } from '@core/config/site-config.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
+import { PanelOrdersList } from '../../components/orders-list/orders-list';
 import { ProfileStateService } from '../../data-access/profile-state.service';
 import {
   Boost,
@@ -24,6 +25,7 @@ import {
     MatFormFieldModule,
     MatIconModule,
     MatSelectModule,
+    PanelOrdersList,
   ],
   templateUrl: './boosts.html',
   styleUrls: [
@@ -172,25 +174,6 @@ export class PanelBoosts implements OnInit {
         this.notification.error(message);
       },
     });
-  }
-
-  statusLabel(status: string): string {
-    switch ((status || '').toUpperCase()) {
-      case 'PENDING':
-        return 'Pendiente';
-      case 'APPROVED':
-      case 'ACTIVE':
-        return 'Aprobado';
-      case 'REJECTED':
-        return 'Rechazado';
-      case 'CANCELLED':
-      case 'CANCELED':
-        return 'Cancelado';
-      case 'EXPIRED':
-        return 'Vencido';
-      default:
-        return status || '';
-    }
   }
 
   private refreshAfterPurchase(): void {

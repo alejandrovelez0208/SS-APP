@@ -3,15 +3,19 @@ package com.webapplication.ss_app.service.impl;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.webapplication.ss_app.dtos.enums.AccountType;
 import com.webapplication.ss_app.dtos.enums.PlanCode;
 import com.webapplication.ss_app.dtos.enums.SubscriptionStatus;
 import com.webapplication.ss_app.dtos.response.PaymentOrderDto;
 import com.webapplication.ss_app.dtos.response.VerificationDocumentContent;
+import com.webapplication.ss_app.entity.Account;
 import com.webapplication.ss_app.entity.CreditPack;
 import com.webapplication.ss_app.entity.PaymentOrder;
 import com.webapplication.ss_app.entity.Plan;
@@ -31,6 +35,11 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class PaymentOrderService {
+
+	private static final long MAX_PROOF_BYTES = 5L * 1024 * 1024;
+
+	private static final Set<String> PLAN_PROOF_TYPES = Set.of("image/jpeg", "image/png", "image/webp",
+			"application/pdf");
 
 	private final UserRepository userRepository;
 
@@ -85,14 +94,26 @@ public class PaymentOrderService {
 	public PaymentOrderDto createPlanOrder(String email, String planCode, int periodMonths, MultipartFile proof,
 			String note) {
 		User user = findUser(email);
-		Long accountId = user.getAccount().getIdAccount();
+		Account account = user.getAccount();
+		Long accountId = account.getIdAccount();
+		AccountType accountType = account.getType();
+		if (accountType != AccountType.INDEPENDENT && accountType != AccountType.AGENCY) {
+			throw new BusinessRuleException("Solo las cuentas de anunciantes pueden contratar un plan");
+		}
 		if (periodMonths < 1 || periodMonths > 12) {
 			throw new BusinessRuleException("El periodo del plan debe estar entre 1 y 12 meses");
 		}
 		Plan plan = planRepository.findByCodeIgnoreCaseAndActiveTrue(planCode == null ? "" : planCode.trim())
 				.orElseThrow(() -> new ResourceNotFoundException("Plan no encontrado: " + planCode));
-		if (proof == null || proof.isEmpty()) {
-			throw new BusinessRuleException("El comprobante de pago es obligatorio");
+		if (plan.getAudience() == null || !plan.getAudience().equalsIgnoreCase(accountType.name())) {
+			throw new BusinessRuleException("Este plan no corresponde a tu tipo de cuenta");
+		}
+		if (plan.getPriceCop() <= 0) {
+			throw new BusinessRuleException("El plan seleccionado no requiere pago");
+		}
+		validatePlanProof(proof);
+		if (orderRepository.existsByAccountIdAndOrderTypeAndStatus(accountId, "PLAN", "PENDING")) {
+			throw new BusinessRuleException("Ya tienes un pedido de plan pendiente de revisión");
 		}
 		PaymentOrder order = new PaymentOrder();
 		order.setAccountId(accountId);
@@ -110,6 +131,19 @@ public class PaymentOrderService {
 		moderationAuditService.record(email, "PAYMENT_ORDER_CREATED", "PAYMENT", String.valueOf(order.getId()),
 				"PLAN " + plan.getCode() + " x" + periodMonths);
 		return toDto(order, email);
+	}
+
+	private void validatePlanProof(MultipartFile proof) {
+		if (proof == null || proof.isEmpty()) {
+			throw new BusinessRuleException("El comprobante de pago es obligatorio");
+		}
+		if (proof.getSize() > MAX_PROOF_BYTES) {
+			throw new BusinessRuleException("El comprobante de pago debe pesar 5 MB o menos");
+		}
+		String contentType = proof.getContentType();
+		if (contentType == null || !PLAN_PROOF_TYPES.contains(contentType.toLowerCase(Locale.ROOT))) {
+			throw new BusinessRuleException("El comprobante debe ser una imagen JPG, PNG, WEBP o un PDF");
+		}
 	}
 
 	@Transactional(readOnly = true)
@@ -149,7 +183,10 @@ public class PaymentOrderService {
 
 		if (approved) {
 			if ("PLAN".equals(order.getOrderType())) {
-				PlanCode planCode = PlanCode.valueOf(order.getPlanCode());
+				PlanCode planCode = PlanCode.fromCode(order.getPlanCode());
+				if (planCode == null) {
+					throw new BusinessRuleException("El plan del pedido no es válido: " + order.getPlanCode());
+				}
 				int months = Math.max(1, order.getPeriodMonths());
 				Instant endsAt = Instant.now().plus(30L * months, ChronoUnit.DAYS);
 				subscriptionService.assignPlan(order.getAccountId(), planCode, SubscriptionStatus.ACTIVE, endsAt);
@@ -178,13 +215,16 @@ public class PaymentOrderService {
 		if (order.getProofStorageKey() == null) {
 			throw new ResourceNotFoundException("This order has no proof");
 		}
-		return new VerificationDocumentContent(storage.read(order.getProofStorageKey()),
-				contentType(storage.read(order.getProofStorageKey())));
+		byte[] bytes = storage.read(order.getProofStorageKey());
+		return new VerificationDocumentContent(bytes, contentType(bytes));
 	}
 
 	private String contentType(byte[] bytes) {
 		if (bytes == null || bytes.length < 4) {
 			return "image/jpeg";
+		}
+		if (bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46) {
+			return "application/pdf";
 		}
 		if ((bytes[0] & 0xFF) == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) {
 			return "image/png";

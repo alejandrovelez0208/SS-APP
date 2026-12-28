@@ -1,0 +1,31 @@
+<section class="orders-panel">
+  <h2>Mis pedidos</h2>
+  @if (orders().length === 0) {
+    <p class="empty">Aún no tienes pedidos.</p>
+  } @else {
+    <div class="orders">
+      @for (order of orders(); track order.id) {
+        <article class="order-item">
+          <div class="order-main">
+            <strong>
+              {{ typeLabel(order) }} ·
+              {{ order.amountCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}
+            </strong>
+            <span class="order-meta">
+              {{ order.createdAt | date: 'short' }}
+              @if (order.note) {
+                · {{ order.note }}
+              }
+            </span>
+            @if (order.rejectionReason) {
+              <small class="order-reason">Motivo: {{ order.rejectionReason }}</small>
+            }
+          </div>
+          <span [class]="'order-status status-' + order.status.toLowerCase()">
+            {{ statusLabel(order.status) }}
+          </span>
+        </article>
+      }
+    </div>
+  }
+</section>

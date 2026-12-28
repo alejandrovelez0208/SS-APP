@@ -143,4 +143,38 @@ describe('Pricing', () => {
     expect(headers).toEqual(['Free', 'Pro']);
     expect(fixture.nativeElement.querySelector('.audience-switch')).toBeNull();
   });
+
+  it('un visitante mantiene el CTA original de cada plan', async () => {
+    await createComponent();
+    const pro = plans[1];
+
+    expect(component.canBuyPlan(pro)).toBe(false);
+    expect(component.planRoute(pro)).toBe('/panel/anuncios');
+    expect(component.planQueryParams(pro)).toBeNull();
+    expect(component.planActionLabel(pro)).toBe('Elegir plan');
+  });
+
+  it('un anunciante autenticado va al flujo de compra del plan pago', async () => {
+    await createComponent({ accountType: 'INDEPENDENT' });
+    const free = plans[0];
+    const pro = plans[1];
+
+    expect(component.canBuyPlan(pro)).toBe(true);
+    expect(component.planRoute(pro)).toBe('/panel/plan');
+    expect(component.planQueryParams(pro)).toEqual({ plan: 'PRO' });
+    expect(component.planActionLabel(pro)).toBe('Comprar plan');
+    expect(component.canBuyPlan(free)).toBe(false);
+    expect(component.planRoute(free)).toBe('/signup');
+    expect(component.planActionLabel(free)).toBe('Empezar gratis');
+  });
+
+  it('una agencia autenticada envia el codigo de plan de agencia', async () => {
+    await createComponent({ accountType: 'AGENCY' });
+    const agencyPlan = plans[2];
+
+    expect(component.canBuyPlan(agencyPlan)).toBe(true);
+    expect(component.planRoute(agencyPlan)).toBe('/panel/plan');
+    expect(component.planQueryParams(agencyPlan)).toEqual({ plan: 'AGENCY_3' });
+    expect(component.planActionLabel(agencyPlan)).toBe('Comprar plan');
+  });
 });

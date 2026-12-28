@@ -137,9 +137,10 @@
               mat-flat-button
               class="plan-action"
               [class.primary-button]="isRecommended(plan)"
-              [routerLink]="plan.ctaRoute || '/profiles'"
+              [routerLink]="planRoute(plan)"
+              [queryParams]="planQueryParams(plan)"
             >
-              {{ plan.ctaLabel || 'Elegir plan' }}
+              {{ planActionLabel(plan) }}
             </a>
           </article>
         }
@@ -149,6 +150,12 @@
         Puedes comprar créditos y boosts adicionales con packs. Los precios están en pesos
         colombianos (COP).
       </p>
+      @if (isAdvertiser()) {
+        <p class="pricing-note">
+          El pago de los planes es manual: eliges el plan, subes tu comprobante y el plan se
+          activa cuando la administración lo verifica.
+        </p>
+      }
     }
   </main>
 </div>
