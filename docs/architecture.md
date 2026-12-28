@@ -158,3 +158,9 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - `ModerationTakedown` (V53) guarda un snapshot del perfil/anuncios, estado anterior, motivo interno y motivo visible; `ModerationTakedownService` centraliza baja, restauracion, notificaciones y auditoria. Admin > Bajas y recuperacion restaura desde la UI.
 - `UserNotification` (V53) alimenta el banner de `PanelShell` para avisos de moderacion; el usuario lo marca como leido y la accion enlaza a sus anuncios.
 - `ReasonDialog` y `DialogService.openReason` centralizan la captura de motivos dentro de la app; `openConfirmation` reutiliza `ConfirmDialog` para confirmaciones destructivas. El menu admin muestra el logo SweetScort (`app-brand-logo`) en escritorio y movil.
+
+## HU-14 (parte pendiente) - Compra de plan del anunciante (2026-12-28)
+
+- `FinanceApiService.createPlanOrder` envia el multipart al endpoint de pedidos de plan; las reglas de validacion (audiencia, periodo, monto, comprobante y pedido pendiente) viven en `plan-order-rules.ts` y se comparten entre la pagina y las pruebas unitarias.
+- `/panel/plan` (`PanelPlan`) reutiliza `PanelOrdersList` para mostrar pedidos de credito y de plan sin duplicar el listado en `/panel/boosts`. La ruta se agrega al menu del panel como "Plan y pagos".
+- El backend mantiene aislada la logica de pedidos en `PaymentOrderService` (validacion de audiencia, duplicados y comprobante, y mapeo de codigo de plan con `PlanCode.fromCode` al aprobar) sin cambios de esquema; las instrucciones de recaudo siguen siendo el `app_setting` `payment_instructions` editable en Admin > Sitio y contenido.

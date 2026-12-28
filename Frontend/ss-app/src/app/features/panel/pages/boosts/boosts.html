@@ -111,26 +111,9 @@
     <mat-icon>upload</mat-icon>
     {{ ordering() ? 'Enviando…' : 'Enviar pedido' }}
   </button>
-
-  @if (orders().length > 0) {
-    <div class="orders">
-      <h3>Mis pedidos</h3>
-      @for (order of orders(); track order.id) {
-        <p class="pack-line">
-          <span>
-            <strong>{{ order.credits }} créditos · {{ order.amountCop }} COP</strong>
-            @if (order.rejectionReason) {
-              <small class="order-reason">Motivo: {{ order.rejectionReason }}</small>
-            }
-          </span>
-          <span [class]="'order-status status-' + order.status.toLowerCase()">
-            {{ statusLabel(order.status) }}
-          </span>
-        </p>
-      }
-    </div>
-  }
 </section>
+
+<app-panel-orders-list [orders]="orders()" [plans]="plans()" />
 
 @if (siteConfig.bool('guarantee_enabled')) {
   <section class="data-panel info-panel">

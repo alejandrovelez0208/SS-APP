@@ -100,6 +100,19 @@ test.describe('Planes públicos', () => {
     await expect(page.getByText('Pro', { exact: true })).toHaveCount(0);
   });
 
+  test('un visitante conserva el CTA original de registro o panel', async ({ page }) => {
+    await mockPricing(page);
+
+    await page.goto('/precios');
+
+    const freeCard = page.locator('.plan-card').filter({ hasText: 'Free' });
+    const proCard = page.locator('.plan-card').filter({ hasText: 'Pro' });
+    await expect(freeCard.locator('a.plan-action')).toHaveText('Empezar gratis');
+    await expect(freeCard.locator('a.plan-action')).toHaveAttribute('href', '/signup');
+    await expect(proCard.locator('a.plan-action')).toHaveText('Elegir plan');
+    await expect(proCard.locator('a.plan-action')).toHaveAttribute('href', '/panel/anuncios');
+  });
+
   test('un independiente autenticado solo ve planes de independiente', async ({ page }) => {
     await mockPricing(page, memberUser);
 
@@ -109,6 +122,15 @@ test.describe('Planes públicos', () => {
     await expect(page.locator('.plan-card h2')).toHaveText(['Free', 'Pro']);
     await expect(page.locator('.audience-switch')).toHaveCount(0);
     await expect(page.getByText('Agency 3', { exact: true })).toHaveCount(0);
+
+    const freeCard = page.locator('.plan-card').filter({ hasText: 'Free' });
+    const proCard = page.locator('.plan-card').filter({ hasText: 'Pro' });
+    await expect(freeCard.locator('a.plan-action')).toHaveText('Empezar gratis');
+    await expect(proCard.locator('a.plan-action')).toHaveText('Comprar plan');
+    await expect(proCard.locator('a.plan-action')).toHaveAttribute(
+      'href',
+      '/panel/plan?plan=PRO',
+    );
   });
 
   test('una agencia autenticada solo ve planes de agencia', async ({ page }) => {
@@ -122,5 +144,12 @@ test.describe('Planes públicos', () => {
     await expect(page.locator('.audience-switch')).toHaveCount(0);
     await expect(page.getByText('Free', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Pro', { exact: true })).toHaveCount(0);
+
+    const agencyCard = page.locator('.plan-card').filter({ hasText: 'Agency 3' });
+    await expect(agencyCard.locator('a.plan-action')).toHaveText('Comprar plan');
+    await expect(agencyCard.locator('a.plan-action')).toHaveAttribute(
+      'href',
+      '/panel/plan?plan=AGENCY_3',
+    );
   });
 });

@@ -171,16 +171,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 	}
 
 	private PlanCode fromTableCode(String code) {
-		if (code == null) {
-			return null;
-		}
-		return switch (code.trim().toUpperCase()) {
-			case "FREE" -> PlanCode.INDEPENDENT_START;
-			case "PRO" -> PlanCode.INDEPENDENT_PRO;
-			case "AGENCY_3" -> PlanCode.AGENCY_3;
-			case "AGENCY_8" -> PlanCode.AGENCY_8;
-			default -> null;
-		};
+		return PlanCode.fromCode(code);
 	}
 
 	private PlanCode defaultPlan(AccountType accountType) {

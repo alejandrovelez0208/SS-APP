@@ -73,6 +73,10 @@ export const panelRoutes: Routes = [
         path: 'boosts',
         loadComponent: () => import('./pages/boosts/boosts').then((m) => m.PanelBoosts),
       },
+      {
+        path: 'plan',
+        loadComponent: () => import('./pages/plan/plan').then((m) => m.PanelPlan),
+      },
     ],
   },
 ];

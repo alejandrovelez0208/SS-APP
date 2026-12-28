@@ -1,0 +1,244 @@
+.current-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+}
+
+.current-plan > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.current-plan strong {
+  font-size: 18px;
+}
+
+.eyebrow {
+  color: var(--gray);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.plan-status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--gray);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.plan-status.active {
+  background: rgba(111, 207, 151, 0.14);
+  color: #6fcf97;
+}
+
+.current-plan-meta {
+  margin-left: auto;
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.plan-purchase {
+  margin-bottom: 18px;
+  padding: 18px;
+}
+
+.plan-purchase h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.manual-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid rgba(224, 194, 127, 0.35);
+  border-radius: 10px;
+  background: rgba(224, 194, 127, 0.08);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.manual-notice mat-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+  font-size: 18px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.form-field {
+  width: 100%;
+}
+
+.plan-summary {
+  margin: 4px 0 16px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.plan-summary h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.plan-benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--gray);
+  font-size: 13px;
+}
+
+.plan-benefits li::before {
+  content: '· ';
+  color: var(--gold);
+}
+
+.plan-total {
+  margin: 0;
+  font-size: 14px;
+}
+
+.plan-total strong {
+  color: var(--gold);
+  font-size: 18px;
+}
+
+.plan-total small {
+  display: block;
+  margin-top: 2px;
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.pending-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(240, 198, 116, 0.35);
+  border-radius: 10px;
+  background: rgba(240, 198, 116, 0.08);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.pending-notice span {
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.payment-instructions {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.payment-instructions h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gray);
+}
+
+.payment-instructions p {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.payment-instructions .muted,
+.muted {
+  margin-top: 6px;
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.file-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 14px;
+  padding: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.file-field input {
+  color: var(--gray);
+  font-size: 12px;
+}
+
+.file-field .hint {
+  color: var(--gray);
+  font-size: 11px;
+}
+
+.file-field .file-name {
+  color: var(--gold);
+  word-break: break-all;
+}
+
+.form-error {
+  margin: 6px 0 0;
+  color: #ff8f8f;
+  font-size: 12px;
+}
+
+.success-message {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(111, 207, 151, 0.35);
+  border-radius: 10px;
+  background: rgba(111, 207, 151, 0.1);
+  color: #6fcf97;
+  font-size: 13px;
+}
+
+.plans-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--gray);
+  font-size: 13px;
+}
+
+.plans-error p {
+  margin: 0;
+  color: #ff8f8f;
+}
+
+@media (max-width: 600px) {
+  .current-plan-meta {
+    margin-left: 0;
+  }
+}

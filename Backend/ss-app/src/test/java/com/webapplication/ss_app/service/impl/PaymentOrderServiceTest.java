@@ -1,21 +1,36 @@
 package com.webapplication.ss_app.service.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.webapplication.ss_app.dtos.enums.AccountType;
+import com.webapplication.ss_app.dtos.enums.PlanCode;
+import com.webapplication.ss_app.dtos.enums.SubscriptionStatus;
+import com.webapplication.ss_app.dtos.response.PaymentOrderDto;
+import com.webapplication.ss_app.entity.Account;
 import com.webapplication.ss_app.entity.PaymentOrder;
+import com.webapplication.ss_app.entity.Plan;
+import com.webapplication.ss_app.entity.User;
 import com.webapplication.ss_app.exception.BusinessRuleException;
 import com.webapplication.ss_app.repositories.interfaz.CreditPackRepository;
 import com.webapplication.ss_app.repositories.interfaz.PaymentOrderRepository;
@@ -81,24 +96,131 @@ class PaymentOrderServiceTest {
 	}
 
 	@Test
-	void approvingAPlanOrderAssignsSubscription() {
+	void approvingAPlanOrderAssignsSubscriptionForRequestedPeriod() {
 		PaymentOrder order = new PaymentOrder();
 		order.setId(6L);
 		order.setAccountId(10L);
 		order.setOrderType("PLAN");
-		order.setPlanCode("INDEPENDENT_PRO");
+		order.setPlanCode("PRO");
 		order.setPeriodMonths(2);
 		order.setStatus("PENDING");
 		when(orderRepository.findById(6L)).thenReturn(Optional.of(order));
 		when(orderRepository.save(any(PaymentOrder.class))).thenReturn(order);
+		ArgumentCaptor<Instant> endsAt = ArgumentCaptor.forClass(Instant.class);
 
+		Instant before = Instant.now();
 		service.decide(6L, true, null, "admin@test.com");
+		Instant after = Instant.now();
 
 		assertEquals("APPROVED", order.getStatus());
-		verify(subscriptionService).assignPlan(eq(10L),
-				eq(com.webapplication.ss_app.dtos.enums.PlanCode.INDEPENDENT_PRO),
-				eq(com.webapplication.ss_app.dtos.enums.SubscriptionStatus.ACTIVE), any());
+		verify(subscriptionService).assignPlan(eq(10L), eq(PlanCode.INDEPENDENT_PRO),
+				eq(SubscriptionStatus.ACTIVE), endsAt.capture());
+		long expectedSeconds = Duration.ofDays(60).getSeconds();
+		long min = before.plusSeconds(expectedSeconds).minusSeconds(1).getEpochSecond();
+		long max = after.plusSeconds(expectedSeconds).plusSeconds(1).getEpochSecond();
+		long actual = endsAt.getValue().getEpochSecond();
+		assertTrue(actual >= min && actual <= max, "El fin de suscripcion debe ser ahora + 60 dias");
 		verify(creditService, never()).credit(any(), any(Integer.class), any(), any());
+	}
+
+	@Test
+	void createPlanOrderCalculatesTotalFromPlanPriceAndStoresProof() {
+		User user = user(AccountType.INDEPENDENT);
+		Plan plan = plan("PRO", 69000, "INDEPENDENT");
+		when(userRepository.findByEmail("ana@test.com")).thenReturn(Optional.of(user));
+		when(planRepository.findByCodeIgnoreCaseAndActiveTrue("PRO")).thenReturn(Optional.of(plan));
+		when(orderRepository.existsByAccountIdAndOrderTypeAndStatus(10L, "PLAN", "PENDING")).thenReturn(false);
+		when(storage.store(any(MultipartFile.class), eq("payment-10"))).thenReturn("proof-key");
+		when(orderRepository.save(any(PaymentOrder.class))).thenAnswer(invocation -> {
+			PaymentOrder saved = invocation.getArgument(0);
+			saved.setId(33L);
+			return saved;
+		});
+		MultipartFile proof = new MockMultipartFile("file", "pago.pdf", "application/pdf", "%PDF-1.4".getBytes());
+
+		PaymentOrderDto dto = service.createPlanOrder("ana@test.com", "PRO", 3, proof, "  Pago marzo  ");
+
+		assertEquals("PLAN", dto.getOrderType());
+		assertEquals("PRO", dto.getPlanCode());
+		assertEquals(3, dto.getPeriodMonths());
+		assertEquals(207000, dto.getAmountCop());
+		assertEquals("PENDING", dto.getStatus());
+		assertEquals("Pago marzo", dto.getNote());
+		assertTrue(dto.isHasProof());
+	}
+
+	@Test
+	void createPlanOrderRejectsAudienceMismatch() {
+		User user = user(AccountType.INDEPENDENT);
+		Plan agencyPlan = plan("AGENCY_3", 149000, "AGENCY");
+		when(userRepository.findByEmail("ana@test.com")).thenReturn(Optional.of(user));
+		when(planRepository.findByCodeIgnoreCaseAndActiveTrue("AGENCY_3")).thenReturn(Optional.of(agencyPlan));
+		MultipartFile proof = new MockMultipartFile("file", "pago.png", "image/png", new byte[] { 1 });
+
+		BusinessRuleException error = assertThrows(BusinessRuleException.class,
+				() -> service.createPlanOrder("ana@test.com", "AGENCY_3", 1, proof, null));
+
+		assertTrue(error.getMessage().contains("no corresponde"));
+		verify(orderRepository, never()).save(any(PaymentOrder.class));
+	}
+
+	@Test
+	void createPlanOrderRejectsWhenAPlanOrderIsAlreadyPending() {
+		User user = user(AccountType.AGENCY);
+		Plan plan = plan("AGENCY_3", 149000, "AGENCY");
+		when(userRepository.findByEmail("ana@test.com")).thenReturn(Optional.of(user));
+		when(planRepository.findByCodeIgnoreCaseAndActiveTrue("AGENCY_3")).thenReturn(Optional.of(plan));
+		when(orderRepository.existsByAccountIdAndOrderTypeAndStatus(10L, "PLAN", "PENDING")).thenReturn(true);
+		MultipartFile proof = new MockMultipartFile("file", "pago.png", "image/png", new byte[] { 1 });
+
+		BusinessRuleException error = assertThrows(BusinessRuleException.class,
+				() -> service.createPlanOrder("ana@test.com", "AGENCY_3", 1, proof, null));
+
+		assertTrue(error.getMessage().contains("pendiente"));
+		verify(orderRepository, never()).save(any(PaymentOrder.class));
+	}
+
+	@Test
+	void createPlanOrderValidatesProofPresenceTypeAndSize() {
+		User user = user(AccountType.INDEPENDENT);
+		Plan plan = plan("PRO", 69000, "INDEPENDENT");
+		when(userRepository.findByEmail("ana@test.com")).thenReturn(Optional.of(user));
+		when(planRepository.findByCodeIgnoreCaseAndActiveTrue("PRO")).thenReturn(Optional.of(plan));
+
+		assertThrows(BusinessRuleException.class,
+				() -> service.createPlanOrder("ana@test.com", "PRO", 1, null, null));
+		assertThrows(BusinessRuleException.class,
+				() -> service.createPlanOrder("ana@test.com", "PRO", 1,
+						new MockMultipartFile("file", "pago.txt", "text/plain", new byte[] { 1 }), null));
+		assertThrows(BusinessRuleException.class,
+				() -> service.createPlanOrder("ana@test.com", "PRO", 1,
+						new MockMultipartFile("file", "pago.png", "image/png", new byte[5 * 1024 * 1024 + 1]), null));
+		assertThrows(BusinessRuleException.class,
+				() -> service.createPlanOrder("ana@test.com", "PRO", 13,
+						new MockMultipartFile("file", "pago.png", "image/png", new byte[] { 1 }), null));
+		verify(orderRepository, never()).save(any(PaymentOrder.class));
+		verify(storage, never()).store(any(), anyString());
+	}
+
+	private static User user(AccountType type) {
+		Account account = new Account();
+		account.setIdAccount(10L);
+		account.setType(type);
+		account.setUserName("Ana");
+		User user = new User();
+		user.setEmail("ana@test.com");
+		user.setAccount(account);
+		return user;
+	}
+
+	private static Plan plan(String code, long priceCop, String audience) {
+		Plan plan = new Plan();
+		plan.setCode(code);
+		plan.setName(code.equals("PRO") ? "Pro" : "Agency 3");
+		plan.setPriceCop(priceCop);
+		plan.setAudience(audience);
+		plan.setActive(true);
+		return plan;
 	}
 
 	@Test

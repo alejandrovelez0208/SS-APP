@@ -1,0 +1,179 @@
+<header class="page-header">
+  <div>
+    <h1>Plan y pagos</h1>
+    <p class="page-description">
+      Elige tu plan, sube el comprobante de pago y revisa el estado de tus pedidos.
+    </p>
+  </div>
+</header>
+
+@if (subscription(); as sub) {
+  <section class="data-panel current-plan" aria-label="Plan actual">
+    <div>
+      <span class="eyebrow">Plan actual</span>
+      <strong>{{ sub.planName }}</strong>
+    </div>
+    <span class="plan-status" [class.active]="sub.status === 'ACTIVE'">
+      {{ subscriptionStatusLabel(sub.status) }}
+    </span>
+    @if (sub.endsAt) {
+      <span class="current-plan-meta">Vigente hasta {{ sub.endsAt | date: 'mediumDate' }}</span>
+    }
+  </section>
+}
+
+<section class="data-panel plan-purchase">
+  <h2>Comprar un plan</h2>
+  <p class="manual-notice" role="note">
+    <mat-icon>info</mat-icon>
+    <span>
+      El pago es manual: tu plan se activa cuando la administración verifica el comprobante.
+      No se activa de inmediato.
+    </span>
+  </p>
+
+  @if (loadingPlans()) {
+    <p class="muted">Cargando planes…</p>
+  } @else if (plansError()) {
+    <div class="plans-error">
+      <p role="alert">{{ plansError() }}</p>
+      <button mat-stroked-button type="button" (click)="loadPlans()">Reintentar</button>
+    </div>
+  } @else if (planOptions().length === 0) {
+    <p class="muted">No hay planes disponibles para tu tipo de cuenta en este momento.</p>
+  } @else {
+    <div class="form-row">
+      <mat-form-field appearance="outline" class="form-field">
+        <mat-label>Plan</mat-label>
+        <mat-select
+          [value]="selectedPlanCode()"
+          aria-label="Plan"
+          (valueChange)="selectPlan($event)"
+        >
+          @for (plan of planOptions(); track plan.code) {
+            <mat-option [value]="plan.code">
+              {{ plan.name }} · {{ plan.priceCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}/mes
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="form-field">
+        <mat-label>Periodo</mat-label>
+        <mat-select
+          [value]="periodMonths()"
+          aria-label="Periodo"
+          (valueChange)="selectPeriod($event)"
+        >
+          @for (months of periods; track months) {
+            <mat-option [value]="months">
+              {{ months }} {{ months === 1 ? 'mes' : 'meses' }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    @if (selectedPlan(); as plan) {
+      <section class="plan-summary" aria-label="Resumen del plan">
+        <h3>{{ plan.name }}</h3>
+        <ul class="plan-benefits">
+          <li>{{ plan.maxProfiles }} anuncios activos</li>
+          <li>{{ plan.maxPhotos }} fotos</li>
+          @if (plan.analytics) {
+            <li>Analítica diferencial</li>
+          }
+          @if (plan.includedBoosts > 0) {
+            <li>{{ plan.includedBoosts }} boosts/mes incluidos</li>
+          }
+          @for (benefit of plan.benefits ?? []; track benefit) {
+            <li>{{ benefit }}</li>
+          }
+        </ul>
+        <p class="plan-total">
+          Total a pagar:
+          <strong>{{ total() | currency: 'COP' : 'symbol-narrow' : '1.0-0' }}</strong>
+          <small>
+            ({{ plan.priceCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} ×
+            {{ periodMonths() }} {{ periodMonths() === 1 ? 'mes' : 'meses' }})
+          </small>
+        </p>
+      </section>
+    }
+
+    @if (audienceError()) {
+      <p class="form-error" role="alert">{{ audienceError() }}</p>
+    }
+
+    @if (pendingPlanOrder(); as pending) {
+      <div class="pending-notice" role="status">
+        <strong>Ya tienes un pedido de plan pendiente de revisión.</strong>
+        <span>
+          Plan {{ planLabel(pending.planCode) }} · {{ pending.periodMonths }}
+          {{ pending.periodMonths === 1 ? 'mes' : 'meses' }} ·
+          {{ pending.amountCop | currency: 'COP' : 'symbol-narrow' : '1.0-0' }} ·
+          {{ pending.createdAt | date: 'short' }}
+        </span>
+        <span>Podrás crear otro pedido cuando la administración lo resuelva.</span>
+      </div>
+    }
+
+    @if (siteConfig.value('payment_instructions')) {
+      <section class="payment-instructions" aria-label="Datos para el pago">
+        <h3>Datos para el pago</h3>
+        <p>{{ siteConfig.value('payment_instructions') }}</p>
+        @if (siteConfig.value('payment_methods')) {
+          <p class="muted">Métodos disponibles: {{ siteConfig.value('payment_methods') }}</p>
+        }
+      </section>
+    }
+
+    <label class="file-field">
+      <span>Comprobante de pago</span>
+      <input
+        type="file"
+        aria-label="Comprobante de pago"
+        [accept]="proofAccept"
+        (change)="onProof($event)"
+      />
+      <small class="hint">Imagen JPG, PNG o WEBP, o PDF. Máximo 5 MB.</small>
+      @if (proofFile(); as file) {
+        <small class="file-name">{{ file.name }}</small>
+      }
+      @if (proofError()) {
+        <small class="form-error" role="alert">{{ proofError() }}</small>
+      }
+    </label>
+
+    <mat-form-field appearance="outline" class="form-field">
+      <mat-label>Nota (opcional)</mat-label>
+      <textarea
+        matInput
+        rows="2"
+        maxlength="300"
+        [value]="note()"
+        (input)="onNote($event)"
+      ></textarea>
+    </mat-form-field>
+
+    @if (formError()) {
+      <p class="form-error" role="alert">{{ formError() }}</p>
+    }
+    @if (confirmation()) {
+      <p class="success-message" role="status">{{ confirmation() }}</p>
+    }
+
+    <button
+      mat-flat-button
+      class="btn-primary"
+      type="button"
+      [disabled]="!canSubmit()"
+      (click)="submit()"
+    >
+      <mat-icon>upload</mat-icon>
+      {{ ordering() ? 'Enviando…' : 'Enviar comprobante' }}
+    </button>
+  }
+</section>
+
+<app-panel-orders-list [orders]="orders()" [plans]="plans()" />

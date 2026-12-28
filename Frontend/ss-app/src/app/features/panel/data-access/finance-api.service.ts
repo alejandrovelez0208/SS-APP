@@ -23,6 +23,12 @@ export interface PublicPlan {
   maxPhotos: number;
   analytics: boolean;
   features: string | null;
+  benefits?: string[];
+  featured?: boolean;
+  ctaLabel?: string | null;
+  ctaRoute?: string | null;
+  audience?: 'INDEPENDENT' | 'AGENCY' | string | null;
+  active?: boolean;
 }
 
 export interface Boost {
@@ -86,5 +92,21 @@ export class FinanceApiService {
       form.append('note', note.trim());
     }
     return this.http.post<PaymentOrder>(`${this.apiUrl}credits/orders`, form);
+  }
+
+  createPlanOrder(
+    planCode: string,
+    periodMonths: number,
+    file: File,
+    note?: string,
+  ): Observable<PaymentOrder> {
+    const form = new FormData();
+    form.append('planCode', planCode);
+    form.append('periodMonths', String(periodMonths));
+    form.append('file', file);
+    if (note?.trim()) {
+      form.append('note', note.trim());
+    }
+    return this.http.post<PaymentOrder>(`${this.apiUrl}credits/orders/plan`, form);
   }
 }

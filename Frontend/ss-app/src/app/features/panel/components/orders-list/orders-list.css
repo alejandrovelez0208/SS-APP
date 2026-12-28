@@ -1,0 +1,92 @@
+:host {
+  display: block;
+}
+
+.orders-panel {
+  overflow: hidden;
+  margin-bottom: 18px;
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.orders-panel h2 {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.empty {
+  margin: 0;
+  color: var(--gray);
+  font-size: 13px;
+}
+
+.orders {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.order-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 13px;
+}
+
+.order-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-main strong {
+  color: var(--text);
+}
+
+.order-meta {
+  color: var(--gray);
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.order-reason {
+  color: #ff8f8f;
+  font-size: 12px;
+}
+
+.order-status {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.status-pending {
+  background: rgba(240, 198, 116, 0.14);
+  color: #f0c674;
+}
+
+.status-approved {
+  background: rgba(111, 207, 151, 0.14);
+  color: #6fcf97;
+}
+
+.status-rejected {
+  background: rgba(235, 87, 87, 0.14);
+  color: #eb5757;
+}
+
+@media (max-width: 600px) {
+  .order-item {
+    flex-direction: column;
+  }
+}
