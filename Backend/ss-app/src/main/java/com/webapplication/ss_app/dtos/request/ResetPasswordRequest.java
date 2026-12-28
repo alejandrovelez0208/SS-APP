@@ -11,10 +11,10 @@ public class ResetPasswordRequest implements Serializable {
 
 	private static final long serialVersionUID = -4712794204180626706L;
 
-	@NotBlank(message = "Token is required")
+	@NotBlank(message = "El token es obligatorio")
 	private String token;
 
-	@NotBlank
-	@Size(min = 6, message = "New password must be at least 6 characters long")
+	@NotBlank(message = "La nueva contraseña es obligatoria")
+	@Size(min = 6, message = "La nueva contraseña debe tener al menos 6 caracteres")
 	private String newPassword;
 }

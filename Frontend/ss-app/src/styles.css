@@ -703,3 +703,47 @@ mat-hint {
     width: 100%;
   }
 }
+
+/* QA: objetivos tactiles minimos en movil (44px) */
+@media (max-width: 600px) {
+  .mat-mdc-button-base {
+    min-height: 44px !important;
+  }
+
+  .age-card a,
+  .terms-banner a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .zone-chip,
+  .audience-option {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .public-header a,
+  .public-header button {
+    min-height: 44px;
+  }
+
+  .listing-seals button,
+  .profile-link,
+  .public-contact-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .skip-link,
+  .zone-breadcrumb,
+  .trust-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

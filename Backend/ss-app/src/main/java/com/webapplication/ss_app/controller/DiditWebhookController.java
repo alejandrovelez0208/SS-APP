@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.webapplication.ss_app.security.DiditWebhookVerifier;
+import com.webapplication.ss_app.service.impl.AdminAlertService;
 import com.webapplication.ss_app.service.impl.DiditVerificationService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,9 +29,12 @@ public class DiditWebhookController {
 
 	private final DiditVerificationService diditVerificationService;
 
+	private final AdminAlertService adminAlertService;
+
 	@PostMapping("/webhook")
 	public ResponseEntity<Void> receive(@RequestBody byte[] body, HttpServletRequest request) {
 		if (!verifier.isValid(body, request)) {
+			adminAlertService.recordWebhookFailure("Firma o timestamp inválido");
 			return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
 		}
 

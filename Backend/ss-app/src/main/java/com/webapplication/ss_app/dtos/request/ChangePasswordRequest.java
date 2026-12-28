@@ -10,10 +10,10 @@ public class ChangePasswordRequest implements Serializable {
 
 	private static final long serialVersionUID = 1L;
 
-	@NotBlank(message = "Current password is required")
+	@NotBlank(message = "La contraseña actual es obligatoria")
 	private String currentPassword;
 
-	@NotBlank(message = "New password is required")
+	@NotBlank(message = "La nueva contraseña es obligatoria")
 	private String newPassword;
 
 }

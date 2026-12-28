@@ -11,8 +11,8 @@ public class EmailRequest implements Serializable {
 
 	private static final long serialVersionUID = -5543124710199924186L;
 	
-	@NotBlank(message = "Email is required")
-	@Email(message = "Invalid email format")
+	@NotBlank(message = "El correo electrónico es obligatorio")
+	@Email(message = "Ingresa un correo electrónico válido")
 	private String email;
 
 }

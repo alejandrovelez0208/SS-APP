@@ -61,6 +61,9 @@ test.describe('Admin - Bajas y recuperación', () => {
     );
 
     await page.getByRole('button', { name: 'Restaurar publicación' }).click();
+    const confirm = page.getByRole('dialog');
+    await expect(confirm.getByText('Restaurar publicación')).toBeVisible();
+    await confirm.getByRole('button', { name: 'Restaurar' }).click();
 
     await expect(page.getByText('Publicación restaurada.')).toBeVisible();
     expect(restoredId).toBe('3');

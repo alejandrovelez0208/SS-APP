@@ -164,3 +164,8 @@ Un perfil es público si: `status = ACTIVE`, `verification_status = VERIFIED`, c
 - `FinanceApiService.createPlanOrder` envia el multipart al endpoint de pedidos de plan; las reglas de validacion (audiencia, periodo, monto, comprobante y pedido pendiente) viven en `plan-order-rules.ts` y se comparten entre la pagina y las pruebas unitarias.
 - `/panel/plan` (`PanelPlan`) reutiliza `PanelOrdersList` para mostrar pedidos de credito y de plan sin duplicar el listado en `/panel/boosts`. La ruta se agrega al menu del panel como "Plan y pagos".
 - El backend mantiene aislada la logica de pedidos en `PaymentOrderService` (validacion de audiencia, duplicados y comprobante, y mapeo de codigo de plan con `PlanCode.fromCode` al aprobar) sin cambios de esquema; las instrucciones de recaudo siguen siendo el `app_setting` `payment_instructions` editable en Admin > Sitio y contenido.
+
+## Correcciones QA Fase B (2026-12-28)
+
+- `PaymentOrderService` valida el comprobante con una única regla para packs y planes (tipo/tamaño/mensajes en español); `PanelPaymentController` acepta ausencia de `file` para responder validación funcional.
+- `AdminSubscriptionController` normaliza códigos de plan con `PlanCode.fromCode` y registra auditoría de asignación manual. `ModerationTakedownService` pausa anuncios ACTIVE al dar de baja un perfil y restaura desde el snapshot los que estaban ACTIVE; `AdminAlertService` aplica `admin_digest_frequency` y `admin_alert_webhook_failures`. El contenido por defecto del directorio permanece en inglés por decisión de producto.

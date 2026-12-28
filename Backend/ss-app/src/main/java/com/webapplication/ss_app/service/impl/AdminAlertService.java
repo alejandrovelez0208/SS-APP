@@ -1,6 +1,8 @@
 package com.webapplication.ss_app.service.impl;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -69,10 +71,16 @@ public class AdminAlertService {
 		}
 	}
 
-	@Scheduled(cron = "${app.admin.digest-cron:0 0 8,20 * * *}")
+	@Scheduled(fixedDelayString = "${app.admin.digest-check-ms:60000}")
 	public void sendDigest() {
-		String email = siteConfigService.valueOr("admin_alert_email", "");
-		if (email == null || email.isBlank()) {
+		String frequency = siteConfigService.valueOr("admin_digest_frequency", "08:00,20:00");
+		LocalTime now = LocalTime.now();
+		if (!matchesSchedule(frequency, now)) {
+			return;
+		}
+		String minute = String.format("%02d:%02d", now.getHour(), now.getMinute());
+		String marker = LocalDate.now() + "T" + minute;
+		if (marker.equals(siteConfigService.valueOr("admin_digest_last_run", ""))) {
 			return;
 		}
 		Map<String, Long> queues = adminOpsService.queueCounts();
@@ -85,6 +93,46 @@ public class AdminAlertService {
 				+ "Verificaciones pendientes: " + queues.getOrDefault("pendingVerifications", 0L) + "\n"
 				+ "Anuncios en revisión: " + queues.getOrDefault("pendingListings", 0L);
 		sendAlert("Resumen operativo", body);
+		siteConfigService.updateSettings(Map.of("admin_digest_last_run", marker));
+	}
+
+	@Transactional
+	public void recordWebhookFailure(String detail) {
+		int threshold = siteConfigService.intValue("admin_alert_webhook_failures", 3);
+		if (threshold <= 0) {
+			return;
+		}
+		int count = siteConfigService.intValue("admin_webhook_failure_count", 0) + 1;
+		if (count >= threshold) {
+			sendAlert("Fallos de webhook Didit",
+					"Se registraron " + count + " intentos fallidos de webhook de Didit. Último detalle: "
+							+ (detail == null ? "sin detalle" : detail));
+			count = 0;
+		}
+		siteConfigService.updateSettings(Map.of("admin_webhook_failure_count", String.valueOf(count)));
+	}
+
+	private boolean matchesSchedule(String raw, LocalTime now) {
+		if (raw == null || raw.isBlank()) {
+			return false;
+		}
+		for (String part : raw.split(",")) {
+			String value = part.trim();
+			if (value.isEmpty()) {
+				continue;
+			}
+			try {
+				String[] hm = value.split(":");
+				int hour = Integer.parseInt(hm[0].trim());
+				int minute = Integer.parseInt(hm[1].trim());
+				if (hour == now.getHour() && minute == now.getMinute()) {
+					return true;
+				}
+			} catch (Exception ignored) {
+				// valor de configuración inválido: se ignora
+			}
+		}
+		return false;
 	}
 
 	private void sendAlert(String subject, String body) {

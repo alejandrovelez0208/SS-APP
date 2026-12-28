@@ -66,6 +66,7 @@ export class PanelPlan implements OnInit {
   readonly confirmation = signal<string | null>(null);
   readonly ordering = signal(false);
   private readonly proofInput = signal<HTMLInputElement | null>(null);
+  private initialPlanCode = '';
 
   readonly periods = PLAN_PERIOD_OPTIONS;
   readonly proofAccept = PROOF_ACCEPT;
@@ -145,7 +146,9 @@ export class PanelPlan implements OnInit {
             plan.active !== false &&
             planAudience(plan) === this.accountType,
         );
-        this.selectedPlanCode.set((requested ?? fallback)?.code ?? '');
+        const initialCode = (requested ?? fallback)?.code ?? '';
+        this.initialPlanCode = initialCode;
+        this.selectedPlanCode.set(initialCode);
       },
       error: () => {
         this.loadingPlans.set(false);
@@ -212,6 +215,9 @@ export class PanelPlan implements OnInit {
         this.proofFile.set(null);
         this.proofError.set(null);
         this.note.set('');
+        this.periodMonths.set(1);
+        this.selectedPlanCode.set(this.initialPlanCode);
+        this.formError.set(null);
         const input = this.proofInput();
         if (input) {
           input.value = '';

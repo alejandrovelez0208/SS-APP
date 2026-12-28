@@ -11,10 +11,10 @@ public class LoginRequest implements Serializable {
 
 	private static final long serialVersionUID = -5009223467780544787L;
 
-	@NotBlank(message = "Email is required")
-	@Email(message = "Invalid email format")
+	@NotBlank(message = "El correo electrónico es obligatorio")
+	@Email(message = "Ingresa un correo electrónico válido")
 	private String email;
 
-	@NotBlank(message = "Password is required")
+	@NotBlank(message = "La contraseña es obligatoria")
 	private String password;
 }

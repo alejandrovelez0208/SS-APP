@@ -390,7 +390,7 @@ export class PanelVerification implements OnInit {
       return 'Cuenta (persona responsable)';
     }
     const profile = this.profiles().find((item) => Number(item.id) === target);
-    return profile ? `Profile: ${profile.profileName}` : `Profile ${target}`;
+    return profile ? `Perfil: ${profile.profileName}` : `Perfil ${target}`;
   }
 
   private pendingDiditRequest(): VerificationRequest | null {

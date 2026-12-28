@@ -38,7 +38,7 @@ public class PaymentOrderService {
 
 	private static final long MAX_PROOF_BYTES = 5L * 1024 * 1024;
 
-	private static final Set<String> PLAN_PROOF_TYPES = Set.of("image/jpeg", "image/png", "image/webp",
+	private static final Set<String> PROOF_TYPES = Set.of("image/jpeg", "image/png", "image/webp",
 			"application/pdf");
 
 	private final UserRepository userRepository;
@@ -68,9 +68,7 @@ public class PaymentOrderService {
 				.filter(CreditPack::isActive)
 				.orElseThrow(() -> new ResourceNotFoundException("Credit pack not found: " + packId));
 
-		if (proof == null || proof.isEmpty()) {
-			throw new BusinessRuleException("Payment proof is required");
-		}
+		validateProof(proof);
 
 		PaymentOrder order = new PaymentOrder();
 		order.setAccountId(accountId);
@@ -111,7 +109,7 @@ public class PaymentOrderService {
 		if (plan.getPriceCop() <= 0) {
 			throw new BusinessRuleException("El plan seleccionado no requiere pago");
 		}
-		validatePlanProof(proof);
+		validateProof(proof);
 		if (orderRepository.existsByAccountIdAndOrderTypeAndStatus(accountId, "PLAN", "PENDING")) {
 			throw new BusinessRuleException("Ya tienes un pedido de plan pendiente de revisión");
 		}
@@ -133,7 +131,7 @@ public class PaymentOrderService {
 		return toDto(order, email);
 	}
 
-	private void validatePlanProof(MultipartFile proof) {
+	private void validateProof(MultipartFile proof) {
 		if (proof == null || proof.isEmpty()) {
 			throw new BusinessRuleException("El comprobante de pago es obligatorio");
 		}
@@ -141,7 +139,7 @@ public class PaymentOrderService {
 			throw new BusinessRuleException("El comprobante de pago debe pesar 5 MB o menos");
 		}
 		String contentType = proof.getContentType();
-		if (contentType == null || !PLAN_PROOF_TYPES.contains(contentType.toLowerCase(Locale.ROOT))) {
+		if (contentType == null || !PROOF_TYPES.contains(contentType.toLowerCase(Locale.ROOT))) {
 			throw new BusinessRuleException("El comprobante debe ser una imagen JPG, PNG, WEBP o un PDF");
 		}
 	}
