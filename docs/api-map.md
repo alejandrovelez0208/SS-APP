@@ -310,3 +310,47 @@ g serve/build ya no consultan el backend al iniciar; se renderizan bajo demanda 
 - La migracion V45 deja activa solo `el-poblado`; las demas zonas permanecen guardadas pero inactivas.
 - `AdService` rechaza guardar/publicar anuncios con una zona inactiva; el editor muestra la zona oculta como opcion legado deshabilitada y pide elegir una activa.
 - `ZoneApiService` ya no cachea de forma permanente las zonas: los formularios y el catalogo reflejan los cambios sin recargar toda la app.
+
+## HU-09 / HU-10 - Reportes publicos y sitemap por umbral (2026-12-28)
+
+- `POST /api/public/listings/{adId}/report` (alias `/api/public/ads/{adId}/report`) y alias legacy `POST /api/public/profiles/{profileId}/report` aceptan `{ reason, details }`, no exigen sesion y responden 201 con el reporte creado sin datos personales del visitante (sin email ni hash de IP). Motivo vacio responde 400; exceder `reports_rate_limit_per_hour` (app_setting, default 10) responde 429.
+- `profile_report` agrega `ad_id` nullable, `urgent` (motivo de menor de edad) y `reporter_ip_hash` (SHA-256 con salt, nunca IP en claro). `GET /api/admin/reports` devuelve `adId`, `urgent` y `ageMinutes`; ordena urgentes primero y luego por antiguedad. `PATCH /api/admin/reports/{id}` acepta `note` opcional para el motivo de la revision, que se registra en auditoria; `hideProfile` deja el perfil INACTIVE y fuera del catalogo.
+- `ZoneDto` expone `indexable` calculado en backend con `catalog_index_threshold`; `/sitemap.xml` solo incluye zonas con `indexable=true` y el frontend usa el mismo flag para meta robots.
+
+## HU-09 / HU-10 - Arquitectura
+
+- Los reportes publicos se resuelven por `adId` en la ruta canonica de listings y guardan el perfil asociado; la ruta legacy por perfil deja `ad_id` nulo. La urgencia se clasifica en backend por el motivo (espanol/ingles) y el rate limit usa el hash de IP con el mismo salt de eventos anonimos.
+- La cola admin conserva las acciones existentes de revision y agrega nota de resolucion en auditoria. El frontend de la ficha envia `adId ?? id` y separa motivo/detalle.
+- La indexabilidad de zonas queda centralizada en `ZoneDto.indexable` para evitar divergencia entre sitemap y meta robots.
+
+## HU-11 - Legales en espanol y consentimiento de registro (2026-12-28)
+
+- Migracion V47 reemplaza los documentos legales `terms` y `privacy` por textos en espanol (Ley 1581 de 2012, Decreto 1377 de 2013, derechos, canal de atencion, transferencias y aviso para visitantes) con version `2026-12-28` y actualiza `terms_version`.
+- `POST /api/auth/signup` exige `termsAccepted=true`; sin aceptacion responde 400/422 segun validacion. La cuenta guarda `terms_accepted_version`, `privacy_accepted_version` y `terms_accepted_at`.
+- El registro (independiente, agencia y miembro) incluye casilla no preseleccionada con enlaces a Terminos y Politica; el boton de avance permanece deshabilitado hasta marcarla. La pagina publica muestra version y fecha de actualizacion en `/terms` y `/privacy` (alias `/terminos` y `/privacidad`).
+
+## HU-12 - Validacion de Didit (2026-12-28)
+
+- `GET /v3/session/{id}/decision/` de Didit se lee como decision completa (`DiditClient.fetchDecision`): documento, liveness pasivo, face match 1:1 y edad tomada del documento. `IDENTITY_VERIFIED` exige los tres checks configurados en `verification_required_checks` y edad documental >= `minimum_age` (18).
+- El webhook `Approved` consulta la decision completa antes de aprobar; si la consulta falla la solicitud queda pendiente. Refresh, reconciliacion y expiracion aplican la misma validacion. El resumen de checks se guarda en `verification_request.provider_checks`; nunca documentos ni selfies.
+- Age Estimation standalone exige edad estimada >= `verification_age_pass_min` (23 por defecto) y envia ese umbral configurable como `age_estimation_decline_threshold`; por debajo se escala a Full ID. V48 actualiza `/como-verificamos`.
+
+## HU-14 y HU-17 - Pedidos de pago/planes y trafico interno (2026-12-28)
+
+- `PaymentOrder` agrega `order_type` (`CREDIT_PACK` o `PLAN`), `plan_code`, `period_months` y `rejection_reason`; `pack_id` pasa a nullable. `POST /api/credits/orders/plan` crea pedidos de plan mensual. Aprobar un pedido `PLAN` asigna la suscripcion con `SubscriptionService.assignPlan`; rechazar exige motivo obligatorio y lo expone al anunciante. El comprobante se sirve con content-type detectado y solo ADMIN.
+- Admin > Pedidos: lista con filtros, aprobar/rechazar con motivo, visor autenticado de comprobante, contador de pendientes en el menu y formulario de asignacion manual de plan. El panel muestra el motivo de rechazo en Mis pedidos.
+- `POST /view`, `/gallery-view`, `/contact` (listings, aliases y showcase) excluyen de VIEW/CONTACT_CLICK/GALLERY_OPEN a sesiones ADMIN/MODERATOR, la cuenta duena del anuncio y user agents internos configurados en `internal_traffic_user_agents`; el resto sigue anonimo con hash de IP y user agent. Los descartes se registran solo en log interno.
+
+## HU-13, HU-15 y HU-16 (2026-12-28)
+
+- Nuevos endpoints admin: `GET/PUT /api/admin/didit/balance` para registrar/consultar saldo y fallo de Didit; `GET /api/admin/ops/today` para contadores de colas y onboarding atascado; `GET /api/admin/funnel?days=&accountType=&zone=` con segmentacion y umbral configurable `funnel_alert_threshold`.
+- Settings nuevos en V51: saldo/vencimiento/fallo Didit, destinatarios y frecuencia de avisos (`admin_alert_email`, `admin_alert_whatsapp`, `admin_digest_frequency`, `admin_alert_pending_order_hours`, `admin_alert_low_balance_checks`), umbral de embudo y dias de onboarding pausado.
+- `AdminAlertService` envia resumen programado por email/WhatsApp opcional y alertas inmediatas de reporte urgente, saldo Didit bajo, pedidos antiguos; registra envios/fallos en auditoria. Admin > Hoy muestra colas, cuentas atascadas, saldo Didit y ajustes de avisos; Admin > Embudo muestra la conversion filtrada.
+
+## Bajas auditables, notificaciones in-app y dialogos (2026-12-28)
+
+- `GET /api/admin/takedowns` lista las bajas (activas y restauradas) con entidad, cuenta, estado anterior, snapshot JSON, motivo visible para el usuario, nota interna y auditoria de quien creo/restauro.
+- `POST /api/admin/takedowns/{id}/restore` restaura la publicacion (perfil a su estado anterior), registra auditoria `TAKEDOWN_RESTORED` y notifica al usuario; la baja registra `PROFILE_TAKEDOWN`.
+- `GET /api/panel/notifications` devuelve las notificaciones no leidas de la cuenta autenticada; `POST /api/panel/notifications/{id}/read` las marca como leidas.
+- El perfil dado de baja (reporte con `hideProfile`) guarda snapshot y genera una notificacion `MODERATION_TAKEDOWN` visible como banner en el panel.
+- Los dialogos de motivo y confirmacion usan `ReasonDialog` / `ConfirmDialog` via `DialogService` (sin `window.prompt/confirm`): rechazo de anuncios, baja desde reportes, rechazo de pedidos, apelacion de verificacion y gestion de contenido/plantillas/boost/opciones en Admin > Contenido.

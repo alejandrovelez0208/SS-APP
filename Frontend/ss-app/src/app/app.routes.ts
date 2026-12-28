@@ -18,7 +18,17 @@ export const routes: Routes = [
     data: { slug: 'terms' },
   },
   {
+    path: 'terminos',
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
+    data: { slug: 'terms' },
+  },
+  {
     path: 'privacy',
+    loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
+    data: { slug: 'privacy' },
+  },
+  {
+    path: 'privacidad',
     loadComponent: () => import('./features/legal/legal-page').then((m) => m.LegalPage),
     data: { slug: 'privacy' },
   },

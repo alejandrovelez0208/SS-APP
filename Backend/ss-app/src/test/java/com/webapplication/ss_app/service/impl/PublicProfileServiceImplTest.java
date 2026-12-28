@@ -27,6 +27,7 @@ import com.webapplication.ss_app.entity.Account;
 import com.webapplication.ss_app.entity.Ad;
 import com.webapplication.ss_app.entity.Profile;
 import com.webapplication.ss_app.entity.User;
+import com.webapplication.ss_app.entity.Zone;
 import com.webapplication.ss_app.exception.ResourceNotFoundException;
 import com.webapplication.ss_app.repositories.interfaz.AdRepository;
 import com.webapplication.ss_app.repositories.interfaz.ProfileRepository;
@@ -46,9 +47,41 @@ class PublicProfileServiceImplTest {
 	private UserRepository userRepository;
 	@Mock
 	private ZoneRepository zoneRepository;
+	@Mock
+	private SiteConfigService siteConfigService;
 
 	@InjectMocks
 	private PublicProfileServiceImpl service;
+
+	@Test
+	void activeZonesExposeIndexableFlagUsingThreshold() {
+		Zone small = new Zone();
+		small.setId(1L);
+		small.setSlug("el-poblado");
+		small.setName("El Poblado");
+		small.setCity("Medellín");
+		small.setCitySlug("medellin");
+		small.setActive(true);
+		Zone big = new Zone();
+		big.setId(2L);
+		big.setSlug("laureles-estadio");
+		big.setName("Laureles - Estadio");
+		big.setCity("Medellín");
+		big.setCitySlug("medellin");
+		big.setActive(true);
+		when(zoneRepository.findByActiveTrueOrderByNameAsc()).thenReturn(List.of(small, big));
+		when(siteConfigService.intValue("catalog_index_threshold", 5)).thenReturn(5);
+		when(adRepository.countPublicByZoneSlug("el-poblado", AdStatus.ACTIVE, AccountStatus.ACTIVE))
+				.thenReturn(4L);
+		when(adRepository.countPublicByZoneSlug("laureles-estadio", AdStatus.ACTIVE, AccountStatus.ACTIVE))
+				.thenReturn(5L);
+
+		var zones = service.getActiveZones();
+
+		assertEquals(2, zones.size());
+		assertEquals(false, zones.get(0).isIndexable());
+		assertEquals(true, zones.get(1).isIndexable());
+	}
 
 	@Test
 	void delegatesPublicLookupToAdService() {

@@ -283,3 +283,11 @@
     padding: 24px 16px;
   }
 }
+
+/* Moderation campaign banner */
+.moderation-notice {
+  border-color: rgba(255, 143, 143, 0.55) !important;
+  background: rgba(235, 87, 87, 0.1) !important;
+}
+.moderation-notice > mat-icon { color: #ff8f8f !important; }
+.mobile-brand { display: inline-flex; align-items: center; flex: 1; justify-content: center; color: inherit; text-decoration: none; }

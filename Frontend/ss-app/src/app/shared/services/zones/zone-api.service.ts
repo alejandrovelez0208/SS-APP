@@ -13,6 +13,7 @@ export interface Zone {
   seoDescription: string | null;
   introText: string | null;
   profileCount: number;
+  indexable?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

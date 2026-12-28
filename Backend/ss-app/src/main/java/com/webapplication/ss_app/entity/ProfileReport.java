@@ -34,6 +34,15 @@ public class ProfileReport {
 	@Column(name = "reporter_email", length = 255)
 	private String reporterEmail;
 
+	@Column(name = "ad_id")
+	private Long adId;
+
+	@Column(nullable = false)
+	private boolean urgent = false;
+
+	@Column(name = "reporter_ip_hash", length = 64)
+	private String reporterIpHash;
+
 	@Column(nullable = false, length = 80)
 	private String reason;
 

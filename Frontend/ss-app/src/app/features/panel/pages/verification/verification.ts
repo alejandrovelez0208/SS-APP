@@ -7,6 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NotificationService } from '@shared/services/notification/notification.service';
+import { DialogService } from '@shared/services/dialog/dialog.service';
 import { AppOptionsService } from '@core/config/app-options.service';
 import { SiteConfigService } from '@core/config/site-config.service';
 import { ProfileStateService } from '../../data-access/profile-state.service';
@@ -40,6 +41,7 @@ export class PanelVerification implements OnInit {
   private readonly api = inject(VerificationApiService);
   private readonly state = inject(ProfileStateService);
   private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(DialogService);
   readonly siteConfig = inject(SiteConfigService);
   private readonly appOptions = inject(AppOptionsService);
   private readonly route = inject(ActivatedRoute);
@@ -344,26 +346,33 @@ export class PanelVerification implements OnInit {
     if (this.appealBusy() !== null) {
       return;
     }
-    const reason = window.prompt(
-      'Cuéntanos por qué crees que la decisión fue incorrecta (máximo 500 caracteres)',
-      '',
-    );
-    if (!reason || !reason.trim()) {
-      return;
-    }
-    this.appealBusy.set(request.id);
-    this.api.submitAppeal(request.id, reason.trim()).subscribe({
-      next: () => {
-        this.appealBusy.set(null);
-        this.notification.success('Apelación enviada. Nuestro equipo la revisará.');
-        this.load();
-      },
-      error: (error: unknown) => {
-        this.appealBusy.set(null);
-        console.error('Error submitting appeal', error);
-        this.notification.error(this.errorMessage(error, 'No se pudo enviar la apelación.'));
-      },
-    });
+    this.dialog
+      .openReason({
+        title: 'Apelar decisión',
+        message: 'Cuéntanos por qué crees que la decisión fue incorrecta.',
+        label: 'Motivo de la apelación (máximo 500 caracteres)',
+        placeholder: 'Explica brevemente por qué la decisión no es correcta',
+        required: true,
+        confirmText: 'Enviar apelación',
+      })
+      .subscribe((reason) => {
+        if (!reason) {
+          return;
+        }
+        this.appealBusy.set(request.id);
+        this.api.submitAppeal(request.id, reason).subscribe({
+          next: () => {
+            this.appealBusy.set(null);
+            this.notification.success('Apelación enviada. Nuestro equipo la revisará.');
+            this.load();
+          },
+          error: (error: unknown) => {
+            this.appealBusy.set(null);
+            console.error('Error submitting appeal', error);
+            this.notification.error(this.errorMessage(error, 'No se pudo enviar la apelación.'));
+          },
+        });
+      });
   }
 
   retryVerification(): void {

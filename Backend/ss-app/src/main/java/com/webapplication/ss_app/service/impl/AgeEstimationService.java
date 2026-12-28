@@ -47,14 +47,15 @@ public class AgeEstimationService {
 		Long accountId = user != null && user.getAccount() != null ? user.getAccount().getIdAccount() : null;
 		funnelService.record(FunnelService.AGE_CHECK_STARTED, accountId, profileId);
 
-		DiditClient.AgeEstimation estimation = diditClient.estimateAge(selfie);
+		double threshold = siteConfigService.doubleValue("verification_age_pass_min", passMin);
+		DiditClient.AgeEstimation estimation = diditClient.estimateAge(selfie, threshold);
 		boolean livenessOk = "Approved".equals(estimation.status());
 		Double age = estimation.age();
 
 		String result;
 		if (age == null || !livenessOk) {
 			result = "ESCALATE";
-		} else if (age > siteConfigService.doubleValue("verification_age_pass_min", passMin)) {
+		} else if (age >= threshold) {
 			result = "PASS";
 		} else {
 			result = "ESCALATE";

@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
 import { StepActions } from '@shared/components/step-actions/step-actions';
 import { CREDENTIALS_FIELDS } from '../../constants/signup-fields';
 
@@ -15,6 +16,7 @@ import { CREDENTIALS_FIELDS } from '../../constants/signup-fields';
     MatIconModule,
     MatInputModule,
     ReactiveFormsModule,
+    RouterLink,
     StepActions,
   ],
   templateUrl: './credentials-step.html',
@@ -48,7 +50,8 @@ export class CredentialsStep {
     return (
       this.form.get('email')?.valid === true &&
       this.form.get('password')?.valid === true &&
-      this.form.get('confirmPassword')?.valid === true
+      this.form.get('confirmPassword')?.valid === true &&
+      this.form.get('termsAccepted')?.valid === true
     );
   }
 }

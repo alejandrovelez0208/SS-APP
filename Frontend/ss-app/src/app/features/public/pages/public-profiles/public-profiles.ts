@@ -285,15 +285,19 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  private isZoneIndexable(zone: Zone): boolean {
+    return (
+      zone.indexable ??
+      zone.profileCount >= this.siteConfig.number('catalog_index_threshold', 0)
+    );
+  }
+
   private updateRobots(): void {
-    const zone = this.zoneInfo();
+    const zone = this.displayZone();
     if (zone) {
       this.meta.updateTag({
         name: 'robots',
-        content:
-        zone.profileCount >= this.siteConfig.number('catalog_index_threshold', 0)
-          ? 'index,follow'
-          : 'noindex,follow',
+        content: this.isZoneIndexable(zone) ? 'index,follow' : 'noindex,follow',
       });
       return;
     }
@@ -362,10 +366,7 @@ export class PublicProfiles implements OnInit, AfterViewInit, OnDestroy {
       });
       this.meta.updateTag({
         name: 'robots',
-        content:
-          zone.profileCount >= this.siteConfig.number('catalog_index_threshold', 0)
-            ? 'index,follow'
-            : 'noindex,follow',
+        content: this.isZoneIndexable(zone) ? 'index,follow' : 'noindex,follow',
       });
       return;
     }

@@ -73,6 +73,8 @@ public class AuthServiceImpl implements AuthService {
 
 	private final FunnelService funnelService;
 
+	private final LegalDocumentService legalDocumentService;
+
 	@Override
 	@Transactional
 	public LoginResponse signup(UserRequest userRequest) {
@@ -83,6 +85,13 @@ public class AuthServiceImpl implements AuthService {
 		}
 
 		PasswordPolicy.validate(userRequest.getPassword());
+
+		if (!Boolean.TRUE.equals(userRequest.getTermsAccepted())) {
+			throw new BusinessRuleException("Debes aceptar los términos y la política de privacidad");
+		}
+
+		String termsVersion = legalDocumentService.getActive("terms").getVersion();
+		String privacyVersion = legalDocumentService.getActive("privacy").getVersion();
 
 		User user = new User();
 		user.setEmail(userRequest.getEmail());
@@ -96,6 +105,9 @@ public class AuthServiceImpl implements AuthService {
 		Account account = new Account();
 		account.setType(userRequest.getAccountType());
 		account.setUserName(userRequest.getUserName());
+		account.setTermsAcceptedVersion(termsVersion);
+		account.setPrivacyAcceptedVersion(privacyVersion);
+		account.setTermsAcceptedAt(Instant.now());
 		account.setOwner(user);
 
 		user.setAccount(account);

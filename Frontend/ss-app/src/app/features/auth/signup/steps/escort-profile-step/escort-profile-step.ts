@@ -98,6 +98,10 @@ export class EscortProfileStep {
     if (this.registering()) {
       return;
     }
+    if (this.escortProfileform.get('termsAccepted')?.value !== true) {
+      this.notification.error('Debes aceptar los términos y la política de privacidad.');
+      return;
+    }
 
     this.registering.set(true);
     this.signupAccount.register(this.escortProfileform, this.accountType).subscribe({

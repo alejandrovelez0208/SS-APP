@@ -52,15 +52,25 @@ img {
 
 :host(.brand-logo--compact) {
   margin: 0;
+  min-width: 0;
   max-width: 100%;
 }
 
 :host(.brand-logo--compact) img {
+  flex-shrink: 0;
+  width: 28px;
   height: 28px;
   margin-right: -4px;
+  object-fit: contain;
+}
+
+:host(.brand-logo--compact) .logo-title {
+  min-width: 0;
 }
 
 :host(.brand-logo--compact) .logo-text {
+  display: block;
+  white-space: nowrap;
   font-size: 1.2rem;
   letter-spacing: 1.8px;
   line-height: 1.2;
@@ -72,11 +82,19 @@ img {
 
 @media (max-width: 1023px) {
   :host(.brand-logo--compact) img {
+    width: 26px;
     height: 26px;
   }
 
   :host(.brand-logo--compact) .logo-text {
     font-size: 1.05rem;
     letter-spacing: 1.4px;
+  }
+}
+
+@media (max-width: 400px) {
+  :host(.brand-logo--compact) .logo-text {
+    font-size: 0.95rem;
+    letter-spacing: 1px;
   }
 }

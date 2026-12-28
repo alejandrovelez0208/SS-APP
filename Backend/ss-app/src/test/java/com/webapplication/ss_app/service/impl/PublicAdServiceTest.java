@@ -233,6 +233,59 @@ class PublicAdServiceTest {
 	}
 
 	@Test
+	void excludesKnownBotUserAgentFromMetrics() {
+		org.springframework.test.util.ReflectionTestUtils.setField(service, "viewRateLimit", 120);
+		Ad ad = activeAd();
+		when(adRepository.findByIdWithDetails(5L)).thenReturn(Optional.of(ad));
+
+		service.recordView(5L, "1.2.3.4", "Mozilla/5.0 compatible; Googlebot/2.1");
+
+		verify(contactEventRepository, org.mockito.Mockito.never()).save(any());
+	}
+
+	@Test
+	void excludesAuthenticatedAdminFromMetrics() {
+		org.springframework.test.util.ReflectionTestUtils.setField(service, "viewRateLimit", 120);
+		Ad ad = activeAd();
+		User admin = new User();
+		admin.setEmail("admin@test.com");
+		admin.setRole(com.webapplication.ss_app.dtos.enums.Role.ADMIN);
+		when(adRepository.findByIdWithDetails(5L)).thenReturn(Optional.of(ad));
+		when(userRepository.findByEmail("admin@test.com")).thenReturn(Optional.of(admin));
+
+		service.recordView(5L, "1.2.3.4", "Mozilla/5.0", "admin@test.com");
+
+		verify(contactEventRepository, org.mockito.Mockito.never()).save(any());
+	}
+
+	@Test
+	void excludesOwnerAccountFromOwnAdMetrics() {
+		org.springframework.test.util.ReflectionTestUtils.setField(service, "viewRateLimit", 120);
+		Ad ad = activeAd();
+		User owner = ad.getProfile().getAccount().getOwner();
+		owner.setEmail("owner@test.com");
+		when(adRepository.findByIdWithDetails(5L)).thenReturn(Optional.of(ad));
+		when(userRepository.findByEmail("owner@test.com")).thenReturn(Optional.of(owner));
+
+		service.recordView(5L, "1.2.3.4", "Mozilla/5.0", "owner@test.com");
+
+		verify(contactEventRepository, org.mockito.Mockito.never()).save(any());
+	}
+
+	@Test
+	void anonymousVisitorStillRecordsMetrics() {
+		org.springframework.test.util.ReflectionTestUtils.setField(service, "viewRateLimit", 120);
+		Ad ad = activeAd();
+		when(adRepository.findByIdWithDetails(5L)).thenReturn(Optional.of(ad));
+		when(contactEventRepository.countByProfileIdAndEventTypeAndIpHashAndOccurredAtAfter(
+				any(), any(), any(), any())).thenReturn(0L);
+
+		service.recordView(5L, "1.2.3.4", "Mozilla/5.0");
+
+		verify(contactEventRepository).save(any(ProfileContactEvent.class));
+	}
+
+	@Test
 	void profileContactRedirectsToWhatsappUsingPublicActiveAd() {
 		org.springframework.test.util.ReflectionTestUtils.setField(service, "viewRateLimit", 120);
 		org.springframework.test.util.ReflectionTestUtils.setField(service, "contactRateLimit", 30);
@@ -256,6 +309,7 @@ class PublicAdServiceTest {
 		User owner = new User();
 		owner.setEnabled(true);
 		account.setOwner(owner);
+		owner.setAccount(account);
 
 		Profile profile = new Profile();
 		profile.setId(1L);

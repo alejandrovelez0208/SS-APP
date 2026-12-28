@@ -131,6 +131,12 @@ public class GlobalExceptionHandler {
 		return buildResponse(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
 	}
 
+	@ExceptionHandler(IllegalArgumentException.class)
+	public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
+		log.warn("IllegalArgumentException: {}", ex.getMessage());
+		return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+	}
+
 	@ExceptionHandler(ProfileAlreadyExistsException.class)
 	public ResponseEntity<Map<String, Object>> ProfileAlreadyExistsException(ProfileAlreadyExistsException ex) {
 		log.warn("ProfileAlreadyExistsException: {}", ex.getMessage());

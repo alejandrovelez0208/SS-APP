@@ -2,7 +2,14 @@
   <mat-sidenav #drawer class="admin-sidebar" [mode]="isMobile() ? 'over' : 'side'" [opened]="!isMobile()">
     <div class="sidebar-inner">
       <div class="sidebar-brand">
-        <span>Admin Panel</span>
+        <a
+          class="sidebar-brand-link"
+          routerLink="/admin/overview"
+          aria-label="Ir al resumen del panel admin"
+          (click)="closeMenu(drawer)"
+        >
+          <app-brand-logo variant="compact" />
+        </a>
         <app-role-badge [role]="role()" />
       </div>
 
@@ -51,6 +58,18 @@
           Audit
         </a>
         @if (isAdmin()) {
+        <a routerLink="/admin/today" routerLinkActive="active" (click)="closeMenu(drawer)">
+          <mat-icon>today</mat-icon>
+          Hoy
+        </a>
+        <a routerLink="/admin/takedowns" routerLinkActive="active" (click)="closeMenu(drawer)">
+          <mat-icon>restore</mat-icon>
+          Bajas y recuperación
+        </a>
+        <a routerLink="/admin/funnel" routerLinkActive="active" (click)="closeMenu(drawer)">
+          <mat-icon>filter_alt</mat-icon>
+          Embudo
+        </a>
         <a routerLink="/admin/user-control" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>manage_accounts</mat-icon>
           User Control
@@ -62,6 +81,13 @@
         <a routerLink="/admin/content" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>edit_note</mat-icon>
           Sitio y contenido
+        </a>
+        <a routerLink="/admin/payments" routerLinkActive="active" (click)="closeMenu(drawer)">
+          <mat-icon>payments</mat-icon>
+          Pedidos
+          @if (pendingPayments() > 0) {
+            <span class="nav-count">{{ pendingPayments() }}</span>
+          }
         </a>
         <a routerLink="/admin/zones" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>map</mat-icon>
@@ -88,7 +114,9 @@
       <button mat-icon-button type="button" aria-label="Open menu" (click)="drawer.open()">
         <mat-icon>menu</mat-icon>
       </button>
-      <span>Admin Panel</span>
+      <a class="mobile-brand" routerLink="/admin/overview" aria-label="Ir al resumen del panel admin">
+        <app-brand-logo variant="compact" />
+      </a>
       <app-role-badge [role]="role()" />
     </header>
 

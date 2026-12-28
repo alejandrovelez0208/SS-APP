@@ -53,10 +53,12 @@ test.describe('Admin - Anuncios en revisión (HU-01)', () => {
         moderationReason: rejectedReason,
       });
     });
-    page.once('dialog', (dialog) => dialog.accept('Fotos borrosas'));
-
     await page.goto('/admin/listings');
     await page.getByRole('button', { name: 'Rechazar' }).click();
+
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Motivo del rechazo').fill('Fotos borrosas');
+    await dialog.getByRole('button', { name: 'Rechazar anuncio' }).click();
 
     await expect(page.getByText('Anuncio rechazado.')).toBeVisible();
     await expect(page.getByText('Aviso pendiente de revisión')).toHaveCount(0);

@@ -11,6 +11,18 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./pages/overview/overview').then((m) => m.Overview),
       },
       {
+        path: 'today',
+        loadComponent: () => import('./pages/today/today').then((m) => m.AdminToday),
+      },
+      {
+        path: 'funnel',
+        loadComponent: () => import('./pages/funnel/funnel').then((m) => m.AdminFunnel),
+      },
+      {
+        path: 'takedowns',
+        loadComponent: () => import('./pages/takedowns/takedowns').then((m) => m.AdminTakedowns),
+      },
+      {
         path: 'accounts',
         loadComponent: () => import('./pages/accounts/accounts').then((m) => m.Accounts),
       },
@@ -52,6 +64,10 @@ export const adminRoutes: Routes = [
       {
         path: 'reports',
         loadComponent: () => import('./pages/reports/reports').then((m) => m.AdminReports),
+      },
+      {
+        path: 'payments',
+        loadComponent: () => import('./pages/payments/payments').then((m) => m.AdminPayments),
       },
       {
         path: 'settings',

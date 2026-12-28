@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { NotificationService } from '@shared/services/notification/notification.service';
+import { DialogService } from '@shared/services/dialog/dialog.service';
 import { CurrencyInputDirective } from '@shared/directives/currency-input.directive';
 import { parseCop } from '@shared/utils/currency-format';
 import {
@@ -48,13 +49,16 @@ const SETTING_LABELS: Record<string, string> = {
   guarantee_credits: 'Garantía: créditos devueltos',
   verification_age_pass_min: 'Edad mínima estimada para aprobar',
   verification_consent_version: 'Versión de consentimiento de verificación',
+  verification_required_checks: 'Checks mínimos de Didit (separados por coma)',
   terms_version: 'Versión de términos y privacidad',
   payment_methods: 'Métodos de pago',
   payment_instructions: 'Instrucciones de pago',
   age_gate_leave_url: 'URL de salida de la barrera de edad',
   minimum_age: 'Edad mínima',
   ad_editor_placeholder: 'Placeholder del título del anuncio',
+  internal_traffic_user_agents: 'User agents internos/monitoreo excluidos (separados por coma)',
   ads_new_days: 'Días que dura la etiqueta "Nueva"',
+  reports_rate_limit_per_hour: 'Reportes públicos por hora (por IP)',
   whatsapp_message_template: 'Plantilla de mensaje de WhatsApp',
   whatsapp_weekly_template: 'Plantilla semanal de WhatsApp',
 };
@@ -68,6 +72,7 @@ const SETTING_LABELS: Record<string, string> = {
 export class AdminContent implements OnInit {
   private readonly api = inject(AdminSiteApiService);
   private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(DialogService);
 
   readonly loading = signal(false);
   readonly settings = signal<Record<string, string>>({});
@@ -267,18 +272,28 @@ export class AdminContent implements OnInit {
   }
 
   addLegal(): void {
-    const slug = window.prompt('Slug del documento (ej. cookies)')?.trim().toLowerCase();
-    if (!slug) {
-      return;
-    }
-    const doc: AdminLegalDocument = {
-      slug,
-      title: slug,
-      body: '',
-      version: 'v1',
-      active: true,
-    };
-    this.legal.update((docs) => [...docs, doc]);
+    this.dialog
+      .openReason({
+        title: 'Nuevo documento legal',
+        label: 'Slug del documento',
+        placeholder: 'Ej. cookies',
+        required: true,
+        confirmText: 'Crear documento',
+      })
+      .subscribe((slug) => {
+        if (!slug) {
+          return;
+        }
+        const normalized = slug.toLowerCase();
+        const doc: AdminLegalDocument = {
+          slug: normalized,
+          title: normalized,
+          body: '',
+          version: 'v1',
+          active: true,
+        };
+        this.legal.update((docs) => [...docs, doc]);
+      });
   }
 
   patchTemplate(id: number, field: keyof AdminAdTemplate, value: unknown): void {
@@ -339,19 +354,29 @@ export class AdminContent implements OnInit {
   }
 
   deleteTemplate(template: AdminAdTemplate): void {
-    if (!window.confirm(`¿Eliminar la plantilla "${template.title}"?`)) {
-      return;
-    }
-    this.api.deleteTemplate(template.id).subscribe({
-      next: () => {
-        this.templates.update((items) => items.filter((item) => item.id !== template.id));
-        this.notification.success('Plantilla eliminada.');
-      },
-      error: (error: unknown) => {
-        console.error('Error deleting template', error);
-        this.notification.error('No se pudo eliminar la plantilla.');
-      },
-    });
+    this.dialog
+      .openConfirmation(
+        'Eliminar plantilla',
+        `¿Eliminar la plantilla "${template.title}"?`,
+        'Eliminar',
+        'Cancelar',
+        'danger',
+      )
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        this.api.deleteTemplate(template.id).subscribe({
+          next: () => {
+            this.templates.update((items) => items.filter((item) => item.id !== template.id));
+            this.notification.success('Plantilla eliminada.');
+          },
+          error: (error: unknown) => {
+            console.error('Error deleting template', error);
+            this.notification.error('No se pudo eliminar la plantilla.');
+          },
+        });
+      });
   }
 
   patchBoost(id: number, field: keyof AdminBoostOption, value: unknown): void {
@@ -391,44 +416,68 @@ export class AdminContent implements OnInit {
   }
 
   addBoost(): void {
-    const days = Number(window.prompt('Duración en días (ej. 14)'));
-    if (!days || days < 1) {
-      return;
-    }
-    this.api
-      .createBoostOption({
-        days,
-        credits: 1,
-        label: `${days} days`,
-        sortOrder: this.boostOptions().length + 1,
-        active: true,
+    this.dialog
+      .openReason({
+        title: 'Nueva opción de boost',
+        label: 'Duración en días',
+        placeholder: 'Ej. 14',
+        required: true,
+        confirmText: 'Crear opción',
       })
-      .subscribe({
-        next: (created) => {
-          this.boostOptions.update((items) => [...items, created]);
-          this.notification.success('Opción de boost creada.');
-        },
-        error: (error: unknown) => {
-          console.error('Error creating boost option', error);
-          this.notification.error('No se pudo crear la opción de boost.');
-        },
+      .subscribe((value) => {
+        if (value === undefined) {
+          return;
+        }
+        const days = Number(value);
+        if (!Number.isFinite(days) || days < 1) {
+          this.notification.error('Ingresa una duración válida en días.');
+          return;
+        }
+        this.api
+          .createBoostOption({
+            days,
+            credits: 1,
+            label: `${days} days`,
+            sortOrder: this.boostOptions().length + 1,
+            active: true,
+          })
+          .subscribe({
+            next: (created) => {
+              this.boostOptions.update((items) => [...items, created]);
+              this.notification.success('Opción de boost creada.');
+            },
+            error: (error: unknown) => {
+              console.error('Error creating boost option', error);
+              this.notification.error('No se pudo crear la opción de boost.');
+            },
+          });
       });
   }
 
   deleteBoost(option: AdminBoostOption): void {
-    if (!window.confirm(`¿Eliminar la opción de ${option.days} días?`)) {
-      return;
-    }
-    this.api.deleteBoostOption(option.id).subscribe({
-      next: () => {
-        this.boostOptions.update((items) => items.filter((item) => item.id !== option.id));
-        this.notification.success('Opción de boost eliminada.');
-      },
-      error: (error: unknown) => {
-        console.error('Error deleting boost option', error);
-        this.notification.error('No se pudo eliminar la opción de boost.');
-      },
-    });
+    this.dialog
+      .openConfirmation(
+        'Eliminar opción de boost',
+        `¿Eliminar la opción de ${option.days} días?`,
+        'Eliminar',
+        'Cancelar',
+        'danger',
+      )
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        this.api.deleteBoostOption(option.id).subscribe({
+          next: () => {
+            this.boostOptions.update((items) => items.filter((item) => item.id !== option.id));
+            this.notification.success('Opción de boost eliminada.');
+          },
+          error: (error: unknown) => {
+            console.error('Error deleting boost option', error);
+            this.notification.error('No se pudo eliminar la opción de boost.');
+          },
+        });
+      });
   }
 
   patchOption(id: number, field: keyof AdminAppOption, value: unknown): void {
@@ -475,47 +524,80 @@ export class AdminContent implements OnInit {
   }
 
   addOption(): void {
-    const groupCode = window.prompt('Grupo (GENDER, ORIENTATION, HAIR_COLOR, DOCUMENT_TYPE, PROFILE_TYPE...)')?.trim().toUpperCase();
-    const optionValue = window.prompt('Valor interno (ej. OTHER)')?.trim();
-    if (!groupCode || !optionValue) {
-      return;
-    }
-    this.api
-      .createOption({
-        groupCode,
-        optionValue,
-        label: optionValue,
-        description: null,
-        imageUrl: null,
-        icon: null,
-        sortOrder: this.options().length + 1,
-        active: true,
+    this.dialog
+      .openReason({
+        title: 'Nuevo valor de opción',
+        label: 'Grupo (GENDER, ORIENTATION, HAIR_COLOR, DOCUMENT_TYPE, PROFILE_TYPE...)',
+        required: true,
+        confirmText: 'Continuar',
       })
-      .subscribe({
-        next: (created) => {
-          this.options.update((items) => [...items, created]);
-          this.notification.success('Opción creada.');
-        },
-        error: (error: unknown) => {
-          console.error('Error creating option', error);
-          this.notification.error('No se pudo crear la opción.');
-        },
+      .subscribe((groupValue) => {
+        if (!groupValue) {
+          return;
+        }
+        const groupCode = groupValue.trim().toUpperCase();
+        this.dialog
+          .openReason({
+            title: 'Nuevo valor de opción',
+            message: `Grupo: ${groupCode}`,
+            label: 'Valor interno',
+            placeholder: 'Ej. OTHER',
+            required: true,
+            confirmText: 'Crear opción',
+          })
+          .subscribe((optionValueRaw) => {
+            if (!optionValueRaw) {
+              return;
+            }
+            const optionValue = optionValueRaw.trim();
+            this.api
+              .createOption({
+                groupCode,
+                optionValue,
+                label: optionValue,
+                description: null,
+                imageUrl: null,
+                icon: null,
+                sortOrder: this.options().length + 1,
+                active: true,
+              })
+              .subscribe({
+                next: (created) => {
+                  this.options.update((items) => [...items, created]);
+                  this.notification.success('Opción creada.');
+                },
+                error: (error: unknown) => {
+                  console.error('Error creating option', error);
+                  this.notification.error('No se pudo crear la opción.');
+                },
+              });
+          });
       });
   }
 
   deleteOption(option: AdminAppOption): void {
-    if (!window.confirm(`¿Eliminar la opción "${option.label}"?`)) {
-      return;
-    }
-    this.api.deleteOption(option.id).subscribe({
-      next: () => {
-        this.options.update((items) => items.filter((item) => item.id !== option.id));
-        this.notification.success('Opción eliminada.');
-      },
-      error: (error: unknown) => {
-        console.error('Error deleting option', error);
-        this.notification.error('No se pudo eliminar la opción.');
-      },
-    });
+    this.dialog
+      .openConfirmation(
+        'Eliminar opción',
+        `¿Eliminar la opción "${option.label}"?`,
+        'Eliminar',
+        'Cancelar',
+        'danger',
+      )
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        this.api.deleteOption(option.id).subscribe({
+          next: () => {
+            this.options.update((items) => items.filter((item) => item.id !== option.id));
+            this.notification.success('Opción eliminada.');
+          },
+          error: (error: unknown) => {
+            console.error('Error deleting option', error);
+            this.notification.error('No se pudo eliminar la opción.');
+          },
+        });
+      });
   }
 }

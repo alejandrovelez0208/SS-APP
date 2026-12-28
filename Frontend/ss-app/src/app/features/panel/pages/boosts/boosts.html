@@ -117,7 +117,12 @@
       <h3>Mis pedidos</h3>
       @for (order of orders(); track order.id) {
         <p class="pack-line">
-          <strong>{{ order.credits }} créditos · {{ order.amountCop }} COP</strong>
+          <span>
+            <strong>{{ order.credits }} créditos · {{ order.amountCop }} COP</strong>
+            @if (order.rejectionReason) {
+              <small class="order-reason">Motivo: {{ order.rejectionReason }}</small>
+            }
+          </span>
           <span [class]="'order-status status-' + order.status.toLowerCase()">
             {{ statusLabel(order.status) }}
           </span>

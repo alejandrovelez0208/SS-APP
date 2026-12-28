@@ -93,6 +93,9 @@ class AuthServiceImplTest {
 	@Mock
 	private FunnelService funnelService;
 
+	@Mock
+	private LegalDocumentService legalDocumentService;
+
 	@InjectMocks
 	private AuthServiceImpl service;
 
@@ -100,6 +103,10 @@ class AuthServiceImplTest {
 	void setUp() {
 		when(jwtUtil.generateToken(anyString(), anyString())).thenReturn("access-token");
 		when(refreshTokenService.createToken(any(User.class))).thenReturn("refresh-token");
+		when(legalDocumentService.getActive("terms")).thenReturn(
+				com.webapplication.ss_app.dtos.response.LegalDocumentDto.builder().slug("terms").version("2026-12-28").build());
+		when(legalDocumentService.getActive("privacy")).thenReturn(
+				com.webapplication.ss_app.dtos.response.LegalDocumentDto.builder().slug("privacy").version("2026-12-28").build());
 	}
 
 	@Test
@@ -109,6 +116,7 @@ class AuthServiceImplTest {
 		request.setPassword("secret123");
 		request.setUserName("New User");
 		request.setAccountType(AccountType.INDEPENDENT);
+		request.setTermsAccepted(true);
 
 		when(userRepository.existsByEmail("new@test.com")).thenReturn(false);
 		when(passwordEncoder.encode("secret123")).thenReturn("encoded");
@@ -121,7 +129,27 @@ class AuthServiceImplTest {
 		assertEquals("New User", response.getFullName());
 		assertEquals("access-token", response.getToken());
 		assertEquals("refresh-token", response.getRefreshToken());
+		org.mockito.ArgumentCaptor<Account> accountCaptor = org.mockito.ArgumentCaptor.forClass(Account.class);
+		verify(accountRepository).save(accountCaptor.capture());
+		assertEquals("2026-12-28", accountCaptor.getValue().getTermsAcceptedVersion());
+		assertEquals("2026-12-28", accountCaptor.getValue().getPrivacyAcceptedVersion());
+		assertTrue(accountCaptor.getValue().getTermsAcceptedAt() != null);
 		verify(emailService).sendVerificationEmail(org.mockito.ArgumentMatchers.eq("new@test.com"), anyString());
+	}
+
+	@Test
+	void signupRejectsWithoutTermsAcceptance() {
+		UserRequest request = new UserRequest();
+		request.setEmail("noterms@test.com");
+		request.setPassword("secret123");
+		request.setUserName("No Terms");
+		request.setAccountType(AccountType.INDEPENDENT);
+		request.setTermsAccepted(false);
+
+		assertThrows(com.webapplication.ss_app.exception.BusinessRuleException.class,
+				() -> service.signup(request));
+
+		verify(accountRepository, never()).save(any(Account.class));
 	}
 
 	@Test
@@ -131,6 +159,7 @@ class AuthServiceImplTest {
 		request.setPassword("secret123");
 		request.setUserName("Member");
 		request.setAccountType(AccountType.MEMBER);
+		request.setTermsAccepted(true);
 		request.setIdentity(Gender.MALE);
 		request.setPreference(MemberPreferenceType.WOMAN);
 

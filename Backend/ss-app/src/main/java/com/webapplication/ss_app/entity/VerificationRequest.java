@@ -87,6 +87,9 @@ public class VerificationRequest {
 	@Column(name = "provider_event_at")
 	private Instant providerEventAt;
 
+	@Column(name = "provider_checks", length = 500)
+	private String providerChecks;
+
 	@Column(name = "risk_score")
 	private Integer riskScore;
 

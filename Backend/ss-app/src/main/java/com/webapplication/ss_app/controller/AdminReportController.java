@@ -40,6 +40,6 @@ public class AdminReportController {
 	public ResponseEntity<ProfileReportDto> review(@PathVariable Long id,
 			@Valid @RequestBody AdminReportUpdateRequest request, Authentication authentication) {
 		return ResponseEntity.ok(reportService.review(id, request.getStatus(), request.isHideProfile(),
-				authentication.getName()));
+				request.getNote(), authentication.getName()));
 	}
 }

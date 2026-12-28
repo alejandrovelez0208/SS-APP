@@ -147,6 +147,22 @@ test.describe('Catálogo público', () => {
     await expect(page.getByRole('link', { name: 'Todas las zonas' })).toBeVisible();
   });
 
+  test('respeta indexable del backend para meta robots', async ({ page }) => {
+    await mockApiFallback(page);
+    await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));
+    let indexable = true;
+    await page.route(`${API}/public/zones`, (route) =>
+      json(route, [{ ...elPobladoZone, profileCount: 5, indexable }]),
+    );
+
+    await page.goto('/profiles');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'index,follow');
+
+    indexable = false;
+    await page.goto('/profiles');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex,follow');
+  });
+
   test('una ruta de zona oculta redirige al directorio', async ({ page }) => {
     await mockApiFallback(page);
     await page.route('**/api/public/listings?**', (route) => json(route, publicProfilePage));

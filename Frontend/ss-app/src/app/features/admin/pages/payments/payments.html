@@ -1,0 +1,119 @@
+<header class="page-header">
+  <div>
+    <h1>Pedidos de pago</h1>
+    <p class="page-description">
+      Revisa comprobantes y aprueba o rechaza pedidos de créditos y planes.
+    </p>
+  </div>
+  <button mat-stroked-button class="text-button" type="button" (click)="load()" [disabled]="loading()">
+    <mat-icon>refresh</mat-icon>
+    Actualizar
+  </button>
+</header>
+
+<div class="toolbar">
+  <mat-form-field appearance="outline" class="filter-field">
+    <mat-label>Estado</mat-label>
+    <mat-select [value]="status()" (valueChange)="status.set($event); load()">
+      @for (option of statuses; track option) {
+        <mat-option [value]="option">{{ statusLabel(option) }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+@if (loading()) {
+  <section class="data-panel empty-state"><p>Cargando pedidos.</p></section>
+} @else if (error()) {
+  <section class="data-panel empty-state">
+    <p>{{ error() }}</p>
+    <button mat-stroked-button class="text-button" type="button" (click)="load()">Reintentar</button>
+  </section>
+} @else if (orders().length === 0) {
+  <section class="data-panel empty-state"><p>No hay pedidos para este filtro.</p></section>
+} @else {
+  <section class="data-panel orders-panel">
+    <div class="table-scroll">
+      <table class="account-table orders-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Cuenta</th>
+            <th>Concepto</th>
+            <th>Monto</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of orders(); track order.id) {
+            <tr>
+              <td>{{ order.createdAt | date: 'short' }}</td>
+              <td>
+                <strong>{{ order.accountEmail || ('Cuenta #' + order.accountId) }}</strong>
+                <small class="cell-sub">ID {{ order.accountId }}</small>
+              </td>
+              <td>
+                {{ typeLabel(order) }}
+                @if (order.note) {
+                  <small class="cell-sub">Nota: {{ order.note }}</small>
+                }
+                @if (order.rejectionReason) {
+                  <small class="cell-sub rejection">Motivo: {{ order.rejectionReason }}</small>
+                }
+              </td>
+              <td>{{ order.amountCop | number }} COP</td>
+              <td><span class="order-status" [class]="'status-' + order.status.toLowerCase()">{{ statusLabel(order.status) }}</span></td>
+              <td>
+                <div class="actions-cell">
+                  @if (order.hasProof) {
+                    <button mat-stroked-button class="text-button" type="button" (click)="viewProof(order)">
+                      <mat-icon>receipt_long</mat-icon>
+                      Ver comprobante
+                    </button>
+                  }
+                  @if (order.status === 'PENDING') {
+                    <button mat-flat-button class="action-button approve" type="button" [disabled]="savingId() === order.id" (click)="decide(order, true)">
+                      Aprobar
+                    </button>
+                    <button mat-stroked-button class="text-button danger" type="button" [disabled]="savingId() === order.id" (click)="decide(order, false)">
+                      Rechazar
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (proofUrl()) {
+  <section class="data-panel proof-panel">
+    <h2>Comprobante del pedido #{{ proofOrderId() }}</h2>
+    <img [src]="proofUrl()" alt="Comprobante de pago" />
+  </section>
+}
+
+<section class="data-panel assign-panel">
+  <h2>Asignar plan manualmente</h2>
+  <div class="assign-row">
+    <mat-form-field appearance="outline" class="filter-field">
+      <mat-label>ID de cuenta</mat-label>
+      <input matInput type="number" [value]="accountId()" (input)="accountId.set($any($event.target).value)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="filter-field">
+      <mat-label>Plan</mat-label>
+      <mat-select [value]="planCode()" (valueChange)="planCode.set($event)">
+        @for (plan of plans(); track plan.code) {
+          <mat-option [value]="plan.code">{{ plan.name }} · {{ plan.code }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button mat-flat-button class="action-button approve" type="button" [disabled]="assigning()" (click)="assignPlan()">
+      Asignar plan
+    </button>
+  </div>
+</section>
