@@ -88,10 +88,10 @@ export class AdminShell implements OnInit {
   logout(): void {
     this.dialogService
       .openConfirmation(
-        'Logout?',
-        'Are you sure you want to logout?',
-        'Logout',
-        'Cancel',
+        '¿Cerrar sesión?',
+        '¿Seguro que deseas cerrar sesión?',
+        'Cerrar sesión',
+        'Cancelar',
         'warning',
       )
       .subscribe((confirmed) => {

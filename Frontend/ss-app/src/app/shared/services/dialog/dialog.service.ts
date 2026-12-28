@@ -14,7 +14,7 @@ export class DialogService {
   openConfirmation(
     title: string,
     message: string,
-    confirmText: string = 'Confirm',
+    confirmText: string = 'Confirmar',
     cancelText: string = 'Cancelar',
     type: 'warning' | 'danger' | 'info' = 'warning',
   ): Observable<boolean> {
@@ -47,7 +47,7 @@ export class DialogService {
   /**
    * Aviso informativo con un único botón (sin acción de cancelar).
    */
-  openNotice(title: string, message: string, confirmText: string = 'Got it'): Observable<boolean> {
+  openNotice(title: string, message: string, confirmText: string = 'Entendido'): Observable<boolean> {
     const dialogRef = this.dialog.open(ConfirmDialog, {
       ...DIALOG_CONFIG.CONFIRM,
       data: {

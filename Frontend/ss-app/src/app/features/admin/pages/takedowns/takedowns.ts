@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { DialogService } from '@shared/services/dialog/dialog.service';
 import { NotificationService } from '@shared/services/notification/notification.service';
 import { AdminTakedown, AdminTakedownsApiService } from '../../data-access/admin-takedowns-api.service';
 
@@ -14,6 +15,7 @@ import { AdminTakedown, AdminTakedownsApiService } from '../../data-access/admin
 export class AdminTakedowns implements OnInit {
   private readonly api = inject(AdminTakedownsApiService);
   private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(DialogService);
   readonly items = signal<AdminTakedown[]>([]);
   readonly loading = signal(false);
   readonly savingId = signal<number | null>(null);
@@ -29,17 +31,30 @@ export class AdminTakedowns implements OnInit {
   }
 
   restore(item: AdminTakedown): void {
-    this.savingId.set(item.id);
-    this.api.restore(item.id).subscribe({
-      next: (updated) => {
-        this.savingId.set(null);
-        this.items.update((items) => items.map((row) => row.id === updated.id ? updated : row));
-        this.notification.success('Publicación restaurada.');
-      },
-      error: () => {
-        this.savingId.set(null);
-        this.notification.error('No se pudo restaurar la publicación.');
-      },
-    });
+    this.dialog
+      .openConfirmation(
+        'Restaurar publicación',
+        'La publicación y sus anuncios volverán a estar disponibles según su estado anterior. ¿Deseas continuar?',
+        'Restaurar',
+        'Cancelar',
+        'warning',
+      )
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        this.savingId.set(item.id);
+        this.api.restore(item.id).subscribe({
+          next: (updated) => {
+            this.savingId.set(null);
+            this.items.update((items) => items.map((row) => row.id === updated.id ? updated : row));
+            this.notification.success('Publicación restaurada.');
+          },
+          error: () => {
+            this.savingId.set(null);
+            this.notification.error('No se pudo restaurar la publicación.');
+          },
+        });
+      });
   }
 }

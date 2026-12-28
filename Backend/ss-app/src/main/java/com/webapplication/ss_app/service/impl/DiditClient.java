@@ -71,7 +71,7 @@ public class DiditClient {
 
 	public DiditSessionResponse createSession(String vendorData, String callbackUrl) {
 		if (!isConfigured()) {
-			throw new BusinessRuleException("Didit is not configured");
+			throw new BusinessRuleException("La verificación no está disponible en este momento. Escríbenos por WhatsApp.");
 		}
 
 		Map<String, Object> payload = new LinkedHashMap<>();
@@ -104,7 +104,7 @@ public class DiditClient {
 
 			DiditSessionResponse body = objectMapper.readValue(response.body(), DiditSessionResponse.class);
 			if (body == null || !notBlank(body.getUrl())) {
-				throw new BusinessRuleException("Didit returned an empty session");
+				throw new BusinessRuleException("La verificación no está disponible en este momento. Escríbenos por WhatsApp.");
 			}
 			return body;
 
@@ -112,10 +112,10 @@ public class DiditClient {
 			throw exception;
 		} catch (InterruptedException exception) {
 			Thread.currentThread().interrupt();
-			throw new BusinessRuleException("Could not reach the identity verification provider");
+			throw new BusinessRuleException("La verificación no está disponible en este momento. Escríbenos por WhatsApp.");
 		} catch (Exception exception) {
 			log.error("Didit session creation failed", exception);
-			throw new BusinessRuleException("Could not reach the identity verification provider");
+			throw new BusinessRuleException("La verificación no está disponible en este momento. Escríbenos por WhatsApp.");
 		}
 	}
 
@@ -347,7 +347,7 @@ public class DiditClient {
 
 	public AgeEstimation estimateAge(MultipartFile selfie, double ageThreshold) {
 		if (!isConfigured()) {
-			throw new BusinessRuleException("Didit is not configured");
+			throw new BusinessRuleException("La verificación no está disponible en este momento. Escríbenos por WhatsApp.");
 		}
 
 		try {
@@ -368,7 +368,7 @@ public class DiditClient {
 			if (response.statusCode() / 100 != 2) {
 				log.warn("Didit age estimation failed with status {}: {}", response.statusCode(),
 						response.body());
-				throw new BusinessRuleException("Could not estimate age with the provider");
+				throw new BusinessRuleException("La verificación de edad no está disponible en este momento. Escríbenos por WhatsApp.");
 			}
 
 			JsonNode root = objectMapper.readTree(response.body());
@@ -388,10 +388,10 @@ public class DiditClient {
 			throw exception;
 		} catch (InterruptedException exception) {
 			Thread.currentThread().interrupt();
-			throw new BusinessRuleException("Could not reach the identity verification provider");
+			throw new BusinessRuleException("La verificación no está disponible en este momento. Escríbenos por WhatsApp.");
 		} catch (Exception exception) {
 			log.error("Didit age estimation failed", exception);
-			throw new BusinessRuleException("Could not estimate age with the provider");
+			throw new BusinessRuleException("La verificación de edad no está disponible en este momento. Escríbenos por WhatsApp.");
 		}
 	}
 

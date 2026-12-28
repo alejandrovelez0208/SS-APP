@@ -254,6 +254,9 @@ export class PublicProfileDetailPage implements OnInit {
   }
 
   ngOnInit(): void {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = this.language();
+    }
     if (this.preview) {
       const id = this.route.snapshot.paramMap.get('id');
       if (id) {
@@ -307,6 +310,12 @@ export class PublicProfileDetailPage implements OnInit {
   scrollGallery(direction: -1 | 1): void {
     const track = this.galleryTrack()?.nativeElement;
     if (!track) {
+      return;
+    }
+    const maxScroll = track.scrollWidth - track.clientWidth;
+    if (maxScroll <= 1) {
+      const next = Math.min(Math.max(this.galleryIndex() + direction, 0), Math.max(this.galleryCount() - 1, 0));
+      this.galleryIndex.set(next);
       return;
     }
     const step = this.galleryStep(track);

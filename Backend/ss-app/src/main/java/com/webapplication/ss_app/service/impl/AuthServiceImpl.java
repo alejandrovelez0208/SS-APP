@@ -81,7 +81,7 @@ public class AuthServiceImpl implements AuthService {
 		userRequest.setEmail(normalizeEmail(userRequest.getEmail()));
 
 		if (userRepository.existsByEmail(userRequest.getEmail())) {
-			throw new EmailAlreadyExistsException("Email already exists");
+			throw new EmailAlreadyExistsException("El correo electrónico ya está registrado");
 		}
 
 		PasswordPolicy.validate(userRequest.getPassword());
@@ -118,7 +118,7 @@ public class AuthServiceImpl implements AuthService {
 
 		if (userRequest.getAccountType() == AccountType.MEMBER) {
 			if (userRequest.getIdentity() == null || userRequest.getPreference() == null) {
-				throw new BusinessRuleException("Member identity and preference are required");
+				throw new BusinessRuleException("La identidad y la preferencia son obligatorias para cuentas miembro");
 			}
 
 			MemberPreference memberPreference = new MemberPreference();
@@ -157,17 +157,17 @@ public class AuthServiceImpl implements AuthService {
 
 		if (user == null || !passwordEncoder.matches(password, user.getPassword())) {
 			loginAttemptService.recordFailure(email);
-			throw new BadCredentialsException("Invalid email or password");
+			throw new BadCredentialsException("Correo o contraseña incorrectos");
 		}
 
 		if (!user.isEnabled()) {
 			throw new AccountDeactivatedException(
-					"Your account has been deactivated. Please contanct support for assistance");
+					"Tu cuenta está desactivada. Comunícate con soporte para recibir ayuda.");
 		}
 
 		if (!user.isEmailVerified()) {
 			throw new EmailNotVerifiedException(
-					"Please verify your email address before logging in. Check your inbox for the verification link");
+					"Verifica tu correo electrónico antes de iniciar sesión. Revisa tu bandeja de entrada para encontrar el enlace de verificación.");
 		}
 
 		loginAttemptService.recordSuccess(email);
@@ -195,10 +195,10 @@ public class AuthServiceImpl implements AuthService {
 	@Override
 	public MessageResponse verifyEmail(String token) {
 		User user = userRepository.findByVerificationToken(token)
-				.orElseThrow(() -> new InvalidTokenException("Invalid or experired verification token"));
+				.orElseThrow(() -> new InvalidTokenException("El token de verificación es inválido o ha vencido"));
 
 		if (user.getVerificationTokenExpiry() == null || user.getVerificationTokenExpiry().isBefore(Instant.now())) {
-			throw new InvalidTokenException("Verification link has expired. Please request a new one");
+			throw new InvalidTokenException("El enlace de verificación ha vencido. Solicita uno nuevo.");
 		}
 		user.setEmailVerified(true);
 		user.setVerificationToken(null);
@@ -208,7 +208,7 @@ public class AuthServiceImpl implements AuthService {
 
 		activateCompletedProfile(user);
 
-		return new MessageResponse("Email verified succesfully! you can now login");
+		return new MessageResponse("¡Correo verificado correctamente! Ya puedes iniciar sesión.");
 	}
 
 	@Override
@@ -224,7 +224,7 @@ public class AuthServiceImpl implements AuthService {
 
 		emailService.sendVerificationEmail(email, verificationToken);
 
-		return new MessageResponse("Verification email resent succesfully! please check your inbox");
+		return new MessageResponse("Correo de verificación reenviado. Revisa tu bandeja de entrada.");
 	}
 
 	@Override
@@ -238,7 +238,7 @@ public class AuthServiceImpl implements AuthService {
 		userRepository.save(user);
 		emailService.sendPasswordResetEmail(email, resetToken);
 
-		return new MessageResponse("Password reset email sent succesfully! please check your inbox");
+		return new MessageResponse("Correo de recuperación de contraseña enviado. Revisa tu bandeja de entrada.");
 	}
 
 	@Override
@@ -247,10 +247,10 @@ public class AuthServiceImpl implements AuthService {
 		// PasswordPolicy.validate(newPassword);
 
 		User user = userRepository.findByPasswordResetToken(token)
-				.orElseThrow(() -> new InvalidTokenException("Invalid or expired reset token"));
+				.orElseThrow(() -> new InvalidTokenException("El token de recuperación es inválido o ha vencido"));
 
 		if (user.getPasswordResetTokenExpiry() == null || user.getPasswordResetTokenExpiry().isBefore(Instant.now())) {
-			throw new InvalidTokenException("Reset token has expired");
+			throw new InvalidTokenException("El token de recuperación ha vencido");
 		}
 
 		user.setPassword(passwordEncoder.encode(newPassword));
@@ -259,7 +259,7 @@ public class AuthServiceImpl implements AuthService {
 
 		userRepository.save(user);
 
-		return new MessageResponse("Password reset successfully. You can now log in with your new password");
+		return new MessageResponse("Contraseña actualizada correctamente. Ya puedes iniciar sesión con tu nueva contraseña.");
 	}
 
 	@Override
@@ -270,13 +270,13 @@ public class AuthServiceImpl implements AuthService {
 		User user = serviceUtils.getUserByEmailOrThrow(email);
 
 		if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
-			throw new InvalidCredentialsException("Current password is incorrect");
+			throw new InvalidCredentialsException("La contraseña actual es incorrecta");
 		}
 
 		user.setPassword(passwordEncoder.encode(newPassword));
 		userRepository.save(user);
 
-		return new MessageResponse("Password changed successfully");
+		return new MessageResponse("Contraseña actualizada correctamente");
 	}
 
 	@Override

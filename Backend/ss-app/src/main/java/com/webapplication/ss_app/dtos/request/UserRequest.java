@@ -17,19 +17,19 @@ public class UserRequest implements Serializable {
 
 	private static final long serialVersionUID = 58174082483067019L;
 
-	@NotBlank(message = "Email is required")
-	@Email(message = "Enter a valid email")
-	@Size(max = 255, message = "Email is too long")
+	@NotBlank(message = "El correo electrónico es obligatorio")
+	@Email(message = "Ingresa un correo electrónico válido")
+	@Size(max = 255, message = "El correo electrónico es demasiado largo")
 	private String email;
 
-	@NotBlank(message = "Password is required")
-	@Size(max = 100, message = "Password is too long")
+	@NotBlank(message = "La contraseña es obligatoria")
+	@Size(max = 100, message = "La contraseña es demasiado larga")
 	private String password;
 
 	private AccountType accountType;
 
-	@NotBlank(message = "User name is required")
-	@Size(max = 100, message = "User name is too long")
+	@NotBlank(message = "El nombre de usuario es obligatorio")
+	@Size(max = 100, message = "El nombre de usuario es demasiado largo")
 	private String userName;
 
 	private Gender identity;

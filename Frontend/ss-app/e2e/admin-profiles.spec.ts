@@ -46,7 +46,7 @@ test.describe('AdministraciÃ³n de perfiles', () => {
 
     await page.goto('/admin/profiles');
 
-    await expect(page.getByRole('heading', { name: 'Profiles' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Perfiles' })).toBeVisible();
     await expect(page.getByText('E2E Ava').first()).toBeVisible();
 
     await page.getByRole('link', { name: /E2E Ava/ }).first().click();

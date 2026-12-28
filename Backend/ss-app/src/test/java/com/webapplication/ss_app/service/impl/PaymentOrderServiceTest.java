@@ -28,6 +28,7 @@ import com.webapplication.ss_app.dtos.enums.PlanCode;
 import com.webapplication.ss_app.dtos.enums.SubscriptionStatus;
 import com.webapplication.ss_app.dtos.response.PaymentOrderDto;
 import com.webapplication.ss_app.entity.Account;
+import com.webapplication.ss_app.entity.CreditPack;
 import com.webapplication.ss_app.entity.PaymentOrder;
 import com.webapplication.ss_app.entity.Plan;
 import com.webapplication.ss_app.entity.User;
@@ -147,6 +148,26 @@ class PaymentOrderServiceTest {
 		assertEquals("PENDING", dto.getStatus());
 		assertEquals("Pago marzo", dto.getNote());
 		assertTrue(dto.isHasProof());
+	}
+
+	@Test
+	void createRejectsInvalidCreditPackProof() {
+		User user = user(AccountType.INDEPENDENT);
+		CreditPack pack = new CreditPack();
+		pack.setId(1L);
+		pack.setCredits(3);
+		pack.setPriceCop(69000);
+		pack.setActive(true);
+		when(userRepository.findByEmail("ana@test.com")).thenReturn(Optional.of(user));
+		when(packRepository.findById(1L)).thenReturn(Optional.of(pack));
+		MultipartFile proof = new MockMultipartFile("file", "pago.txt", "text/plain", new byte[] { 1 });
+
+		BusinessRuleException error = assertThrows(BusinessRuleException.class,
+				() -> service.create("ana@test.com", 1L, proof, null));
+
+		assertTrue(error.getMessage().contains("JPG, PNG, WEBP o un PDF"));
+		verify(orderRepository, never()).save(any(PaymentOrder.class));
+		verify(storage, never()).store(any(), anyString());
 	}
 
 	@Test

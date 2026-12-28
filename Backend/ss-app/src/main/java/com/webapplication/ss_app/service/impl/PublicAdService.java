@@ -371,7 +371,7 @@ public class PublicAdService {
 		long recent = contactEventRepository.countByProfileIdAndEventTypeAndIpHashAndOccurredAtAfter(
 				ad.getProfile().getId(), type, ipHash, Instant.now().minus(1, ChronoUnit.HOURS));
 		if (recent >= limit) {
-			throw new TooManyAttemptsException("Too many requests. Try again later.");
+			throw new TooManyAttemptsException("Demasiadas solicitudes. Intenta de nuevo más tarde.");
 		}
 		ProfileContactEvent event = new ProfileContactEvent();
 		event.setProfileId(ad.getProfile().getId());

@@ -13,22 +13,22 @@
         <app-role-badge [role]="role()" />
       </div>
 
-      <nav class="sidebar-nav" aria-label="Admin navigation">
+      <nav class="sidebar-nav" aria-label="Navegación de administración">
         <a routerLink="/admin/overview" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>dashboard</mat-icon>
-          Overview
+          Resumen
         </a>
         <a routerLink="/admin/accounts" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>group</mat-icon>
-          Accounts
+          Cuentas
         </a>
         <a routerLink="/admin/profiles" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>recent_actors</mat-icon>
-          Profiles
+          Perfiles
         </a>
         <a routerLink="/admin/photos" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>photo_library</mat-icon>
-          Photo moderation
+          Moderación de fotos
         </a>
         <a routerLink="/admin/listings" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>campaign</mat-icon>
@@ -39,23 +39,23 @@
         </a>
         <a routerLink="/admin/verifications" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>verified_user</mat-icon>
-          Verifications
+          Verificaciones
         </a>
         <a routerLink="/admin/transfers" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>swap_horiz</mat-icon>
-          Transfers
+          Transferencias
         </a>
         <a routerLink="/admin/reports" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>flag</mat-icon>
-          Reports
+          Reportes
         </a>
         <a routerLink="/admin/settings" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>manage_accounts</mat-icon>
-          My account
+          Mi cuenta
         </a>
         <a routerLink="/admin/audit" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>history</mat-icon>
-          Audit
+          Auditoría
         </a>
         @if (isAdmin()) {
         <a routerLink="/admin/today" routerLinkActive="active" (click)="closeMenu(drawer)">
@@ -72,11 +72,11 @@
         </a>
         <a routerLink="/admin/user-control" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>manage_accounts</mat-icon>
-          User Control
+          Control de usuarios
         </a>
         <a routerLink="/admin/catalogs" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>dns</mat-icon>
-          Catalogs
+          Catálogos
         </a>
         <a routerLink="/admin/content" routerLinkActive="active" (click)="closeMenu(drawer)">
           <mat-icon>edit_note</mat-icon>
@@ -99,11 +99,11 @@
       <div class="sidebar-footer">
         <a routerLink="/" (click)="closeMenu(drawer)">
           <mat-icon>arrow_back</mat-icon>
-          Back to App
+          Volver a la app
         </a>
         <button type="button" (click)="logout()">
           <mat-icon>logout</mat-icon>
-          Sign out
+          Cerrar sesión
         </button>
       </div>
     </div>
@@ -111,7 +111,7 @@
 
   <mat-sidenav-content class="admin-workspace">
     <header class="mobile-header">
-      <button mat-icon-button type="button" aria-label="Open menu" (click)="drawer.open()">
+      <button mat-icon-button type="button" aria-label="Abrir menú" (click)="drawer.open()">
         <mat-icon>menu</mat-icon>
       </button>
       <a class="mobile-brand" routerLink="/admin/overview" aria-label="Ir al resumen del panel admin">

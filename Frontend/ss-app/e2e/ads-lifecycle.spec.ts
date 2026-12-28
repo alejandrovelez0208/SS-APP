@@ -602,7 +602,7 @@ test.describe('Anuncios - Flujo completo y reglas (RF-28..RF-36)', () => {
     });
 
     await page.goto('/admin/user-control');
-    await expect(page.getByRole('heading', { name: 'User Control' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Control de usuarios' })).toBeVisible({
       timeout: 15000,
     });
     await expect(page.getByText('owner@ss-app.test').first()).toBeVisible();

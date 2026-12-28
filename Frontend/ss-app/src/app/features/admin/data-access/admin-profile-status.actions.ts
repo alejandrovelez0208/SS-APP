@@ -15,7 +15,7 @@ export function applyProfileStatus(
     next: () => notification.success(successMessage),
     error: (error: unknown) => {
       console.error('Error updating profile status', error);
-      notification.error('Could not update the profile status.');
+      notification.error('No se pudo actualizar el estado del perfil.');
     },
   });
 }
@@ -25,10 +25,10 @@ export function confirmProfileDeactivation(
   profileName: string,
 ): Observable<boolean> {
   return dialog.openConfirmation(
-    'Deactivate profile?',
-    `"${profileName}" will be hidden from the public site. The account will stay active.`,
-    'Deactivate',
-    'Cancel',
+    '¿Desactivar perfil?',
+    `"${profileName}" se ocultará del sitio público. La cuenta seguirá activa.`,
+    'Desactivar',
+    'Cancelar',
     'danger',
   );
 }

@@ -9,7 +9,9 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.webapplication.ss_app.dtos.enums.AdStatus;
 import com.webapplication.ss_app.dtos.enums.ProfileStatus;
 import com.webapplication.ss_app.dtos.response.ModerationTakedownDto;
 import com.webapplication.ss_app.dtos.response.UserNotificationDto;
@@ -52,6 +54,7 @@ public class ModerationTakedownService {
 		takedown.setActor(actor);
 		takedown.setSnapshotJson(snapshot(profile));
 		takedownRepository.save(takedown);
+		pauseActiveAds(profile.getId());
 		moderationAuditService.record(actor, "PROFILE_TAKEDOWN", "PROFILE",
 				String.valueOf(profile.getId()), "takedown=" + takedown.getId());
 		notify(takedown.getAccountId(), "MODERATION_TAKEDOWN", "Tu publicación fue dada de baja",
@@ -81,6 +84,7 @@ public class ModerationTakedownService {
 			} catch (Exception exception) {
 				previous = ProfileStatus.ACTIVE;
 			}
+			restoreAdsFromSnapshot(takedown.getSnapshotJson());
 			profile.setStatus(previous);
 			profileRepository.save(profile);
 			notify(takedown.getAccountId(), "MODERATION_RESTORED", "Tu publicación fue restaurada",
@@ -156,6 +160,46 @@ public class ModerationTakedownService {
 			return objectMapper.writeValueAsString(data);
 		} catch (Exception exception) {
 			return "{}";
+		}
+	}
+
+	private void pauseActiveAds(Long profileId) {
+		List<Ad> active = adRepository.findByProfile_IdAndStatus(profileId, AdStatus.ACTIVE);
+		if (active.isEmpty()) {
+			return;
+		}
+		for (Ad ad : active) {
+			ad.setStatus(AdStatus.PAUSED);
+		}
+		adRepository.saveAll(active);
+	}
+
+	private void restoreAdsFromSnapshot(String snapshotJson) {
+		if (snapshotJson == null || snapshotJson.isBlank()) {
+			return;
+		}
+		try {
+			JsonNode ads = objectMapper.readTree(snapshotJson).get("ads");
+			if (ads == null || !ads.isArray()) {
+				return;
+			}
+			for (JsonNode item : ads) {
+				if (!"ACTIVE".equals(item.path("status").asText())) {
+					continue;
+				}
+				long adId = item.path("id").asLong(0);
+				if (adId <= 0) {
+					continue;
+				}
+				adRepository.findById(adId).ifPresent(ad -> {
+					if (ad.getStatus() == AdStatus.PAUSED) {
+						ad.setStatus(AdStatus.ACTIVE);
+						adRepository.save(ad);
+					}
+				});
+			}
+		} catch (Exception ignored) {
+			// Snapshot ilegible: se conserva el estado actual de los anuncios.
 		}
 	}
 
